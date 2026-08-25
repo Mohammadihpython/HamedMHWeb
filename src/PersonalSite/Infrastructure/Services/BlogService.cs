@@ -1,0 +1,235 @@
+using Markdig;
+using Microsoft.EntityFrameworkCore;
+using System.Text;
+using System.Text.RegularExpressions;
+using PersonalSite.Application;
+using PersonalSite.Application.Services;
+using PersonalSite.Domain;
+using PersonalSite.Infrastructure.Data;
+
+namespace PersonalSite.Infrastructure.Services;
+
+public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogService
+{
+    public async Task<List<BlogPostListItem>> GetPublishedAsync(string? tag = null, string? search = null,
+        CancellationToken ct = default)
+    {
+        var query = db.BlogPosts.AsNoTracking().Where(p => p.IsPublished);
+
+        if (!string.IsNullOrWhiteSpace(tag))
+            query = query.Where(p => p.Tags.Contains(tag));
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            query = query.Where(p =>
+                EF.Functions.Like(p.Title, $"%{term}%") ||
+                EF.Functions.Like(p.Summary, $"%{term}%") ||
+                EF.Functions.Like(p.ContentMarkdown, $"%{term}%"));
+        }
+
+        return await query
+            .OrderByDescending(p => p.PublishedAt)
+            .Select(p => new BlogPostListItem(
+                p.Id, p.Title, p.Slug, p.Summary, p.ReadTimeMinutes, p.PublishedAt,
+                p.IsFeatured, p.Tags, p.ViewCount, p.LikeCount, p.Comments.Count))
+            .ToListAsync(ct);
+    }
+
+    public async Task<List<string>> GetTagsAsync(CancellationToken ct = default)
+    {
+        var posts = await db.BlogPosts.AsNoTracking()
+            .Where(p => p.IsPublished)
+            .Select(p => p.Tags)
+            .ToListAsync(ct);
+        return posts.SelectMany(t => t).Distinct().OrderBy(t => t).ToList();
+    }
+
+    public Task<BlogPost?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default) =>
+        db.BlogPosts
+            .Include(p => p.Comments)
+            .FirstOrDefaultAsync(p => p.Slug == slug && p.IsPublished, ct);
+
+    public async Task<BlogPostDetail?> GetDetailBySlugAsync(string slug, CancellationToken ct = default)
+    {
+        var post = await GetPublishedBySlugAsync(slug, ct);
+        if (post is null) return null;
+
+        return new BlogPostDetail(
+            post.Id, post.Title, post.Slug, post.Summary, post.ContentHtml,
+            post.ReadTimeMinutes, post.PublishedAt, post.IsFeatured, post.Tags,
+            post.TableOfContents,
+            post.ViewCount,
+            post.LikeCount,
+            post.Comments
+                .OrderBy(c => c.CreatedAt)
+                .Select(c => new CommentItem(c.Id, c.AuthorName, c.Body, c.CreatedAt))
+                .ToList());
+    }
+
+    public async Task<BlogPost?> GetNextPublishedPostAsync(BlogPost current, CancellationToken ct = default) =>
+        await db.BlogPosts.AsNoTracking()
+            .Where(p => p.IsPublished && p.PublishedAt > current.PublishedAt && p.Id != current.Id)
+            .OrderBy(p => p.PublishedAt)
+            .FirstOrDefaultAsync(ct);
+
+    public Task IncrementViewCountAsync(int id, CancellationToken ct = default) =>
+        db.BlogPosts.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.ViewCount, p => p.ViewCount + 1), ct);
+
+    public async Task<bool> LikeAsync(string slug, string visitorIdHash, CancellationToken ct = default)
+    {
+        var updated = await db.BlogPosts
+            .Where(p => p.Slug == slug && p.IsPublished)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.LikeCount, p => p.LikeCount + 1), ct);
+        return updated > 0;
+    }
+
+    public async Task<(bool Found, int Likes, int Dislikes, bool? YourVote)> VoteAsync(
+        string slug, string visitorIdHash, bool isLike, CancellationToken ct = default)
+    {
+        var post = await db.BlogPosts.FirstOrDefaultAsync(p => p.Slug == slug && p.IsPublished, ct);
+        if (post is null) return (false, 0, 0, null);
+
+        var existing = await db.PostVotes
+            .FirstOrDefaultAsync(v => v.BlogPostId == post.Id && v.VisitorIdHash == visitorIdHash, ct);
+
+        var outcome = VoteDecision.Apply(existing?.IsLike, isLike);
+
+        switch (outcome.YourVote)
+        {
+            case null when existing is not null:
+                db.PostVotes.Remove(existing);
+                break;
+            case null:
+                break; // no vote before and nothing to store
+            case var vote when existing is null:
+                db.PostVotes.Add(new PostVote
+                {
+                    BlogPostId = post.Id,
+                    VisitorIdHash = visitorIdHash,
+                    IsLike = vote.Value,
+                    CreatedAtUtc = DateTime.UtcNow
+                });
+                break;
+            case var vote:
+                existing.IsLike = vote.Value;
+                existing.CreatedAtUtc = DateTime.UtcNow;
+                break;
+        }
+
+        post.LikeCount = Math.Max(0, post.LikeCount + outcome.LikeDelta);
+        post.DislikeCount = Math.Max(0, post.DislikeCount + outcome.DislikeDelta);
+        await db.SaveChangesAsync(ct);
+
+        return (true, post.LikeCount, post.DislikeCount, outcome.YourVote);
+    }
+
+    public async Task<bool?> GetVisitorVoteAsync(string slug, string visitorIdHash, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(visitorIdHash)) return null;
+
+        return await db.PostVotes.AsNoTracking()
+            .Where(v => v.BlogPost.Slug == slug && v.VisitorIdHash == visitorIdHash)
+            .Select(v => (bool?)v.IsLike)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    public Task<List<BlogPost>> GetAllForAdminAsync(CancellationToken ct = default) =>
+        db.BlogPosts.AsNoTracking()
+            .Include(p => p.Comments)
+            .OrderByDescending(p => p.PublishedAt)
+            .ToListAsync(ct);
+
+    public Task<BlogPost?> GetByIdAsync(int id, CancellationToken ct = default) =>
+        db.BlogPosts.FirstOrDefaultAsync(p => p.Id == id, ct);
+
+    public async Task<BlogPost> SaveAsync(BlogPost post, CancellationToken ct = default)
+    {
+        // Server-side content pipeline: render once at save time.
+        post.Slug = SlugGenerator.EnsureSlug(post.Slug, post.Title);
+        post.Summary = string.IsNullOrWhiteSpace(post.Summary)
+            ? BuildSummary(post.ContentMarkdown)
+            : post.Summary;
+        post.ContentHtml = markdown.RenderToHtml(post.ContentMarkdown);
+        post.TableOfContents = markdown.ExtractTableOfContents(post.ContentHtml);
+        post.ReadTimeMinutes = markdown.CalculateReadTimeMinutes(post.ContentMarkdown);
+
+        if (post.Id == 0)
+        {
+            if (post.IsPublished && post.PublishedAt == default)
+                post.PublishedAt = DateTime.UtcNow;
+            db.BlogPosts.Add(post);
+        }
+        else
+        {
+            var existing = await db.BlogPosts.Include(p => p.Comments).FirstAsync(p => p.Id == post.Id, ct);
+            existing.Title = post.Title;
+            existing.Slug = post.Slug;
+            existing.Summary = post.Summary;
+            existing.ContentMarkdown = post.ContentMarkdown;
+            existing.CoverImageUrl = post.CoverImageUrl;
+            existing.Tags = post.Tags;
+            existing.IsFeatured = post.IsFeatured;
+            existing.ContentHtml = post.ContentHtml;
+            existing.TableOfContents = post.TableOfContents;
+            existing.ReadTimeMinutes = post.ReadTimeMinutes;
+
+            // Publishing transition stamps PublishedAt.
+            if (!existing.IsPublished && post.IsPublished)
+                existing.PublishedAt = existing.PublishedAt == default ? DateTime.UtcNow : existing.PublishedAt;
+            existing.IsPublished = post.IsPublished;
+
+            await db.SaveChangesAsync(ct);
+            return existing;
+        }
+
+        await db.SaveChangesAsync(ct);
+        return post;
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken ct = default)
+    {
+        await db.BlogPosts.Where(p => p.Id == id).ExecuteDeleteAsync(ct);
+    }
+
+    public async Task SetPublishedAsync(int id, bool published, CancellationToken ct = default)
+    {
+        var post = await db.BlogPosts.FirstOrDefaultAsync(p => p.Id == id, ct);
+        if (post is null) return;
+
+        if (published && !post.IsPublished && post.PublishedAt == default)
+            post.PublishedAt = DateTime.UtcNow;
+        post.IsPublished = published;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private static string BuildSummary(string markdown)
+    {
+        var plain = Markdig.Markdown.ToPlainText(markdown ?? string.Empty,
+            new MarkdownPipelineBuilder().UseAdvancedExtensions().Build());
+        plain = plain.Trim();
+        return plain.Length <= 200 ? plain : plain[..197].TrimEnd() + "…";
+    }
+}
+
+public static class SlugGenerator
+{
+    public static string EnsureSlug(string? slug, string title)
+    {
+        if (!string.IsNullOrWhiteSpace(slug)) return Normalize(slug);
+
+        var normalized = title.Normalize(NormalizationForm.FormKC);
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in normalized.ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(ch)) sb.Append(ch);
+            else if (ch is ' ' or '-' or '_') sb.Append('-');
+        }
+
+        var result = Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
+        return string.IsNullOrEmpty(result) ? $"post-{DateTime.UtcNow:yyyyMMddHHmmss}" : result;
+    }
+
+    private static string Normalize(string slug) =>
+        Regex.Replace(slug.Trim().ToLowerInvariant(), @"\s+", "-");
+}

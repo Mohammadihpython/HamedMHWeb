@@ -1,0 +1,162 @@
+@page "/admin/posts/new"
+@page "/admin/posts/{id:int?}"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@implements IAsyncDisposable
+@inject IBlogService Blog
+@inject NavigationManager Navigation
+@inject ILogger<AdminPostEdit> Logger
+
+<PageTitle>@(isNew ? "پست جدید" : "ویرایش پست") — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <span class="page-title">@(isNew ? "نوشتن پست جدید" : "ویرایش پست")</span>
+    <div style="display:flex;gap:8px">
+        <NavLink href="/admin/posts" class="btn sm">بازگشت</NavLink>
+        <button type="button" class="btn primary sm" @onclick="PublishAsync">
+            @(post?.IsPublished == true ? "به‌روزرسانی انتشار" : "انتشار")
+        </button>
+    </div>
+</div>
+
+<div class="field">
+    <label>عنوان</label>
+    <input type="text" @bind="title" @bind:event="oninput" @bind:after="MarkDirty"/>
+</div>
+
+<div style="display:flex;gap:8px;margin-bottom:14px">
+    <div class="field" style="flex:1">
+        <label>تگ‌ها (با ویرگول جدا کنید)</label>
+        <input type="text" @bind="tagsInput" @bind:event="oninput" @bind:after="MarkDirty"/>
+    </div>
+    <div class="field" style="width:130px;display:flex;align-items:flex-end">
+        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary)">
+            <input type="checkbox" @bind="featured" style="width:auto"/> ویژه
+        </label>
+    </div>
+</div>
+
+<div class="field">
+    <label>محتوا (Markdown)</label>
+    <textarea rows="16" style="font-family:var(--font-mono);font-size:13px"
+              @bind="content" @bind:event="oninput" @bind:after="MarkDirty"></textarea>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted)">
+    <span>
+        زمان مطالعه محاسبه‌شده: <strong>@(post?.ReadTimeMinutes ?? 0).ToPersian()</strong> دقیقه
+        · فهرست مطالب: @(post?.TableOfContents.Count ?? 0).ToPersian() عنوان
+    </span>
+    <span class="autosave-note">@saveStatus</span>
+</div>
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private bool isNew => Id is null or 0;
+    private BlogPost? post;
+
+    private string title = "";
+    private string tagsInput = "";
+    private string content = "";
+    private bool featured;
+    private string saveStatus = "";
+
+    private bool dirty;
+    private PeriodicTimer? autoSaveTimer;
+    private CancellationTokenSource? cts;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!isNew)
+        {
+            post = await Blog.GetByIdAsync(Id!.Value);
+            if (post is null)
+            {
+                Navigation.NavigateTo("/admin/posts", forceLoad: true);
+                return;
+            }
+
+            title = post.Title;
+            tagsInput = string.Join(", ", post.Tags);
+            content = post.ContentMarkdown;
+            featured = post.IsFeatured;
+        }
+        else
+        {
+            post = new BlogPost { Title = "", ContentMarkdown = "" };
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        // Auto-save draft every 15 seconds when there are unsaved changes.
+        cts = new CancellationTokenSource();
+        autoSaveTimer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        _ = AutoSaveLoopAsync(cts.Token);
+    }
+
+    private void MarkDirty() => dirty = true;
+
+    private async Task AutoSaveLoopAsync(CancellationToken token)
+    {
+        try
+        {
+            while (await autoSaveTimer!.WaitForNextTickAsync(token))
+            {
+                if (!dirty) continue;
+                await SaveDraftAsync();
+                dirty = false;
+            }
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void CollectFields()
+    {
+        post!.Title = title.Trim();
+        post.Tags = tagsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct().ToList();
+        post.ContentMarkdown = content;
+        post.IsFeatured = featured;
+    }
+
+    private async Task SaveDraftAsync()
+    {
+        try
+        {
+            CollectFields();
+            post!.IsPublished = post.IsPublished; // keep publish state on drafts
+            post = await Blog.SaveAsync(post!);
+            saveStatus = $"پیش‌نویس ذخیره شد — {DateTime.Now:HH:mm}";
+            StateHasChanged();
+
+            // After the first save of a new post, switch URL to edit mode.
+            if (isNew && post.Id != 0)
+                Navigation.NavigateTo($"/admin/posts/{post.Id}", replace: true);
+        }
+        catch (Exception ex)
+        {
+            saveStatus = "خطا در ذخیره!";
+            Logger.LogError(ex, "Auto-save failed");
+        }
+    }
+
+    private async Task PublishAsync()
+    {
+        CollectFields();
+        post!.IsPublished = true;
+        post = await Blog.SaveAsync(post);
+        saveStatus = "منتشر شد ✓";
+        Navigation.NavigateTo("/admin/posts");
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        cts?.Cancel();
+        autoSaveTimer?.Dispose();
+        cts?.Dispose();
+        await ValueTask.CompletedTask;
+    }
+}

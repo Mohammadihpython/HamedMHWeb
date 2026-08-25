@@ -1,0 +1,303 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
+using PersonalSite.Application;
+using PersonalSite.Application.Services;
+using PersonalSite.Components;
+using PersonalSite.Domain;
+using PersonalSite.Infrastructure;
+using PersonalSite.Infrastructure.BackgroundServices;
+using PersonalSite.Infrastructure.Data;
+using PersonalSite.Infrastructure.Middleware;
+using PersonalSite.Infrastructure.Services;
+using Serilog;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Logging (Serilog: console + rolling file) ----------
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .WriteTo.Console()
+    .WriteTo.File(Path.Combine("App_Data", "logs", "log-.txt"),
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 14));
+
+var sqlitePath = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
+Directory.CreateDirectory(sqlitePath);
+
+// ---------- Data ----------
+builder.Services.AddDbContext<SiteDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Sqlite")));
+
+// ---------- Identity (single-admin cookie auth) ----------
+builder.Services
+    .AddIdentityCore<IdentityUser>(options =>
+    {
+        options.Password.RequiredLength = 10;
+        options.Password.RequireDigit = true;
+        options.Password.RequireNonAlphanumeric = true;
+        options.Lockout.MaxFailedAccessAttempts = 5;
+        options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<SiteDbContext>()
+    .AddSignInManager()
+    .AddDefaultTokenProviders();
+
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultScheme = IdentityConstants.ApplicationScheme;
+        options.DefaultChallengeScheme = IdentityConstants.ApplicationScheme;
+    })
+    .AddCookie(IdentityConstants.ApplicationScheme, options =>
+    {
+        options.LoginPath = "/admin/login";
+        options.AccessDeniedPath = "/admin/login";
+        options.ExpireTimeSpan = TimeSpan.FromDays(7);
+        options.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
+
+// ---------- App services ----------
+builder.Services.AddMemoryCache();
+builder.Services.AddOutputCache();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
+builder.Services.AddSingleton<RssFeedService>();
+builder.Services.AddScoped<IBlogService, BlogService>();
+builder.Services.AddScoped<IProjectService, ProjectService>();
+builder.Services.AddScoped<IContactService, ContactService>();
+builder.Services.AddSingleton<IStatsService, StatsService>();
+builder.Services.AddSingleton<StatsCounters>();
+builder.Services.AddSingleton<VisitQueue>();
+builder.Services.AddSingleton<IVisitQueue>(sp => sp.GetRequiredService<VisitQueue>());
+builder.Services.AddSingleton<IOnceStore, InMemoryOnceStore>();
+builder.Services.AddSingleton<IHealthSampler, HealthSampler>();
+builder.Services.AddHostedService<HealthSampler>(sp => (HealthSampler)sp.GetRequiredService<IHealthSampler>());
+builder.Services.AddHostedService<VisitIngestionService>();
+
+// ---------- Rate limiting (transparent, per-IP) ----------
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy("contact", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            PartitionKey(context),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 1,
+                Window = TimeSpan.FromMinutes(5),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
+    options.AddPolicy("comments", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            PartitionKey(context),
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 3,
+                Window = TimeSpan.FromMinutes(10)
+            }));
+
+    options.OnRejected = async (context, ct) =>
+    {
+        var http = context.HttpContext;
+        // Friendly, transparent redirects instead of a raw 429.
+        if (http.Request.Path == "/api/contact")
+        {
+            http.Response.Redirect("/contact?status=limit");
+        }
+        else
+        {
+            http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            http.Response.ContentType = "text/plain; charset=utf-8";
+            await http.Response.WriteAsync("درخواست‌های زیاد؛ لطفاً چند دقیقه دیگر دوباره تلاش کنید.", ct);
+        }
+    };
+
+    static string PartitionKey(HttpContext context) =>
+        context.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
+});
+
+// ---------- Razor components ----------
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents();
+
+// ---------- Health ----------
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+
+var app = builder.Build();
+
+// ---------- Pipeline ----------
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseHsts();
+}
+app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseHttpsRedirection();
+
+app.UseSerilogRequestLogging();
+app.UseMiddleware<VisitTrackingMiddleware>();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.UseAntiforgery();
+app.UseRateLimiter();
+app.UseOutputCache();
+
+app.MapStaticAssets();
+
+// ---------- Health ----------
+app.MapHealthChecks("/health");
+
+// ---------- Public read-only API ----------
+app.MapGet("/api/public/stats", async (IStatsService stats) =>
+    {
+        var dto = await stats.GetPublicStatsAsync();
+        return Results.Json(dto, statusCode: 200);
+    })
+    .CacheOutput(o => o.Expire(TimeSpan.FromSeconds(15)))
+    .WithTags("public");
+
+app.MapPost("/api/contact",
+        async (HttpContext http, IContactService contact) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+
+            // Honeypot: real users never fill this hidden field.
+            if (!string.IsNullOrWhiteSpace(form["website"]))
+                return Results.Redirect("/contact?status=sent");
+
+            var result = await contact.SubmitAsync(
+                form["name"].ToString(), form["email"].ToString(), form["message"].ToString());
+            return result.Success
+                ? Results.Redirect("/contact?status=sent")
+                : Results.Redirect($"/contact?status=error&message={Uri.EscapeDataString(result.Message)}");
+        })
+    .DisableAntiforgery() // protected by honeypot + per-IP rate limiting
+    .RequireRateLimiting("contact");
+
+app.MapPost("/api/posts/{slug}/vote",
+        async (string slug, HttpContext http, IBlogService blog) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+            var isLike = form["action"].ToString() == "like";
+
+            var visitorId = http.Request.Cookies["ps_vid"];
+            if (string.IsNullOrEmpty(visitorId))
+                return Results.Json(new { ok = false },
+                    statusCode: StatusCodes.Status400BadRequest);
+
+            var (found, likes, dislikes, yourVote) =
+                await blog.VoteAsync(slug, Hashing.Sha256(visitorId), isLike);
+
+            return found
+                ? Results.Json(new { ok = true, likes, dislikes, yourVote })
+                : Results.NotFound();
+        });
+
+app.MapPost("/api/posts/{slug}/comments",
+        async (string slug, HttpContext http, IBlogService blog, SiteDbContext db) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+            var post = await blog.GetPublishedBySlugAsync(slug);
+            if (post is null) return Results.NotFound();
+
+            var author = (form["author"].ToString()).Trim();
+            var body = (form["body"].ToString()).Trim();
+            if (author.Length is < 2 or > 60 || body.Length is < 3 or > 1000)
+                return Results.Redirect($"/blog/{slug}#comments");
+
+            db.Comments.Add(new Comment
+            {
+                BlogPostId = post.Id,
+                AuthorName = author,
+                Body = body,
+                CreatedAt = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+            return Results.Redirect($"/blog/{slug}#comments");
+        })
+    .RequireRateLimiting("comments");
+
+// ---------- Newsletter (footer form) ----------
+app.MapPost("/api/newsletter",
+        async (HttpContext http, SiteDbContext db) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+
+            // Honeypot: bots fill the hidden field — pretend success and move on.
+            if (!string.IsNullOrWhiteSpace(form["website"]))
+                return Results.Json(new { ok = true, message = "عضویت شما ثبت شد." });
+
+            var email = form["email"].ToString().Trim().ToLowerInvariant();
+            try { _ = new System.Net.Mail.MailAddress(email); }
+            catch
+            {
+                return Results.Json(new { ok = false, message = "ایمیل معتبر نیست." },
+                    statusCode: StatusCodes.Status400BadRequest);
+            }
+
+            db.Subscribers.Add(new Subscriber { Email = email, CreatedAt = DateTime.UtcNow });
+            try
+            {
+                await db.SaveChangesAsync();
+                return Results.Json(new { ok = true, message = "عضویت شما ثبت شد؛ ممنون!" });
+            }
+            catch (DbUpdateException)
+            {
+                // Unique index hit → already subscribed. Treat as success with a hint.
+                return Results.Json(new { ok = true, message = "این ایمیل قبلاً عضو شده بود." });
+            }
+        });
+
+// ---------- RSS ----------
+app.MapGet("/rss.xml",
+        async (HttpContext http, IBlogService blog, RssFeedService rss, IOptions<SiteOptions> options) =>
+        {
+            var posts = await blog.GetPublishedAsync();
+            var baseUrl = $"{http.Request.Scheme}://{http.Request.Host}";
+            var items = posts.Select(p => new RssItem(p.Title, p.Slug, p.Summary, p.PublishedAt));
+            var xml = rss.Build(items, options.Value.Brand, baseUrl);
+            return Results.Text(xml, "application/rss+xml; charset=utf-8");
+        })
+    .CacheOutput(o => o.Expire(TimeSpan.FromMinutes(10)));
+
+// ---------- Admin logout ----------
+app.MapPost("/account/logout",
+        async (SignInManager<IdentityUser> signInManager) =>
+        {
+            await signInManager.SignOutAsync();
+            return Results.Redirect("/");
+        })
+    .RequireAuthorization();
+
+// ---------- Razor components ----------
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode();
+
+// ---------- Migrate + seed on startup ----------
+using (var scope = app.Services.CreateScope())
+{
+    var seeder = new DataSeeder(scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>(),
+        scope.ServiceProvider.GetRequiredService<IConfiguration>());
+    await seeder.SeedAsync();
+}
+
+app.Run();
+
+public partial class Program;

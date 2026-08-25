@@ -1,0 +1,34 @@
+﻿@page "/not-found"
+@layout MainLayout
+@inject NavigationManager Navigation
+
+<PageTitle>۴۰۴ — صفحه پیدا نشد</PageTitle>
+
+<h1 class="page-title" style="margin-bottom:16px">این آدرس وجود ندارد</h1>
+
+<div class="exception-box" dir="ltr">
+<pre><code>PS&gt; GET <span class="exc-path">@requestedPath</span>
+
+<span class="exc-type">Unhandled exception. PersonalSite.Web.NotFoundException</span>:
+   The resource you requested does not exist on this server.
+   It may have been moved, renamed, or never existed at all.
+
+   at PersonalSite.Web.Router.Resolve(Uri requestUri)
+   at PersonalSite.Web.Middleware.EndpointMapping.Map(RouteTable routes)
+   at Microsoft.AspNetCore.Hosting.GenericWebHostService.StartAsync(CancellationToken ct)
+
+<span class="exc-status">Status Code: 404 Not Found</span></code></pre>
+</div>
+
+<p class="small secondary" style="margin:18px 0">
+    خوشبختانه بقیه سایت سر جاش است:
+</p>
+<div style="display:flex;gap:10px">
+    <NavLink href="/" class="btn primary sm">صفحه اصلی</NavLink>
+    <NavLink href="/blog" class="btn sm">وبلاگ</NavLink>
+    <NavLink href="/projects" class="btn sm">پروژه‌ها</NavLink>
+</div>
+
+@code {
+    private string requestedPath => "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0];
+}

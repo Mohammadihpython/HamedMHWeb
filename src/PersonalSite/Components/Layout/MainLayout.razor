@@ -1,0 +1,57 @@
+﻿@inherits LayoutComponentBase
+
+<div class="shell">
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <NavLink href="/" class="brand">@SiteOptionsAccessor.Value.Brand</NavLink>
+            <nav class="nav" aria-label="ناوبری اصلی">
+                <NavLink href="/about" class="nav-link" ActiveClass="active">درباره من</NavLink>
+                <NavLink href="/blog" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">وبلاگ</NavLink>
+                <NavLink href="/projects" class="nav-link" ActiveClass="active">پروژه‌ها</NavLink>
+                <NavLink href="/stats" class="nav-link" ActiveClass="active">آمار</NavLink>
+                <NavLink href="/contact" class="nav-link" ActiveClass="active">تماس</NavLink>
+            </nav>
+            <button type="button" class="icon-btn theme-toggle" title="تغییر حالت روشن/تاریک" aria-label="تغییر حالت روشن/تاریک">
+                <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <main class="container content">
+        @Body
+    </main>
+
+    <footer class="footer">
+        <div class="container footer-inner">
+            <div class="footer-col footer-news">
+                <strong class="small">خبرنامه</strong>
+                <p class="small muted">هر وقت مطلب جدید بنویسم، یک ایمیل ساده دریافت می‌کنید.</p>
+                <form onsubmit="return subscribeNews(this)">
+                    <input type="email" name="email" required placeholder="you@example.com" aria-label="ایمیل خبرنامه"/>
+                    <!-- honeypot -->
+                    <input type="text" name="website" tabindex="-1" autocomplete="off"
+                           style="position:absolute;left:-9999px;height:0;width:0" aria-hidden="true"/>
+                    <button type="submit" class="btn sm primary">عضویت</button>
+                    <span class="news-msg small"></span>
+                </form>
+            </div>
+            <div class="footer-col">
+                <span class="small">ساخته‌شده با ASP.NET Core و Blazor — SQLite، بدون وابستگی خارجی</span>
+                <span class="footer-links small">
+                    <a href="@SiteOptionsAccessor.Value.GitHubUrl" target="_blank" rel="noopener">گیت‌هاب</a>
+                    <a href="@SiteOptionsAccessor.Value.LinkedInUrl" target="_blank" rel="noopener">لینکدین</a>
+                    <a href="/rss.xml">RSS</a>
+                    <a href="/status">وضعیت سایت</a>
+                    <a href="/api/public/stats">API آمار</a>
+                </span>
+            </div>
+        </div>
+    </footer>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    خطایی رخ داد.
+    <a href="." class="reload">بارگذاری مجدد</a>
+    <span class="dismiss">✕</span>
+</div>

@@ -1,0 +1,73 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using PersonalSite.Domain;
+
+namespace PersonalSite.Infrastructure.Data;
+
+public class SiteDbContext(DbContextOptions<SiteDbContext> options)
+    : IdentityDbContext<IdentityUser>(options)
+{
+    public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+    public DbSet<Comment> Comments => Set<Comment>();
+    public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+    public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
+    public DbSet<Subscriber> Subscribers => Set<Subscriber>();
+    public DbSet<PostVote> PostVotes => Set<PostVote>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<BlogPost>(e =>
+        {
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.HasIndex(x => new { x.IsPublished, x.PublishedAt });
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Summary).HasMaxLength(500);
+            e.HasMany(x => x.Comments).WithOne(c => c.BlogPost!).HasForeignKey(c => c.BlogPostId);
+            e.OwnsMany(x => x.TableOfContents, toc =>
+            {
+                toc.ToJson();
+                toc.Property(t => t.Id).ValueGeneratedNever();
+                toc.Property(t => t.Text).HasMaxLength(300);
+            });
+        });
+
+        modelBuilder.Entity<Project>(e =>
+        {
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Title).HasMaxLength(120);
+        });
+
+        modelBuilder.Entity<ContactMessage>(e =>
+        {
+            e.HasIndex(x => new { x.IsRead, x.CreatedAt });
+            e.Property(x => x.Email).HasMaxLength(200);
+            e.Property(x => x.Name).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<SiteVisit>(e =>
+        {
+            e.HasIndex(x => x.CreatedAt);
+            e.HasIndex(x => new { x.CreatedAt, x.Path });
+            e.Property(x => x.Path).HasMaxLength(300);
+            e.Property(x => x.IpHash).HasMaxLength(64);
+            e.Property(x => x.VisitorIdHash).HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<Subscriber>(e =>
+        {
+            e.HasIndex(x => x.Email).IsUnique();
+            e.Property(x => x.Email).HasMaxLength(200);
+        });
+
+        modelBuilder.Entity<PostVote>(e =>
+        {
+            // One vote per visitor per post.
+            e.HasIndex(x => new { x.BlogPostId, x.VisitorIdHash }).IsUnique();
+            e.Property(x => x.VisitorIdHash).HasMaxLength(64);
+        });
+    }
+}

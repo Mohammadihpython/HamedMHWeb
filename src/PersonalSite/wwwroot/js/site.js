@@ -1,0 +1,191 @@
+// Persian digits -------------------------------------------------------------
+function faNum(n) {
+    return String(n).replace(/\d/g, function (d) {
+        return '\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9'[d];
+    });
+}
+
+// Theme -----------------------------------------------------------------------
+// Default is LIGHT; only an explicit choice (stored in localStorage) makes it dark.
+function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', t === 'dark' ? 'dark light' : 'light dark');
+    try { localStorage.setItem('theme', t); } catch (e) { /* private mode */ }
+}
+
+function toggleTheme() {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+}
+window.toggleTheme = toggleTheme;
+
+// Delegated handlers survive Blazor enhanced-navigation DOM morphing,
+// so they keep working on every page without any inline onclick attributes.
+document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.theme-toggle')) toggleTheme();
+});
+
+// Keep every open tab in sync when the theme changes in another one.
+window.addEventListener('storage', function (e) {
+    if (e.key === 'theme' && (e.newValue === 'dark' || e.newValue === 'light')) {
+        document.documentElement.setAttribute('data-theme', e.newValue);
+    }
+});
+
+// Smooth in-page anchors (TOC, comments) ----------------------------------------
+// Fragment-only links must NOT reach Blazor's enhanced navigation: it resolves
+// "#id" against the site root (landing you on the home page) and its click
+// handler runs on the CAPTURE phase. So this handler is also registered with
+// capture:true and BEFORE blazor.web.js loads — first capture handler wins.
+document.addEventListener('click', function (e) {
+    var link = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!link || link.getAttribute('href') === '#') return;
+
+    var id = decodeURIComponent(link.getAttribute('href').slice(1));
+    var target = document.getElementById(id);
+    if (!target) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation(); // block blazor.web.js from enhancing this click
+    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { history.replaceState(null, '', '#' + id); } catch (err) { /* ignore */ }
+}, true); // capture phase — beats Blazor's own document-level handler
+
+// Reading progress bar ----------------------------------------------------------
+// The track is position:fixed under the topbar (see app.css), so it stays
+// visible while scrolling instead of scrolling away with the content.
+var __rpBound;
+
+function initReadingProgress() {
+    var bar = document.getElementById('reading-progress');
+    if (!bar) return;
+
+    if (__rpBound) window.removeEventListener('scroll', __rpBound);
+
+    __rpBound = function () {
+        var doc = document.documentElement;
+        var max = doc.scrollHeight - window.innerHeight;
+        var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        bar.style.width = pct.toFixed(1) + '%';
+    };
+
+    window.addEventListener('scroll', __rpBound, { passive: true });
+    __rpBound();
+}
+
+// Like / dislike voting -----------------------------------------------------------
+// Server rules: click again = remove vote; opposite button = switch vote.
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.vote-btn') : null;
+    if (!btn) return;
+    e.preventDefault();
+
+    var slug = btn.getAttribute('data-slug');
+    var vote = btn.getAttribute('data-vote');
+    if (!slug || !vote) return;
+
+    btn.disabled = true;
+    fetch('/api/posts/' + encodeURIComponent(slug) + '/vote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        body: 'action=' + encodeURIComponent(vote)
+    })
+        .then(function (r) {
+            if (!r.ok) throw new Error('http ' + r.status);
+            return r.json();
+        })
+        .then(function (d) {
+            if (!d || !d.ok) return;
+
+            var wrap = btn.closest('.votes');
+            var likeBtn = wrap.querySelector('[data-vote="like"]');
+            var dislikeBtn = wrap.querySelector('[data-vote="dislike"]');
+            var likeEl = wrap.querySelector('.vote-like-count');
+            var dislikeEl = wrap.querySelector('.vote-dislike-count');
+
+            if (likeEl) likeEl.textContent = faNum(d.likes);
+            if (dislikeEl) dislikeEl.textContent = faNum(d.dislikes);
+
+            // yourVote: true = liked, false = disliked, null = no vote
+            likeBtn.classList.toggle('active-vote', d.yourVote === true);
+            dislikeBtn.classList.toggle('active-vote', d.yourVote === false);
+        })
+        .catch(function () { /* keep UI as-is on failure */ })
+        .finally(function () { btn.disabled = false; });
+});
+
+// Newsletter signup (footer) ---------------------------------------------------------
+async function subscribeNews(form) {
+    var msg = form.parentElement.querySelector('.news-msg') || form.querySelector('.news-msg');
+    var btn = form.querySelector('button');
+    if (btn) btn.disabled = true;
+    try {
+        var res = await fetch('/api/newsletter', { method: 'POST', body: new FormData(form) });
+        var data = await res.json().catch(function () { return { ok: false, message: '\u062E\u0637\u0627\u06CC \u0644\u062D\u0638\u06CC' }; });
+        if (msg) {
+            msg.textContent = data.message || '';
+            msg.className = 'news-msg ' + (data.ok ? 'ok' : 'err');
+        }
+        if (data.ok) form.reset();
+    } catch (err) {
+        if (msg) { msg.textContent = '\u062E\u0637\u0627\u06CC \u0627\u062A\u0635\u0627\u0644'; msg.className = 'news-msg err'; }
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+    return false; // prevent native submit
+}
+window.subscribeNews = subscribeNews;
+
+// Live stats polling (stats page — plain fetch, no circuits) ---------------------------
+var __statsTimer;
+
+function setStat(sel, value) {
+    var el = document.querySelector(sel);
+    if (!el) return;
+    var text = faNum(value);
+    if (el.textContent !== text) {
+        el.textContent = text;
+        el.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 400 });
+    }
+}
+
+async function refreshStats() {
+    try {
+        var res = await fetch('/api/public/stats', { cache: 'no-store' });
+        if (!res.ok) return;
+        var s = await res.json();
+        setStat('#stat-online', s.onlineNow);
+        setStat('#stat-today', s.todayVisits);
+        setStat('#stat-month-messages', s.monthMessages);
+        setStat('#stat-api-ms', Math.round(s.avgApiMilliseconds));
+    } catch (err) { /* ignore */ }
+}
+
+// Per-page init ------------------------------------------------------------------------
+// Runs on first load AND after every Blazor enhanced navigation, because
+// DOMContentLoaded never fires again for client-side page transitions.
+// The stored theme is re-applied here too, so a navigation can never flip it.
+function initPageScripts() {
+    applyTheme(storedTheme());
+
+    if (document.getElementById('reading-progress')) initReadingProgress();
+
+    if (document.getElementById('stat-online')) {
+        refreshStats();
+        if (__statsTimer) clearInterval(__statsTimer);
+        __statsTimer = setInterval(refreshStats, 30000);
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initPageScripts);
+} else {
+    initPageScripts();
+}
+
+// blazor.web.js defines window.Blazor after this file — hook enhanced nav at window load.
+window.addEventListener('load', function () {
+    if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
+        try { window.Blazor.addEventListener('enhancedload', initPageScripts); } catch (err) { /* older runtime */ }
+    }
+});

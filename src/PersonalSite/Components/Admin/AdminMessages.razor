@@ -1,0 +1,52 @@
+@page "/admin/messages"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IContactService Contact
+
+<PageTitle>پیام‌ها — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">پیام‌های تماس</h2>
+    <span class="small muted">@messages.Count(m => !m.IsRead).ToPersian() خوانده‌نشده از @messages.Count.ToPersian()</span>
+</div>
+
+@foreach (var m in messages)
+{
+    var msg = m;
+    <div class="card" style="margin-bottom:12px;@(msg.IsRead ? "opacity:.65" : "border-color:var(--border-accent)")">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;gap:10px;align-items:center">
+                <strong class="small">@msg.Name</strong>
+                <a href="@($"mailto:{msg.Email}")" class="small" style="color:var(--text-accent)">@msg.Email</a>
+                @if (!msg.IsRead)
+                {
+                    <span class="badge danger">جدید</span>
+                }
+            </div>
+            <span class="small muted">@PersianNumbers.RelativeTime(msg.CreatedAt)</span>
+        </div>
+        <p class="small secondary" style="margin:0 0 10px;white-space:pre-line">@msg.Message</p>
+        <button type="button" class="btn sm" @onclick="() => ToggleReadAsync(msg)">
+            @(msg.IsRead ? "علامت‌گذاری خوانده‌نشده" : "علامت‌گذاری خوانده‌شده")
+        </button>
+    </div>
+}
+
+@if (messages.Count == 0)
+{
+    <p class="small secondary">پیامی وجود ندارد.</p>
+}
+
+@code {
+    private List<ContactMessage> messages = [];
+
+    protected override async Task OnInitializedAsync() =>
+        messages = await Contact.GetAllAsync();
+
+    private async Task ToggleReadAsync(ContactMessage m)
+    {
+        await Contact.SetReadAsync(m.Id, !m.IsRead);
+        messages = await Contact.GetAllAsync();
+    }
+}

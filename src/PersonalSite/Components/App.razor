@@ -1,0 +1,34 @@
+﻿<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <link rel="stylesheet" href="@Assets["PersonalSite.styles.css"]" />
+    <link rel="alternate" type="application/rss+xml" title="@SiteOptionsAccessor.Value.Brand" href="/rss.xml" />
+    <meta name="color-scheme" content="light dark" />
+    <ImportMap />
+    <HeadOutlet />
+    <script>
+        // Theme: always defaults to LIGHT unless the user explicitly picked dark.
+        // Stored in localStorage so the choice survives navigation and new tabs.
+        (function () {
+            var t;
+            try { t = localStorage.getItem('theme'); } catch (e) { t = null; }
+            if (t !== 'dark' && t !== 'light') t = 'light';
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
+</head>
+
+<body>
+    <Routes />
+    <ReconnectModal />
+    <script src="@Assets["js/site.js"]"></script>
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+</body>
+
+</html>

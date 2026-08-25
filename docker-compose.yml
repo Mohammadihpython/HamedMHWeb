@@ -1,0 +1,19 @@
+services:
+  site:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: personal-site
+    ports:
+      - "8080:8080"
+    volumes:
+      - site-data:/app/App_Data   # SQLite db + logs survive restarts
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # Override the admin credentials before exposing publicly!
+      Admin__Email: ${ADMIN_EMAIL:-admin@local.dev}
+      Admin__Password: ${ADMIN_PASSWORD:-ChangeMe!123}
+      Privacy__IpSalt: ${IP_SALT:-change-this-salt-in-production}
+
+volumes:
+  site-data:

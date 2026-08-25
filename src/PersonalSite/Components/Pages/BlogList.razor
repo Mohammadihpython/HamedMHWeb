@@ -1,0 +1,79 @@
+@page "/blog"
+@inject IBlogService Blog
+
+<PageTitle>وبلاگ — @SiteOptionsAccessor.Value.Brand</PageTitle>
+
+<div class="list-toolbar">
+    <h2 class="page-title">وبلاگ</h2>
+    <form method="get" action="/blog" class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="text" name="q" value="@Query" placeholder="جستجو در پست‌ها" aria-label="جستجو"/>
+    </form>
+</div>
+
+<div class="tag-row">
+    <NavLink href="@TagHref(null)" class="@(TagChipClass(null))">همه</NavLink>
+    @foreach (var tag in tags)
+    {
+        <NavLink href="@TagHref(tag)" class="@(TagChipClass(tag))">@tag</NavLink>
+    }
+</div>
+
+@if (!string.IsNullOrWhiteSpace(Query))
+{
+    <p class="small muted">نتایج جستجو برای «@Query» — @posts.Count.ToPersian() مورد</p>
+}
+
+@if (posts.Count == 0)
+{
+    <p class="secondary">هنوز چیزی اینجا نیست.</p>
+}
+else
+{
+    var first = posts[0];
+    <a href="@($"/blog/{first.Slug}")" class="post-card">
+        <div class="post-thumb">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--text-muted)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 16 3-4 3 4M9 9h.01M14 9h.01"/></svg>
+        </div>
+        <div>
+            <span class="small" style="color:var(--text-accent)">@(first.IsFeatured ? "ویژه · " : "")@first.ReadTimeMinutes.ToPersian() دقیقه</span>
+            <p style="font-weight:500;font-size:15px;margin:6px 0 4px">@first.Title</p>
+            <p class="small secondary" style="margin:0">@first.Summary</p>
+        </div>
+    </a>
+
+    <div>
+        @foreach (var post in posts.Skip(1))
+        {
+            <a href="@($"/blog/{post.Slug}")" class="post-row">
+                <div>
+                    <p class="post-row-title" style="font-weight:500;font-size:14px;margin:0 0 4px;transition:color .15s">@post.Title</p>
+                    <p class="small muted" style="margin:0">@string.Join(" · ", post.Tags) · @post.ReadTimeMinutes.ToPersian() دقیقه · @PersianNumbers.RelativeTime(post.PublishedAt)</p>
+                </div>
+                <svg class="chevron" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+            </a>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "tag")] public string? Tag { get; set; }
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+
+    private List<BlogPostListItem> posts = [];
+    private List<string> tags = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        posts = await Blog.GetPublishedAsync(Tag, Query);
+        tags = await Blog.GetTagsAsync();
+    }
+
+    private string TagHref(string? tag) =>
+        string.IsNullOrEmpty(tag) ? "/blog" : $"/blog?tag={Uri.EscapeDataString(tag)}";
+
+    private string TagChipClass(string? tag) =>
+        string.Equals(Tag, tag, StringComparison.Ordinal) || (string.IsNullOrEmpty(Tag) && string.IsNullOrEmpty(tag))
+            ? "chip active"
+            : "chip";
+}

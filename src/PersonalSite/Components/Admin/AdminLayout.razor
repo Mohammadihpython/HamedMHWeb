@@ -1,0 +1,41 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IContactService Contact
+
+<div class="admin-shell">
+    <aside class="admin-side">
+        <div style="font-size:13px;font-weight:500;margin-bottom:12px">پنل مدیریت</div>
+        <NavLink href="/admin/posts" class="side-link" ActiveClass="selected" Match="NavLinkMatch.All">
+            پست‌ها
+        </NavLink>
+        <NavLink href="/admin/projects" class="side-link" ActiveClass="selected">
+            پروژه‌ها
+        </NavLink>
+        <NavLink href="/admin/messages" class="side-link" ActiveClass="selected">
+            پیام‌ها
+            @if (unread > 0)
+            {
+                <span class="side-badge">@unread.ToPersian()</span>
+            }
+        </NavLink>
+        <NavLink href="/admin/server" class="side-link" ActiveClass="selected">
+            وضعیت سرور
+        </NavLink>
+        <div style="margin-top:auto;padding-top:16px">
+            <form method="post" action="/account/logout">
+                <button type="submit" class="btn sm danger" style="width:100%">خروج</button>
+            </form>
+        </div>
+    </aside>
+    <main class="admin-main">
+        @Body
+    </main>
+</div>
+
+@code {
+    private int unread;
+
+    protected override async Task OnInitializedAsync() =>
+        unread = await Contact.GetUnreadCountAsync();
+}

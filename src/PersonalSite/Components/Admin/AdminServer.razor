@@ -1,0 +1,86 @@
+@page "/admin/server"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IHealthSampler Health
+@inject IStatsService Stats
+@implements IDisposable
+
+<PageTitle>وضعیت سرور — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">وضعیت سرور</h2>
+    <span class="badge success"><span class="live-dot"></span>آپ‌تایم ۲۴ ساعت: @uptime.ToString("0.##")٪</span>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+    @foreach (var item in statusItems)
+    {
+        <div class="status-item">
+            <div>
+                <strong class="small">@item.Name</strong>
+                <p class="small muted" style="margin:0">@item.Details</p>
+            </div>
+            @if (item.Healthy)
+            {
+                <span class="badge success">سالم</span>
+            }
+            else
+            {
+                <span class="badge danger">مشکل</span>
+            }
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="status-item">
+        <span class="small secondary">میانگین زمان پاسخ</span>
+        <strong>@Math.Round(Stats.GetAverageApiLatency()).ToPersian()ms</strong>
+    </div>
+    <div class="status-item">
+        <span class="small secondary">بازدید امروز</span>
+        <strong>@Stats.GetTodayVisitCount().ToPersian()</strong>
+    </div>
+        <div class="status-item">
+            <span class="small secondary">صف بازدید در انتظار ذخیره</span>
+            <strong>@VisitQueueRef.Count.ToPersian()</strong>
+        </div>
+</div>
+
+@code {
+    [Inject] private VisitQueue VisitQueueRef { get; set; } = null!;
+
+    private List<ServerStatusItem> statusItems = [];
+    private double uptime = 100;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+        refreshTimer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+        _ = RefreshLoopAsync();
+    }
+
+    private PeriodicTimer? refreshTimer;
+
+    private async Task RefreshLoopAsync()
+    {
+        try
+        {
+            while (await refreshTimer!.WaitForNextTickAsync())
+            {
+                await RefreshAsync();
+                StateHasChanged();
+            }
+        }
+        catch (ObjectDisposedException) { }
+    }
+
+    private async Task RefreshAsync()
+    {
+        statusItems = await Health.GetCurrentStatusAsync();
+        uptime = Health.GetUptimePercent();
+    }
+
+    public void Dispose() => refreshTimer?.Dispose();
+}

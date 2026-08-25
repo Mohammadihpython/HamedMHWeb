@@ -1,0 +1,74 @@
+﻿@page "/"
+@inject IBlogService Blog
+@inject IProjectService Projects
+@inject IStatsService Stats
+
+<PageTitle>@SiteOptionsAccessor.Value.Brand — @SiteOptionsAccessor.Value.Tagline</PageTitle>
+
+<section class="hero">
+    @if (SiteOptionsAccessor.Value.AvailableForWork)
+    {
+        <span class="badge success">در دسترس برای همکاری</span>
+    }
+    <h1>@SiteOptionsAccessor.Value.OwnerName، @SiteOptionsAccessor.Value.Tagline</h1>
+    <p class="bio">@SiteOptionsAccessor.Value.Bio</p>
+    <div class="hero-cta">
+        <NavLink href="/projects" class="btn primary">دیدن پروژه‌ها</NavLink>
+        <NavLink href="/blog" class="btn">خواندن وبلاگ</NavLink>
+    </div>
+</section>
+
+<section class="stat-grid" aria-label="خلاصه آمار سایت">
+    <div class="stat-box">
+        <div class="stat-value">@stats.TotalVisits.ToPersian()</div>
+        <div class="stat-label">بازدید</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-value">@stats.MessagesTotal.ToPersian()</div>
+        <div class="stat-label">پیام دریافتی</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-value">@uptime٪</div>
+        <div class="stat-label">آپ‌تایم سرور</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-value">@stats.ProjectsCount.ToPersian()</div>
+        <div class="stat-label">پروژه</div>
+    </div>
+</section>
+
+<section class="two-col" style="margin-top:24px">
+    @if (latestPost is not null)
+    {
+        <NavLink href="@($"/blog/{latestPost.Slug}")" class="card">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-accent)" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
+            <p style="font-weight:500;margin:10px 0 4px;font-size:14px">آخرین نوشته</p>
+            <p class="small secondary" style="margin:0">@latestPost.Title</p>
+        </NavLink>
+    }
+    @if (featuredProject is not null)
+    {
+        <div class="card">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-accent)" stroke-width="1.8"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/></svg>
+            <p style="font-weight:500;margin:10px 0 4px;font-size:14px">پروژه ویژه</p>
+            <p class="small secondary" style="margin:0">@featuredProject.Description</p>
+        </div>
+    }
+</section>
+
+@code {
+    private Application.PublicStatsDto? stats;
+    private Domain.BlogPost? latestPost;
+    private Application.ProjectItem? featuredProject;
+
+    protected override async Task OnInitializedAsync()
+    {
+        stats = await Stats.GetPublicStatsAsync();
+        var posts = await Blog.GetPublishedAsync();
+        latestPost = posts.Count > 0 ? await Blog.GetPublishedBySlugAsync(posts[0].Slug) : null;
+        var projectList = await Projects.GetVisibleAsync();
+        featuredProject = projectList.FirstOrDefault();
+    }
+
+    private string uptime => stats is null ? "..." : stats.UptimePercent.ToString("0.#");
+}

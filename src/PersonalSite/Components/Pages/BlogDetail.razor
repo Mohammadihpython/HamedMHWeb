@@ -1,0 +1,155 @@
+@page "/blog/{slug}"
+@inject IBlogService Blog
+@inject NavigationManager Navigation
+@inject IHttpContextAccessor HttpAccessor
+
+<HeadContent>
+    <PageTitle>@(post?.Title ?? "پست یافت نشد") — @SiteOptionsAccessor.Value.Brand</PageTitle>
+    @if (post is not null)
+    {
+        <meta name="description" content="@post.Summary" />
+        <meta property="og:type" content="article" />
+        <meta property="og:title" content="@post.Title" />
+        <meta property="og:description" content="@post.Summary" />
+        <meta property="og:url" content="@pageUrl" />
+        <meta property="og:site_name" content="@SiteOptionsAccessor.Value.Brand" />
+        <meta property="article:published_time" content="@post.PublishedAt.ToString("yyyy-MM-ddTHH:mm:ssZ")" />
+        @if (!string.IsNullOrWhiteSpace(post.CoverImageUrl))
+        {
+            <meta property="og:image" content="@post.CoverImageUrl" />
+            <meta name="twitter:image" content="@post.CoverImageUrl" />
+        }
+        <meta name="twitter:card" content="@(!string.IsNullOrWhiteSpace(post.CoverImageUrl) ? "summary_large_image" : "summary")" />
+        <meta name="twitter:title" content="@post.Title" />
+        <meta name="twitter:description" content="@post.Summary" />
+    }
+</HeadContent>
+
+@if (post is null)
+{
+    <h1 class="page-title">پست پیدا نشد</h1>
+    <p class="secondary">ممکن است حذف شده یا منتشر نشده باشد.</p>
+    <NavLink href="/blog" class="btn sm">بازگشت به وبلاگ</NavLink>
+}
+else
+{
+    <div class="reading-progress-track"><div id="reading-progress"></div></div>
+
+    <div class="article-meta">
+        <span>@string.Join(" · ", post.Tags) &middot; @post.ReadTimeMinutes.ToPersian() دقیقه مطالعه</span>
+    </div>
+    <h1 style="font-size:22px;font-weight:500;margin:0 0 10px;line-height:1.6">@post.Title</h1>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
+        <span class="avatar">ع</span>
+        <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDate(post.PublishedAt)</span>
+    </div>
+
+    <div class="detail-grid">
+        <article class="markdown-body">
+            @((MarkupString)post.ContentHtml)
+        </article>
+
+        <aside class="toc-sticky" aria-label="فهرست مطالب">
+            <strong class="small">فهرست مطالب</strong>
+            <ul>
+                @foreach (var entry in post.TableOfContents)
+                {
+                    <li class="@(entry.Level == 3 ? "toc-l3" : null)">
+                        <a href="@($"#{entry.Id}")">@entry.Text</a>
+                    </li>
+                }
+            </ul>
+        </aside>
+    </div>
+
+    <div class="article-footer">
+        <div class="votes" style="display:flex;gap:8px;align-items:center">
+            <button type="button"
+                    class="btn sm vote-btn @(myVote == true ? "active-vote" : "")"
+                    data-slug="@post.Slug" data-vote="like" aria-label="پسندیدم" title="پسندیدم">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0 3.5-7.5A2 2 0 0 1 13 5.5V9h5.2a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 17.1 20H7"/></svg>
+                <span class="vote-like-count">@post.LikeCount.ToPersian()</span>
+            </button>
+            <button type="button"
+                    class="btn sm vote-btn @(myVote == false ? "active-vote" : "")"
+                    data-slug="@post.Slug" data-vote="dislike" aria-label="نپسندیدم" title="نپسندیدم">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3zm0 0-3.5 7.5A2 2 0 0 1 11 18.5V15H5.8a2 2 0 0 1-2-2.4l1.1-6A2 2 0 0 1 6.9 4H17"/></svg>
+                <span class="vote-dislike-count">@post.DislikeCount.ToPersian()</span>
+            </button>
+            <a href="#comments" class="btn sm">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.36 8.5 8.5 0 0 1-3.4-.66L3 21l1.8-5.6A8.38 8.38 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.5 8.38 8.38 0 0 1 9 8.5z"/></svg>
+                @post.Comments.Count.ToPersian()
+            </a>
+            <span class="small muted">@post.ViewCount.ToPersian() بازدید</span>
+        </div>
+    </div>
+
+    @if (nextPost is not null)
+    {
+        <a href="@($"/blog/{nextPost.Slug}")" class="next-post">
+            <span class="small muted">پست بعدی</span>
+            <p style="font-weight:500;font-size:14px;margin:4px 0 0">@nextPost.Title</p>
+        </a>
+    }
+
+    <section id="comments" style="margin-top:32px">
+        <h2 style="font-size:16px;font-weight:500">نظرات</h2>
+
+        @if (post.Comments.Count == 0)
+        {
+            <p class="small secondary">اولین نفر باشید که نظر می‌دهد.</p>
+        }
+        else
+        {
+            foreach (var c in post.Comments)
+            {
+                <div class="comment">
+                    <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+                        <span class="avatar" style="width:26px;height:26px;font-size:11px">@c.AuthorName.Trim()[..1]</span>
+                        <strong class="small">@c.AuthorName</strong>
+                        <span class="small muted">@PersianNumbers.RelativeTime(c.CreatedAt)</span>
+                    </div>
+                    <p class="small secondary" style="margin:0;white-space:pre-line">@c.Body</p>
+                </div>
+            }
+        }
+
+        <form method="post" action="@($"/api/posts/{post.Slug}/comments")" style="margin-top:18px">
+            <div class="field">
+                <label for="author">نام شما</label>
+                <input type="text" id="author" name="author" required minlength="2" maxlength="60"/>
+            </div>
+            <div class="field">
+                <label for="body">نظر شما</label>
+                <textarea id="body" name="body" rows="3" required minlength="3" maxlength="1000"></textarea>
+            </div>
+            <button type="submit" class="btn primary sm">ارسال نظر</button>
+            <span class="small muted" style="margin-inline-start:10px">هر ۱۰ دقیقه حداکثر ۳ نظر</span>
+        </form>
+    </section>
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Domain.BlogPost? post;
+    private Domain.BlogPost? nextPost;
+    private bool? myVote;
+    private string pageUrl => Navigation.ToAbsoluteUri($"/blog/{Slug}").ToString();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        post = await Blog.GetPublishedBySlugAsync(Slug);
+        if (post is not null)
+        {
+            nextPost = await Blog.GetNextPublishedPostAsync(post);
+            await Blog.IncrementViewCountAsync(post.Id);
+
+            // Show this visitor's existing vote (if any) as pressed on first render.
+            var visitorId = HttpAccessor.HttpContext?.Request.Cookies["ps_vid"];
+            myVote = visitorId is null
+                ? null
+                : await Blog.GetVisitorVoteAsync(Slug, Hashing.Sha256(visitorId));
+        }
+    }
+}

@@ -1,0 +1,88 @@
+@page "/admin/posts"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IBlogService Blog
+@inject IJSRuntime JS
+
+<PageTitle>پست‌ها — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">پست‌ها</h2>
+    <NavLink href="/admin/posts/new" class="btn primary sm">نوشتن پست جدید</NavLink>
+</div>
+
+<table class="table">
+    <thead>
+    <tr>
+        <th>عنوان</th>
+        <th>وضعیت</th>
+        <th>بازدید</th>
+        <th>تاریخ</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach (var post in posts)
+    {
+        var p = post;
+        <tr>
+            <td style="max-width:260px">
+                <strong>@p.Title</strong><br/>
+                <span class="small muted">@string.Join("، ", p.Tags) · @p.Comments.Count.ToPersian() نظر · @p.LikeCount.ToPersian() لایک</span>
+            </td>
+            <td>
+                @if (p.IsPublished)
+                {
+                    <span class="badge success">منتشر شده</span>
+                    @if (p.IsFeatured)
+                    {
+                        <span class="badge accent">ویژه</span>
+                    }
+                }
+                else
+                {
+                    <span class="badge">پیش‌نویس</span>
+                }
+            </td>
+            <td>@p.ViewCount.ToPersian()</td>
+            <td class="small muted">@(p.PublishedAt == default ? "—" : PersianNumbers.RelativeTime(p.PublishedAt))</td>
+            <td style="white-space:nowrap">
+                <button type="button" class="btn sm" @onclick="() => TogglePublishAsync(p)">
+                    @(p.IsPublished ? "لغو انتشار" : "انتشار")
+                </button>
+                <NavLink href="@($"/admin/posts/{p.Id}")" class="btn sm">ویرایش</NavLink>
+                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(p)">حذف</button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@if (posts.Count == 0)
+{
+    <p class="small secondary">هنوز پستی وجود ندارد.</p>
+}
+
+@code {
+    private List<BlogPost> posts = [];
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => posts = await Blog.GetAllForAdminAsync();
+
+    private async Task TogglePublishAsync(BlogPost post)
+    {
+        await Blog.SetPublishedAsync(post.Id, !post.IsPublished);
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(BlogPost post)
+    {
+        if (await JS.InvokeAsync<bool>("confirm", $"«{post.Title}» حذف شود؟ این کار برگشت‌پذیر نیست."))
+        {
+            await Blog.DeleteAsync(post.Id);
+            await LoadAsync();
+        }
+    }
+}

@@ -1,0 +1,26 @@
+﻿@page "/Error"
+@using System.Diagnostics
+@layout MainLayout
+
+<PageTitle>خطا — @SiteOptionsAccessor.Value.Brand</PageTitle>
+
+<h1 class="page-title">مشکلی پیش آمد</h1>
+<p class="secondary" style="margin:12px 0 20px">در پردازش درخواست خطایی رخ داد. لطفاً دوباره تلاش کنید.</p>
+
+@if (ShowRequestId)
+{
+    <p class="small muted">شناسه خطا: <code>@RequestId</code></p>
+}
+
+<NavLink href="/" class="btn sm">صفحه اصلی</NavLink>
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

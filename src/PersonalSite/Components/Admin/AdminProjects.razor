@@ -1,0 +1,125 @@
+@page "/admin/projects"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IProjectService Projects
+
+<PageTitle>پروژه‌ها — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">پروژه‌ها</h2>
+    <button type="button" class="btn primary sm" @onclick="BeginAdd">پروژه جدید</button>
+</div>
+
+@if (editing is not null)
+{
+    <div class="card" style="margin-bottom:18px">
+        <div class="field">
+            <label>عنوان</label>
+            <input type="text" @bind="editing.Title"/>
+        </div>
+        <div class="field">
+            <label>توضیح</label>
+            <textarea rows="2" @bind="editing.Description"></textarea>
+        </div>
+        <div style="display:flex;gap:8px">
+            <div class="field" style="flex:1">
+                <label>تکنولوژی‌ها (با ویرگول)</label>
+                <input type="text" @bind="techInput"/>
+            </div>
+            <div class="field" style="width:140px">
+                <label>دسته</label>
+                <select @bind="editing.Category">
+                    <option value="backend">بک‌اند</option>
+                    <option value="opensource">اوپن‌سورس</option>
+                </select>
+            </div>
+            <div class="field" style="width:120px">
+                <label>وضعیت</label>
+                <select @bind="statusInput">
+                    <option value="@nameof(ProjectStatus.Active)">فعال</option>
+                    <option value="@nameof(ProjectStatus.Archived)">آرشیو</option>
+                </select>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px">
+            <div class="field" style="flex:1">
+                <label>لینک گیت‌هاب (اختیاری)</label>
+                <input type="url" @bind="editing.RepoUrl"/>
+            </div>
+            <div class="field" style="flex:1">
+                <label>دمو (اختیاری)</label>
+                <input type="url" @bind="editing.DemoUrl"/>
+            </div>
+        </div>
+        <div style="display:flex;gap:8px">
+            <button type="button" class="btn primary sm" @onclick="SaveAsync">ذخیره</button>
+            <button type="button" class="btn sm" @onclick="() => editing = null">انصراف</button>
+        </div>
+    </div>
+}
+
+<table class="table">
+    <thead>
+    <tr><th>عنوان</th><th>دسته</th><th>وضعیت</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach (var project in projects)
+    {
+        var p = project;
+        <tr>
+            <td>
+                <strong>@p.Title</strong><br/>
+                <span class="small muted">@p.Description</span>
+            </td>
+            <td>@p.Category</td>
+            <td>@(p.Status == ProjectStatus.Active ? "فعال" : "آرشیو")</td>
+            <td style="white-space:nowrap">
+                <button type="button" class="btn sm" @onclick="() => BeginEdit(p)">ویرایش</button>
+                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(p)">حذف</button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    private List<Project> projects = [];
+    private Project? editing;
+    private string techInput = "";
+    private string statusInput = nameof(ProjectStatus.Active);
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => projects = await Projects.GetAllForAdminAsync();
+
+    private void BeginAdd()
+    {
+        editing = new Project { Category = "backend", IconName = "code" };
+        techInput = "";
+        statusInput = nameof(ProjectStatus.Active);
+    }
+
+    private void BeginEdit(Project p)
+    {
+        editing = p;
+        techInput = string.Join(", ", p.TechStack);
+        statusInput = p.Status.ToString();
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is null) return;
+        editing.TechStack = techInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        editing.Status = Enum.Parse<ProjectStatus>(statusInput);
+        await Projects.SaveAsync(editing);
+        editing = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(Project p)
+    {
+        await Projects.DeleteAsync(p.Id);
+        await LoadAsync();
+    }
+}
