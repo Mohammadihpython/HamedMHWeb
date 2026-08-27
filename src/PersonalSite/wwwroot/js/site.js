@@ -227,6 +227,9 @@ function initPageScripts() {
         });
     }
 
+    // Blog search: debounced auto-submit + Esc-to-clear
+    if (document.getElementById('blog-search-form')) initBlogSearch();
+
     // TOC scroll spy (always visible on mobile; no visibility gate needed)
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
         initTocScrollSpy();
@@ -500,6 +503,7 @@ function getFieldValues() {
         title: (document.getElementById('title') || {}).value || '',
         content: (document.getElementById('content') || {}).value || '',
         tags: (document.getElementById('tags') || {}).value || '',
+        category: (document.getElementById('category') || {}).value || '',
         featured: (document.getElementById('featured') || {}).checked || false
     };
 }
@@ -511,6 +515,47 @@ window.addEventListener('load', function () {
         try { window.Blazor.addEventListener('enhancedload', initPageScripts); } catch (err) { /* older runtime */ }
     }
 });
+
+// Blog search: debounced auto-submit + Esc-to-clear --------------------------------
+//
+// The form is a real GET form (works without JS too). This handler debounces input
+// and submits the form so we re-navigate with a new ?q= and let the page re-render.
+function initBlogSearch() {
+    var form = document.getElementById('blog-search-form');
+    var input = document.getElementById('blog-search-input');
+    if (!form || !input) return;
+
+    // Avoid double-binding if initBlogSearch fires again after enhanced nav.
+    if (form.dataset.searchBound === '1') return;
+    form.dataset.searchBound = '1';
+
+    var timer = null;
+    var lastSubmitted = input.value || '';
+
+    input.addEventListener('input', function () {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+            var v = (input.value || '').trim();
+            if (v === lastSubmitted) return;
+            lastSubmitted = v;
+            // Use requestSubmit so it fires Blazor's enhanced navigation when available.
+            if (typeof form.requestSubmit === 'function') form.requestSubmit();
+            else form.submit();
+        }, 280);
+    });
+
+    // Esc clears the input and submits.
+    input.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (!input.value) return;
+        input.value = '';
+        e.preventDefault();
+        if (timer) clearTimeout(timer);
+        lastSubmitted = '';
+        if (typeof form.requestSubmit === 'function') form.requestSubmit();
+        else form.submit();
+    });
+}
 
 // Mobile section rail expand/collapse + click-outside auto-close handled in
 // the dedicated block above (openRailSheet / closeRailSheet).

@@ -33,6 +33,9 @@ public class BlogPost
 
     public List<string> Tags { get; set; } = [];
 
+    public int? CategoryId { get; set; }
+    public BlogCategory? Category { get; set; } = null!;
+
     public List<TocEntry> TableOfContents { get; set; } = [];
 
     public int ViewCount { get; set; }

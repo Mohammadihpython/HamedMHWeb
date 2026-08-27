@@ -171,9 +171,9 @@ app.MapStaticAssets();
 app.MapHealthChecks("/health");
 
 // ---------- Public read-only API ----------
-app.MapGet("/api/search/posts", async (string? q, IBlogService blog) =>
+app.MapGet("/api/search/posts", async (string? q, string? tag, string? category, IBlogService blog) =>
 {
-    var results = await blog.GetPublishedAsync(search: q);
+    var results = await blog.GetPublishedAsync(tag: tag, category: category, search: q);
     return Results.Json(results);
 }).WithTags("search");
 

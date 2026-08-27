@@ -36,6 +36,15 @@ else
     <div class="reading-progress-track"><div id="reading-progress"></div></div>
 
     <div class="article-meta">
+        @if (post.Category is not null)
+        {
+            <a class="blog-category-chip" href="@($"/blog?category={post.Category.Slug}")"
+               style="@($"--cat-accent:{post.Category.AccentColor ?? "var(--text-accent)"}")">
+                <span class="blog-category-chip-dot" aria-hidden="true"></span>
+                @post.Category.Name
+            </a>
+            <span aria-hidden="true">·</span>
+        }
         <span>@string.Join(" · ", post.Tags) &middot; @post.ReadTimeMinutes.ToPersian() دقیقه مطالعه</span>
     </div>
     <h1 style="font-size:22px;font-weight:500;margin:0 0 10px;line-height:1.6">@post.Title</h1>

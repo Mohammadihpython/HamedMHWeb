@@ -31,10 +31,20 @@
     <input type="text" id="title" @bind="title" />
 </div>
 
-<div style="display:flex;gap:8px;margin-bottom:14px">
-    <div class="field" style="flex:1">
+<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+    <div class="field" style="flex:1;min-width:180px">
         <label>تگ‌ها (با ویرگول جدا کنید)</label>
         <input type="text" id="tags" @bind="tagsInput" />
+    </div>
+    <div class="field" style="min-width:180px;flex:1">
+        <label>دسته‌بندی</label>
+        <select id="category" @bind="categoryIdValue" style="width:100%">
+            <option value="">بدون دسته</option>
+            @foreach (var c in categories)
+            {
+                <option value="@c.Id.ToString()">@c.Name</option>
+            }
+        </select>
     </div>
     <div class="field" style="width:130px;display:flex;align-items:flex-end">
         <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary)">
@@ -63,6 +73,8 @@
     private BlogPost? post;
     private int EffectiveId => savedId ?? Id ?? 0;
 
+    private List<BlogCategory> categories = [];
+
     private string title { get => _title; set { _title = value; MarkDirty(); } }
     private string _title = "";
     private string tagsInput { get => _tags; set { _tags = value; MarkDirty(); } }
@@ -71,6 +83,18 @@
     private string _content = "";
     private bool featured { get => _featured; set { _featured = value; MarkDirty(); } }
     private bool _featured;
+    private string categoryIdValue
+    {
+        get => post?.CategoryId?.ToString() ?? "";
+        set
+        {
+            if (post is not null)
+            {
+                post.CategoryId = int.TryParse(value, out var id) ? id : null;
+                MarkDirty();
+            }
+        }
+    }
 
     private int? savedId;
     private string saveStatus = "";
@@ -82,6 +106,8 @@
 
     protected override async Task OnParametersSetAsync()
     {
+        categories = await Blog.GetAllBlogCategoriesAsync();
+
         if (Id is > 0)
         {
             post = await Blog.GetByIdAsync(Id!.Value);
@@ -135,6 +161,8 @@
             post.Tags = tagsStr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct().ToList();
             post.ContentMarkdown = values["content"]?.ToString() ?? "";
+            var catStr = values["category"]?.ToString() ?? "";
+            post.CategoryId = int.TryParse(catStr, out var cid) ? cid : null;
             post.IsFeatured = values["featured"] is bool b ? b : false;
             _title = post.Title;
             _tags = tagsStr;
@@ -147,6 +175,7 @@
             post.Tags = tagsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct().ToList();
             post.ContentMarkdown = content;
+            post.CategoryId = int.TryParse(categoryIdValue, out var cid) ? cid : null;
             post.IsFeatured = featured;
         }
     }

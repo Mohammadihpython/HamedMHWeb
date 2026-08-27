@@ -9,6 +9,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
     : IdentityDbContext<IdentityUser>(options)
 {
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
+    public DbSet<BlogCategory> BlogCategories => Set<BlogCategory>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<ProjectCategory> ProjectCategories => Set<ProjectCategory>();
@@ -29,12 +30,24 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
             e.Property(x => x.Title).HasMaxLength(200);
             e.Property(x => x.Summary).HasMaxLength(500);
             e.HasMany(x => x.Comments).WithOne(c => c.BlogPost!).HasForeignKey(c => c.BlogPostId);
+            e.HasOne(x => x.Category).WithMany(c => c.Posts).HasForeignKey(x => x.CategoryId)
+                .OnDelete(DeleteBehavior.SetNull);
             e.OwnsMany(x => x.TableOfContents, toc =>
             {
                 toc.ToJson();
                 toc.Property(t => t.Id).ValueGeneratedNever();
                 toc.Property(t => t.Text).HasMaxLength(300);
             });
+        });
+
+        modelBuilder.Entity<BlogCategory>(e =>
+        {
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Slug).HasMaxLength(100);
+            e.Property(x => x.Description).HasMaxLength(300);
+            e.Property(x => x.AccentColor).HasMaxLength(20);
+            e.Property(x => x.IconName).HasMaxLength(40);
         });
 
         modelBuilder.Entity<ProjectCategory>(e =>

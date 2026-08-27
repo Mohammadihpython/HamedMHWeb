@@ -56,6 +56,40 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
     {
         var markdown = new MarkdownService();
 
+        // ----- Blog categories (taxonomy) -----
+        var categories = new List<BlogCategory>
+        {
+            new()
+            {
+                Name = "معماری", Slug = "architecture", Order = 0,
+                Description = "تصمیم‌های بزرگ، الگوهای توزیع‌شده و طراحی سیستم.",
+                AccentColor = "#7c3aed", IconName = "blueprint"
+            },
+            new()
+            {
+                Name = "دات‌نت", Slug = "dotnet", Order = 1,
+                Description = "C#، ASP.NET Core، EF Core و اکوسیستم مایکروسافت.",
+                AccentColor = "#2563eb", IconName = "code"
+            },
+            new()
+            {
+                Name = "دیتابیس", Slug = "database", Order = 2,
+                Description = "کوئری، ایندکس، مایگریشن و بهینه‌سازی.",
+                AccentColor = "#0d9488", IconName = "database"
+            },
+            new()
+            {
+                Name = "رابط کاربری", Slug = "frontend", Order = 3,
+                Description = "CSS، Blazor، طراحی واکنش‌گرا و تجربه کاربری.",
+                AccentColor = "#db2777", IconName = "palette"
+            }
+        };
+        db.BlogCategories.AddRange(categories);
+        await db.SaveChangesAsync();
+
+        // Helper: lookup by slug so the post seed stays readable.
+        var catBySlug = categories.ToDictionary(c => c.Slug);
+
         var posts = new List<BlogPost>
         {
             new()
@@ -89,6 +123,7 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
                     صف پیام فقط یک ابزار نیست؛ یک تغییر طرز فکره. سیستم‌هایی که امروز بدون مشکل اسکیل می‌شن، تقریباً همیشه جایی در معماری‌شون صف دارن.
                     """,
                 Tags = ["معماری", "دات‌نت"],
+                CategoryId = catBySlug["architecture"].Id,
                 IsPublished = true,
                 IsFeatured = true,
                 PublishedAt = DateTime.UtcNow.AddDays(-3),
@@ -125,6 +160,7 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
                     ترکیب این سه تکنیک معمولاً همون کافیه. اگه باز هم کند بود، مشکل احتمالاً ایندکس‌هاست نه ORM.
                     """,
                 Tags = ["دیتابیس", "EF Core"],
+                CategoryId = catBySlug["database"].Id,
                 IsPublished = true,
                 PublishedAt = DateTime.UtcNow.AddDays(-10),
                 ViewCount = 517,
@@ -162,6 +198,7 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
                     سه خط کد، صدها درخواست اسپم رو دفع می‌کنه.
                     """,
                 Tags = ["دات‌نت", "امنیت"],
+                CategoryId = catBySlug["dotnet"].Id,
                 IsPublished = true,
                 PublishedAt = DateTime.UtcNow.AddDays(-21),
                 ViewCount = 389,
@@ -187,6 +224,7 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
                     با چند خط کد و بدون session دیتابیسی، عدد آنلاین‌ها همیشه دقیق می‌مونه.
                     """,
                 Tags = ["معماری", "SignalR"],
+                CategoryId = catBySlug["architecture"].Id,
                 IsPublished = false,
                 PublishedAt = default,
                 ViewCount = 0,

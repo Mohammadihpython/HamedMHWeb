@@ -11,13 +11,17 @@ namespace PersonalSite.Infrastructure.Services;
 
 public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogService
 {
-    public async Task<List<BlogPostListItem>> GetPublishedAsync(string? tag = null, string? search = null,
+    public async Task<List<BlogPostListItem>> GetPublishedAsync(
+        string? tag = null, string? category = null, string? search = null,
         CancellationToken ct = default)
     {
         var query = db.BlogPosts.AsNoTracking().Where(p => p.IsPublished);
 
         if (!string.IsNullOrWhiteSpace(tag))
             query = query.Where(p => p.Tags.Contains(tag));
+
+        if (!string.IsNullOrWhiteSpace(category))
+            query = query.Where(p => p.Category != null && p.Category.Slug == category);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -32,7 +36,13 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
             .OrderByDescending(p => p.PublishedAt)
             .Select(p => new BlogPostListItem(
                 p.Id, p.Title, p.Slug, p.Summary, p.ReadTimeMinutes, p.PublishedAt,
-                p.CreatedAt, p.UpdatedAt, p.IsFeatured, p.Tags, p.ViewCount, p.LikeCount, p.Comments.Count))
+                p.CreatedAt, p.UpdatedAt, p.IsFeatured, p.Tags,
+                p.CategoryId,
+                p.Category != null ? p.Category.Name : null,
+                p.Category != null ? p.Category.Slug : null,
+                p.Category != null ? p.Category.AccentColor : null,
+                p.Category != null ? p.Category.IconName : null,
+                p.ViewCount, p.LikeCount, p.Comments.Count))
             .ToListAsync(ct);
     }
 
@@ -45,9 +55,19 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
         return posts.SelectMany(t => t).Distinct().OrderBy(t => t).ToList();
     }
 
+    public async Task<List<BlogCategory>> GetCategoriesAsync(CancellationToken ct = default)
+    {
+        // Only categories that have at least one published post — keeps the chip row clean.
+        return await db.BlogCategories.AsNoTracking()
+            .Where(c => c.Posts.Any(p => p.IsPublished))
+            .OrderBy(c => c.Order).ThenBy(c => c.Name)
+            .ToListAsync(ct);
+    }
+
     public Task<BlogPost?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default) =>
         db.BlogPosts
             .Include(p => p.Comments)
+            .Include(p => p.Category)
             .FirstOrDefaultAsync(p => p.Slug == slug && p.IsPublished, ct);
 
     public async Task<BlogPostDetail?> GetDetailBySlugAsync(string slug, CancellationToken ct = default)
@@ -58,6 +78,11 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
         return new BlogPostDetail(
             post.Id, post.Title, post.Slug, post.Summary, post.ContentHtml,
             post.ReadTimeMinutes, post.PublishedAt, post.CreatedAt, post.UpdatedAt, post.IsFeatured, post.Tags,
+            post.CategoryId,
+            post.Category?.Name,
+            post.Category?.Slug,
+            post.Category?.AccentColor,
+            post.Category?.IconName,
             post.TableOfContents,
             post.ViewCount,
             post.LikeCount,
@@ -137,11 +162,12 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
     public Task<List<BlogPost>> GetAllForAdminAsync(CancellationToken ct = default) =>
         db.BlogPosts.AsNoTracking()
             .Include(p => p.Comments)
+            .Include(p => p.Category)
             .OrderByDescending(p => p.PublishedAt)
             .ToListAsync(ct);
 
     public Task<BlogPost?> GetByIdAsync(int id, CancellationToken ct = default) =>
-        db.BlogPosts.FirstOrDefaultAsync(p => p.Id == id, ct);
+        db.BlogPosts.Include(p => p.Category).FirstOrDefaultAsync(p => p.Id == id, ct);
 
     public async Task<BlogPost> SaveAsync(BlogPost post, CancellationToken ct = default)
     {
@@ -171,6 +197,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
             existing.ContentMarkdown = post.ContentMarkdown;
             existing.CoverImageUrl = post.CoverImageUrl;
             existing.Tags = post.Tags;
+            existing.CategoryId = post.CategoryId;
             existing.IsFeatured = post.IsFeatured;
             existing.ContentHtml = post.ContentHtml;
             existing.TableOfContents = post.TableOfContents;
@@ -204,6 +231,39 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
             post.PublishedAt = DateTime.UtcNow;
         post.IsPublished = published;
         await db.SaveChangesAsync(ct);
+    }
+
+    public async Task<List<BlogCategory>> GetAllBlogCategoriesAsync(CancellationToken ct = default) =>
+        await db.BlogCategories.AsNoTracking()
+            .OrderBy(c => c.Order).ThenBy(c => c.Name)
+            .ToListAsync(ct);
+
+    public async Task<BlogCategory> SaveBlogCategoryAsync(BlogCategory category, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(category.Slug))
+            category.Slug = Slugify(category.Name);
+
+        if (category.Id == 0)
+            db.BlogCategories.Add(category);
+        else
+            db.BlogCategories.Update(category);
+
+        await db.SaveChangesAsync(ct);
+        return category;
+    }
+
+    public async Task DeleteBlogCategoryAsync(int id, CancellationToken ct = default) =>
+        await db.BlogCategories.Where(c => c.Id == id).ExecuteDeleteAsync(ct);
+
+    private static string Slugify(string text)
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var ch in (text ?? string.Empty).Trim().ToLowerInvariant())
+        {
+            if (char.IsLetterOrDigit(ch)) sb.Append(ch);
+            else if (ch is ' ' or '-' or '_') sb.Append('-');
+        }
+        return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), "-{2,}", "-").Trim('-');
     }
 
     private static string BuildSummary(string markdown)

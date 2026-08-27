@@ -15,8 +15,9 @@ public interface IMarkdownService
 
 public interface IBlogService
 {
-    Task<List<BlogPostListItem>> GetPublishedAsync(string? tag = null, string? search = null, CancellationToken ct = default);
+    Task<List<BlogPostListItem>> GetPublishedAsync(string? tag = null, string? category = null, string? search = null, CancellationToken ct = default);
     Task<List<string>> GetTagsAsync(CancellationToken ct = default);
+    Task<List<BlogCategory>> GetCategoriesAsync(CancellationToken ct = default);
     Task<BlogPost?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default);
     Task<BlogPostDetail?> GetDetailBySlugAsync(string slug, CancellationToken ct = default);
     Task<BlogPost?> GetNextPublishedPostAsync(BlogPost current, CancellationToken ct = default);
@@ -34,6 +35,11 @@ public interface IBlogService
     Task<BlogPost> SaveAsync(BlogPost post, CancellationToken ct = default);
     Task DeleteAsync(int id, CancellationToken ct = default);
     Task SetPublishedAsync(int id, bool published, CancellationToken ct = default);
+
+    // admin: blog categories (taxonomy)
+    Task<List<BlogCategory>> GetAllBlogCategoriesAsync(CancellationToken ct = default);
+    Task<BlogCategory> SaveBlogCategoryAsync(BlogCategory category, CancellationToken ct = default);
+    Task DeleteBlogCategoryAsync(int id, CancellationToken ct = default);
 }
 
 public interface IProjectService

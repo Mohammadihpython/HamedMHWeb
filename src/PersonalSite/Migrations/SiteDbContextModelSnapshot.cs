@@ -239,10 +239,52 @@ namespace PersonalSite.Migrations
                     b.ToTable("AboutMe");
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.BlogCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AccentColor")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IconName")
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("BlogCategories");
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.BlogPost", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("CategoryId")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("ContentHtml")
@@ -302,6 +344,8 @@ namespace PersonalSite.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -631,6 +675,11 @@ namespace PersonalSite.Migrations
 
             modelBuilder.Entity("PersonalSite.Domain.BlogPost", b =>
                 {
+                    b.HasOne("PersonalSite.Domain.BlogCategory", "Category")
+                        .WithMany("Posts")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.OwnsMany("PersonalSite.Domain.TocEntry", "TableOfContents", b1 =>
                         {
                             b1.Property<int>("BlogPostId");
@@ -658,6 +707,8 @@ namespace PersonalSite.Migrations
                                 .HasForeignKey("BlogPostId");
                         });
 
+                    b.Navigation("Category");
+
                     b.Navigation("TableOfContents");
                 });
 
@@ -681,6 +732,11 @@ namespace PersonalSite.Migrations
                         .IsRequired();
 
                     b.Navigation("BlogPost");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.BlogCategory", b =>
+                {
+                    b.Navigation("Posts");
                 });
 
             modelBuilder.Entity("PersonalSite.Domain.BlogPost", b =>
