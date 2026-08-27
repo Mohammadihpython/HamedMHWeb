@@ -46,20 +46,73 @@ else
 
     @if (post.TableOfContents.Count > 0)
     {
-        <div class="toc-mobile" id="toc-mobile">
-            <ul class="toc-mobile-list" id="toc-mobile-list">
-                @foreach (var entry in post.TableOfContents)
-                {
-                    <li class="@(entry.Level == 3 ? "toc-l3" : null)">
-                        <a href="@($"#{entry.Id}")" data-toc-link>
-                            <span class="toc-mobile-label"> reading </span>
-                            @entry.Text
+        var topLevel = post.TableOfContents.Count(t => t.Level == 2);
+        <nav class="toc-rail" id="toc-mobile" aria-label="فهرست مطالب">
+            <div class="toc-rail-inner">
+                <span class="toc-rail-eyebrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                    </svg>
+                    <span>بخش</span>
+                </span>
+
+                <div class="toc-rail-track" id="toc-mobile-track" role="listbox" aria-label="پرش به بخش">
+                    @foreach (var entry in post.TableOfContents)
+                    {
+                        var isFirst = entry == post.TableOfContents[0];
+                        <a class="toc-rail-pill @(entry.Level == 3 ? "toc-rail-pill-l3" : null)"
+                           href="@($"#{entry.Id}")"
+                           data-toc-link
+                           data-toc-id="@entry.Id"
+                           data-toc-level="@entry.Level"
+                           role="option"
+                           aria-selected="@(isFirst ? "true" : "false")">
+                            <span class="toc-rail-num" aria-hidden="true"></span>
+                            <span class="toc-rail-text">@entry.Text</span>
                         </a>
-                    </li>
-                }
-            </ul>
-        </div>
-        <div class="toc-mobile-spacer"></div>
+                    }
+                </div>
+
+                <button type="button" class="toc-rail-toggle" id="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-sheet" aria-label="نمایش همه بخش‌ها">
+                    <span class="toc-rail-toggle-count" id="toc-mobile-counter-current" aria-hidden="true">۱</span>
+                    <span class="toc-rail-toggle-sep" aria-hidden="true">/</span>
+                    <span class="toc-rail-toggle-total" aria-hidden="true">@topLevel.ToPersian()</span>
+                    <svg class="toc-rail-toggle-chev" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="toc-rail-progress" aria-hidden="true">
+                <div class="toc-rail-progress-bar" id="toc-mobile-progress-bar"></div>
+            </div>
+
+            <div class="toc-rail-sheet" id="toc-mobile-sheet" hidden>
+                <div class="toc-rail-sheet-head">
+                    <strong>فهرست مطالب</strong>
+                    <span class="toc-rail-sheet-meta" id="toc-mobile-sheet-meta">@topLevel.ToPersian() بخش</span>
+                </div>
+                <ul class="toc-rail-sheet-list" id="toc-mobile-list">
+                    @foreach (var entry in post.TableOfContents)
+                    {
+                        <li class="@(entry.Level == 3 ? "toc-rail-sheet-l3" : null)" data-toc-level="@entry.Level">
+                            <a href="@($"#{entry.Id}")" data-toc-link data-toc-id="@entry.Id">
+                                <span class="toc-rail-sheet-bullet" aria-hidden="true"></span>
+                                <span class="toc-rail-sheet-text">@entry.Text</span>
+                                <svg class="toc-rail-sheet-arrow" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="15 18 9 12 15 6"></polyline>
+                                </svg>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </nav>
     }
 
     <div class="detail-grid">

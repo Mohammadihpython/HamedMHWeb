@@ -227,10 +227,9 @@ function initPageScripts() {
         });
     }
 
-    // TOC scroll spy and mobile sticky behavior
+    // TOC scroll spy (always visible on mobile; no visibility gate needed)
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
         initTocScrollSpy();
-        initTocIslandVisibility();
     }
 }
 
@@ -261,33 +260,14 @@ if (document.readyState === 'loading') {
     initPageScripts();
 }
 
-// Toggle TOC island expand/collapse
-function toggleTocIsland(el) {
-    el.classList.toggle('expanded');
-}
-window.toggleTocIsland = toggleTocIsland;
-
-function initTocIslandVisibility() {
-    var island = document.getElementById('toc-desktop');
-    var mobile = document.getElementById('toc-mobile');
-    function onScroll() {
-        var show = (window.scrollY || window.pageYOffset) > 150;
-        if (island) island.classList.toggle('visible', show);
-        if (mobile) mobile.classList.toggle('visible', show);
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-}
-
-// TOC scroll spy (desktop + mobile) -----------------------------------------------
+// TOC scroll spy (desktop sidebar + mobile "section rail") --------------------
 var __tocScrollCleanup;
 
 function initTocScrollSpy() {
     if (__tocScrollCleanup) __tocScrollCleanup();
 
     var tocDesktop = document.getElementById('toc-desktop');
-    var tocMobile = document.getElementById('toc-mobile');
-    var tocList = document.getElementById('toc-mobile-list');
+    var tocMobile = document.getElementById('toc-mobile'); // section rail
 
     // Collect all heading targets from desktop TOC links
     var desktopLinks = tocDesktop ? tocDesktop.querySelectorAll('a[data-target]') : [];
@@ -306,18 +286,110 @@ function initTocScrollSpy() {
         }
     });
     mobileLinks.forEach(function (link) {
-        var href = link.getAttribute('href');
-        if (href && href.startsWith('#')) {
-            var id = href.slice(1);
-            if (linkMap[id]) linkMap[id].mobile = link;
+        var id = link.getAttribute('data-toc-id') || (link.getAttribute('href') || '').replace(/^#/, '');
+        if (id) {
+            if (linkMap[id]) {
+                linkMap[id].mobile = link;
+            } else {
+                var el = document.getElementById(id);
+                if (el) {
+                    headings.push(el);
+                    linkMap[id] = { desktop: null, mobile: link };
+                }
+            }
         }
     });
+
+    // Top-level (h2) count for the "X of Y" counter pill
+    var topLevelIds = [];
+    if (tocMobile) {
+        var seen = {};
+        tocMobile.querySelectorAll('.toc-rail-pill[data-toc-level="2"]').forEach(function (pill) {
+            var id = pill.getAttribute('data-toc-id');
+            if (id && !seen[id]) { seen[id] = true; topLevelIds.push(id); }
+        });
+        if (topLevelIds.length === 0) {
+            // Fallback: use first link per group
+            mobileLinks.forEach(function (l) { topLevelIds.push(l.getAttribute('data-toc-id')); });
+        }
+    }
+    var topLevelIndex = {};
+    topLevelIds.forEach(function (id, i) { topLevelIndex[id] = i + 1; });
+
+    // Mobile section-rail references
+    var railTrack = document.getElementById('toc-mobile-track');
+    var railPills = railTrack ? railTrack.querySelectorAll('.toc-rail-pill') : [];
+    var mobileCounterEl = document.getElementById('toc-mobile-counter-current');
+    var mobileProgressEl = document.getElementById('toc-mobile-progress-bar');
+
+    // Auto-assign the visible numeric badge (1..N) on each h2 pill
+    var n2 = 0;
+    railPills.forEach(function (p) {
+        if (p.getAttribute('data-toc-level') === '2') {
+            n2 += 1;
+            var badge = p.querySelector('.toc-rail-num');
+            if (badge) badge.textContent = faNum(String(n2));
+        }
+    });
+
+    // Active numeric badge updater
+    function setActivePill(activeId) {
+        if (!tocMobile) return;
+        var currentPill = null;
+        railPills.forEach(function (p) {
+            var id = p.getAttribute('data-toc-id');
+            var match = id === activeId;
+            p.classList.toggle('active', match);
+            p.setAttribute('aria-selected', match ? 'true' : 'false');
+            if (match) currentPill = p;
+        });
+        // Scroll the active pill into view inside the horizontal track
+        if (currentPill && railTrack) {
+            try {
+                var trackRect = railTrack.getBoundingClientRect();
+                var pillRect = currentPill.getBoundingClientRect();
+                var delta = (pillRect.left + pillRect.width / 2) - (trackRect.left + trackRect.width / 2);
+                if (Math.abs(delta) > 4) {
+                    railTrack.scrollBy({ left: delta, behavior: 'smooth' });
+                }
+            } catch (e) { /* ignore */ }
+        }
+    }
+
+    function updateCounter(activeId) {
+        if (!activeId) {
+            if (mobileCounterEl) mobileCounterEl.textContent = faNum('0');
+            if (mobileProgressEl) mobileProgressEl.style.width = '0%';
+            return;
+        }
+        // For h3 ids, find the preceding h2
+        var topId = activeId;
+        if (topLevelIndex[activeId] == null) {
+            for (var j = 0; j < headings.length; j++) {
+                if (headings[j].id === activeId) {
+                    for (var k = j; k >= 0; k--) {
+                        if (topLevelIndex[headings[k].id] != null) { topId = headings[k].id; break; }
+                    }
+                    break;
+                }
+            }
+        }
+        var idx = topLevelIndex[topId] || 0;
+        if (mobileCounterEl && mobileCounterEl.textContent !== faNum(String(idx))) {
+            mobileCounterEl.textContent = faNum(String(idx));
+        }
+        if (mobileProgressEl) {
+            var total = topLevelIds.length || 1;
+            var pct = Math.min(100, Math.max(0, (idx / total) * 100));
+            mobileProgressEl.style.width = pct + '%';
+        }
+    }
 
     // Scroll spy: find which heading is currently in view
     var activeId = null;
     function updateActive() {
         var scrollY = window.scrollY || window.pageYOffset;
-        var offset = 100;
+        var offset = 120; // account for topbar + sticky rail
         var current = null;
 
         for (var i = 0; i < headings.length; i++) {
@@ -330,16 +402,17 @@ function initTocScrollSpy() {
 
         if (current !== activeId) {
             activeId = current;
-            // Update desktop links
+            // Update desktop sidebar links
             desktopLinks.forEach(function (link) {
                 link.classList.toggle('active', link.getAttribute('data-target') === current);
             });
-            // Update mobile links — only active one is visible via CSS
+            // Update mobile section-rail pill + sheet links
             mobileLinks.forEach(function (link) {
-                var href = link.getAttribute('href');
-                var match = href && href.startsWith('#') ? href.slice(1) === current : false;
-                link.classList.toggle('active', match);
+                var id = link.getAttribute('data-toc-id');
+                link.classList.toggle('active', id === current);
             });
+            setActivePill(current);
+            updateCounter(current);
         }
     }
 
@@ -354,6 +427,72 @@ function initTocScrollSpy() {
         window.removeEventListener('scroll', onScroll);
     };
 }
+
+// Mobile section rail: expand/collapse "show all sections" sheet ---------------
+function closeRailSheet(rail) {
+    if (!rail) return;
+    rail.classList.remove('expanded');
+    var sheet = document.getElementById('toc-mobile-sheet');
+    if (sheet) sheet.setAttribute('hidden', '');
+    var btn = document.getElementById('toc-mobile-toggle');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    var bd = document.querySelector('.toc-rail-backdrop');
+    if (bd) { bd.classList.remove('visible'); setTimeout(function () { if (bd.parentNode) bd.parentNode.removeChild(bd); }, 250); }
+}
+
+function openRailSheet(rail) {
+    if (!rail) return;
+    rail.classList.add('expanded');
+    var sheet = document.getElementById('toc-mobile-sheet');
+    if (sheet) sheet.removeAttribute('hidden');
+    var btn = document.getElementById('toc-mobile-toggle');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    // Backdrop
+    var bd = document.querySelector('.toc-rail-backdrop');
+    if (!bd) {
+        bd = document.createElement('div');
+        bd.className = 'toc-rail-backdrop';
+        document.body.appendChild(bd);
+        bd.addEventListener('click', function () { closeRailSheet(rail); });
+    }
+    requestAnimationFrame(function () { bd.classList.add('visible'); });
+}
+
+document.addEventListener('click', function (e) {
+    var rail = document.getElementById('toc-mobile');
+    if (!rail) return;
+    var target = e.target;
+
+    var toggleBtn = target.closest && target.closest('#toc-mobile-toggle');
+    if (toggleBtn) {
+        e.preventDefault();
+        if (rail.classList.contains('expanded')) closeRailSheet(rail);
+        else openRailSheet(rail);
+        return;
+    }
+
+    // Click on a sheet link -> close the sheet (after the smooth scroll begins)
+    if (target.closest && target.closest('.toc-rail-sheet-list a')) {
+        // Let the link follow its anchor; close after a short delay so the scroll happens
+        setTimeout(function () { closeRailSheet(rail); }, 300);
+        return;
+    }
+
+    // Click outside the rail while expanded -> close
+    if (rail.classList.contains('expanded') && !rail.contains(target)) {
+        closeRailSheet(rail);
+    }
+});
+
+// Close expanded sheet on Escape
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var rail = document.getElementById('toc-mobile');
+    if (!rail || !rail.classList.contains('expanded')) return;
+    closeRailSheet(rail);
+    var btn = document.getElementById('toc-mobile-toggle');
+    if (btn) btn.focus();
+});
 
 // Admin post editor helpers -------------------------------------------------------
 function getFieldValues() {
@@ -372,3 +511,6 @@ window.addEventListener('load', function () {
         try { window.Blazor.addEventListener('enhancedload', initPageScripts); } catch (err) { /* older runtime */ }
     }
 });
+
+// Mobile section rail expand/collapse + click-outside auto-close handled in
+// the dedicated block above (openRailSheet / closeRailSheet).

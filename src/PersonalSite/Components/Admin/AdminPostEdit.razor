@@ -21,27 +21,32 @@
     </div>
 </div>
 
-    <div class="field">
-        <label>عنوان</label>
-        <input type="text" id="title" @bind="title" />
-    </div>
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert error">@errorMessage</div>
+}
 
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-        <div class="field" style="flex:1">
-            <label>تگ‌ها (با ویرگول جدا کنید)</label>
-            <input type="text" id="tags" @bind="tagsInput" />
-        </div>
-        <div class="field" style="width:130px;display:flex;align-items:flex-end">
-            <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary)">
-                <input type="checkbox" id="featured" @bind="featured" style="width:auto"/> ویژه
-            </label>
-        </div>
-    </div>
+<div class="field">
+    <label>عنوان</label>
+    <input type="text" id="title" @bind="title" />
+</div>
 
-    <div class="field">
-        <label>محتوا (Markdown)</label>
-        <textarea id="content" rows="16" style="font-family:var(--font-mono);font-size:13px" @bind="content"></textarea>
+<div style="display:flex;gap:8px;margin-bottom:14px">
+    <div class="field" style="flex:1">
+        <label>تگ‌ها (با ویرگول جدا کنید)</label>
+        <input type="text" id="tags" @bind="tagsInput" />
     </div>
+    <div class="field" style="width:130px;display:flex;align-items:flex-end">
+        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary)">
+            <input type="checkbox" id="featured" @bind="featured" style="width:auto"/> ویژه
+        </label>
+    </div>
+</div>
+
+<div class="field">
+    <label>محتوا (Markdown)</label>
+    <textarea id="content" rows="16" style="font-family:var(--font-mono);font-size:13px" @bind="content"></textarea>
+</div>
 
 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted)">
     <span>
@@ -69,6 +74,7 @@
 
     private int? savedId;
     private string saveStatus = "";
+    private string? errorMessage;
 
     private bool dirty;
     private PeriodicTimer? autoSaveTimer;
@@ -150,6 +156,7 @@
 
     private async Task SaveAsync(bool publish, bool navigate)
     {
+        errorMessage = null;
         try
         {
             await CollectFieldsAsync();
@@ -161,8 +168,15 @@
             saveStatus = publish ? "منتشر شد ✓" : $"ذخیره شد — {DateTime.Now:HH:mm}";
             if (navigate) Navigation.NavigateTo("/admin/posts");
         }
+        catch (InvalidOperationException ex) when (ex.Message.Contains("duplicate slug", StringComparison.OrdinalIgnoreCase))
+        {
+            errorMessage = "عنوان تکراری است. لطفاً عنوان دیگری انتخاب کنید.";
+            saveStatus = "خطا";
+            Logger.LogWarning(ex, "Duplicate slug attempted for post: {Title}", post?.Title);
+        }
         catch (Exception ex)
         {
+            errorMessage = "خطا در ذخیره پست. لطفاً دوباره تلاش کنید.";
             saveStatus = "خطا در ذخیره!";
             Logger.LogError(ex, "Save failed");
         }

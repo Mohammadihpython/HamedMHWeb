@@ -18,7 +18,8 @@
         <th>عنوان</th>
         <th>وضعیت</th>
         <th>بازدید</th>
-        <th>تاریخ</th>
+        <th>تاریخ ایجاد</th>
+        <th>تاریخ انتشار</th>
         <th>آخرین ویرایش</th>
         <th></th>
     </tr>
@@ -47,6 +48,7 @@
                 }
             </td>
             <td>@p.ViewCount.ToPersian()</td>
+            <td class="small muted">@(p.CreatedAt == default ? "—" : PersianNumbers.RelativeTime(p.CreatedAt))</td>
             <td class="small muted">@(p.PublishedAt == default ? "—" : PersianNumbers.RelativeTime(p.PublishedAt))</td>
             <td class="small muted">@(p.UpdatedAt == default ? "—" : PersianNumbers.RelativeTime(p.UpdatedAt))</td>
             <td style="white-space:nowrap">
