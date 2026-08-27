@@ -13,7 +13,6 @@
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="blog-search-input" type="search" name="q" value="@searchValue" autocomplete="off"
                    placeholder="جستجو در پست‌ها…" aria-label="جستجو"/>
-            @if (!string.IsNullOrEmpty(Tag))   { <input type="hidden" name="tag" value="@Tag"/> }
             @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category"/> }
             <button type="submit" class="search-submit" aria-label="جستجو">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -28,7 +27,6 @@ else
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="blog-search-input" type="search" name="q" value="@searchValue" autocomplete="off"
                    placeholder="جستجو در پست‌ها…" aria-label="جستجو" autofocus/>
-            @if (!string.IsNullOrEmpty(Tag))   { <input type="hidden" name="tag" value="@Tag"/> }
             @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category"/> }
             <a href="/blog" class="search-clear" aria-label="پاک کردن جستجو" title="پاک کردن">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -42,17 +40,10 @@ else
 
 @if (!string.IsNullOrWhiteSpace(Query))
 {
-    @if (activeCategoryName is not null || !string.IsNullOrEmpty(Tag))
+    @if (activeCategoryName is not null)
     {
         <div class="search-active-filters">
-            @if (activeCategoryName is not null)
-            {
-                <span class="search-active-chip">دسته: @activeCategoryName</span>
-            }
-            @if (!string.IsNullOrEmpty(Tag))
-            {
-                <span class="search-active-chip">تگ: @Tag</span>
-            }
+            <span class="search-active-chip">دسته: @activeCategoryName</span>
             <a href="@ClearFiltersHref" class="search-active-clear">حذف فیلترها</a>
         </div>
     }
@@ -73,17 +64,6 @@ else
                     <span class="blog-category-row-dot" aria-hidden="true"></span>
                     @c.Name
                 </NavLink>
-            }
-        </div>
-    }
-
-    @if (tags.Count > 0)
-    {
-        <div class="tag-row">
-            <NavLink href="@TagHref(null)" class="@(TagChipClass(null))" Match="NavLinkMatch.All">همه</NavLink>
-            @foreach (var tag in tags)
-            {
-                <NavLink href="@TagHref(tag)" class="@(TagChipClass(tag))">@tag</NavLink>
             }
         </div>
     }
@@ -151,15 +131,12 @@ else
 }
 
 @code {
-    [SupplyParameterFromQuery(Name = "tag")] public string? Tag { get; set; }
     [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
 
     private List<BlogPostListItem> posts = [];
-    private List<string> tags = [];
     private List<BlogCategory> categories = [];
     private string lastQuery = "";
-    private string lastTag = "";
     private string lastCategory = "";
     private string searchValue = "";
     private string? activeCategoryName;
@@ -169,30 +146,29 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        tags = await Blog.GetTagsAsync();
         categories = await Blog.GetCategoriesAsync();
         lastQuery = Query ?? "";
-        lastTag = Tag ?? "";
         lastCategory = Category ?? "";
         searchValue = lastQuery;
         activeCategoryName = !string.IsNullOrEmpty(Category)
             ? categories.FirstOrDefault(c => c.Slug == Category)?.Name
             : null;
-        posts = await Blog.GetPublishedAsync(lastTag, lastCategory, string.IsNullOrEmpty(lastQuery) ? null : lastQuery);
+        posts = await Blog.GetPublishedAsync(
+            tag: null,
+            category: string.IsNullOrEmpty(lastCategory) ? null : lastCategory,
+            search: string.IsNullOrEmpty(lastQuery) ? null : lastQuery);
     }
 
     protected override async Task OnParametersSetAsync()
     {
         var currentQuery = Query ?? "";
-        var currentTag = Tag ?? "";
         var currentCategory = Category ?? "";
 
         // Only re-fetch when the URL-driven inputs actually change.
-        if (currentQuery == lastQuery && currentTag == lastTag && currentCategory == lastCategory)
+        if (currentQuery == lastQuery && currentCategory == lastCategory)
             return;
 
         lastQuery = currentQuery;
-        lastTag = currentTag;
         lastCategory = currentCategory;
         searchValue = currentQuery;
         activeCategoryName = !string.IsNullOrEmpty(currentCategory)
@@ -200,9 +176,9 @@ else
             : null;
 
         posts = await Blog.GetPublishedAsync(
-            string.IsNullOrEmpty(currentTag) ? null : currentTag,
-            string.IsNullOrEmpty(currentCategory) ? null : currentCategory,
-            string.IsNullOrEmpty(currentQuery) ? null : currentQuery);
+            tag: null,
+            category: string.IsNullOrEmpty(currentCategory) ? null : currentCategory,
+            search: string.IsNullOrEmpty(currentQuery) ? null : currentQuery);
     }
 
     private static MarkupString Highlight(string text, string? query)
@@ -218,20 +194,9 @@ else
         return new MarkupString(highlighted);
     }
 
-    private string TagHref(string? tag)
-    {
-        var q = BuildNavQuery(Query, tag, Category);
-        return string.IsNullOrEmpty(q) ? "/blog" : "/blog?" + q;
-    }
-
-    private string TagChipClass(string? tag) =>
-        string.Equals(Tag, tag, StringComparison.Ordinal) || (string.IsNullOrEmpty(Tag) && string.IsNullOrEmpty(tag))
-            ? "chip active"
-            : "chip";
-
     private string CategoryHref(string? slug)
     {
-        var q = BuildNavQuery(Query, Tag, slug);
+        var q = BuildNavQuery(Query, slug);
         return string.IsNullOrEmpty(q) ? "/blog" : "/blog?" + q;
     }
 
@@ -246,15 +211,14 @@ else
         {
             var parts = new List<string>();
             if (!string.IsNullOrWhiteSpace(Query)) parts.Add($"q={Uri.EscapeDataString(Query)}");
-            return string.IsNullOrEmpty(parts.FirstOrDefault() ?? "") ? "/blog" : "/blog?" + string.Join("&", parts);
+            return parts.Count == 0 ? "/blog" : "/blog?" + string.Join("&", parts);
         }
     }
 
-    private static string BuildNavQuery(string? q, string? tag, string? category)
+    private static string BuildNavQuery(string? q, string? category)
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(q)) parts.Add($"q={Uri.EscapeDataString(q)}");
-        if (!string.IsNullOrWhiteSpace(tag)) parts.Add($"tag={Uri.EscapeDataString(tag)}");
         if (!string.IsNullOrWhiteSpace(category)) parts.Add($"category={Uri.EscapeDataString(category)}");
         return string.Join("&", parts);
     }
