@@ -1,6 +1,7 @@
 @page "/blog"
 @inject IBlogService Blog
 @inject NavigationManager Navigation
+@inject HttpClient Http
 
 <PageTitle>وبلاگ — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
@@ -8,50 +9,46 @@
     <h2 class="page-title">وبلاگ</h2>
     <div class="search-wrap">
         <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="text" value="@Query" @oninput="OnSearchInput" placeholder="جستجو در پست‌ها" aria-label="جستجو"/>
+        <input type="text" value="@searchValue" @oninput="OnSearchInput" placeholder="جستجو در پست‌ها" aria-label="جستجو"/>
     </div>
 </div>
 
 <div class="tag-row">
-    <NavLink href="@TagHref(null)" class="@(TagChipClass(null))">همه</NavLink>
+        <NavLink href="@TagHref(null)" class="@(TagChipClass(null))" Match="NavLinkMatch.All">همه</NavLink>
     @foreach (var tag in tags)
     {
         <NavLink href="@TagHref(tag)" class="@(TagChipClass(tag))">@tag</NavLink>
     }
 </div>
 
-@if (!string.IsNullOrWhiteSpace(Query))
-{
-    <p class="small muted">نتایج جستجو برای «@Query» — @posts.Count.ToPersian() مورد</p>
-}
-
 @if (posts.Count == 0)
 {
-    <p class="secondary">هنوز چیزی اینجا نیست.</p>
+    <div style="max-width:440px;margin:0 auto;text-align:center;padding:40px 20px">
+        <div style="width:56px;height:56px;border-radius:16px;background:var(--surface-1);display:flex;align-items:center;justify-content:center;margin:0 auto 18px">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" color="var(--text-muted)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <p style="font-size:15px;font-weight:500;margin:0 0 8px">هنوز پستی منتشر نشده</p>
+        <p style="font-size:13px;color:var(--text-secondary);margin:0 0 20px;line-height:1.7">اولین نوشته به‌زودی اینجا قرار می‌گیره. اگه می‌خوای باخبر بشی، عضو خبرنامه شو.</p>
+        <form method="post" action="/api/newsletter" style="display:flex;gap:8px;justify-content:center">
+            <input type="email" name="email" placeholder="ایمیل شما" style="max-width:180px;padding:6px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px" />
+            <button type="submit" class="btn sm primary" style="white-space:nowrap">اطلاع بده</button>
+        </form>
+    </div>
 }
 else
 {
-    var first = posts[0];
-    <a href="@($"/blog/{first.Slug}")" class="post-card">
-        <div class="post-thumb">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--text-muted)" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 16 3-4 3 4M9 9h.01M14 9h.01"/></svg>
-        </div>
-        <div>
-            <span class="small" style="color:var(--text-accent)">@(first.IsFeatured ? "ویژه · " : "")@first.ReadTimeMinutes.ToPersian() دقیقه</span>
-            <p style="font-weight:500;font-size:15px;margin:6px 0 4px">@first.Title</p>
-            <p class="small secondary" style="margin:0">@first.Summary</p>
-        </div>
-    </a>
+    @if (!string.IsNullOrWhiteSpace(Query))
+    {
+        <p class="small muted" style="margin:0 0 16px">نتایج جستجو برای «@Query» — @posts.Count.ToPersian() مورد</p>
+    }
 
-    <div>
-        @foreach (var post in posts.Skip(1))
+    <div style="display:flex;flex-direction:column;gap:12px">
+        @foreach (var post in posts)
         {
-            <a href="@($"/blog/{post.Slug}")" class="post-row">
-                <div>
-                    <p class="post-row-title" style="font-weight:500;font-size:14px;margin:0 0 4px;transition:color .15s">@post.Title</p>
-                    <p class="small muted" style="margin:0">@string.Join(" · ", post.Tags) · @post.ReadTimeMinutes.ToPersian() دقیقه · @PersianNumbers.RelativeTime(post.PublishedAt)</p>
-                </div>
-                <svg class="chevron" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
+            <a href="@($"/blog/{post.Slug}")" class="post-card-search" style="display:block;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:16px;text-decoration:none;transition:background .15s">
+                <p style="font-size:11px;color:var(--text-accent);margin:0 0 6px">@(post.Tags.Any() ? string.Join(" · ", post.Tags.Take(2)) : "")@(post.IsFeatured ? " · ویژه" : "") · @post.ReadTimeMinutes.ToPersian() دقیقه</p>
+                <p style="font-weight:500;font-size:14px;margin:0 0 6px;line-height:1.4">@Highlight(post.Title, Query)</p>
+                <p class="small secondary" style="margin:0;line-height:1.6">@Highlight(post.Summary, Query)</p>
             </a>
         }
     </div>
@@ -64,41 +61,75 @@ else
     private List<BlogPostListItem> posts = [];
     private List<string> tags = [];
     private string lastQuery = "";
+    private string searchValue = "";
 
     protected override async Task OnInitializedAsync()
     {
         lastQuery = Query ?? "";
-        posts = await Blog.GetPublishedAsync(Tag, Query);
+        searchValue = Query ?? "";
+        if (!string.IsNullOrWhiteSpace(Query))
+        {
+            var url = Navigation.ToAbsoluteUri($"/api/search/posts?q={Uri.EscapeDataString(Query)}").ToString();
+            var result = await Http.GetFromJsonAsync<List<BlogPostListItem>>(url);
+            posts = result ?? [];
+        }
+        else
+        {
+            posts = await Blog.GetPublishedAsync(Tag, Query);
+        }
         tags = await Blog.GetTagsAsync();
     }
 
     protected override async Task OnParametersSetAsync()
     {
         var currentQuery = Query ?? "";
+        searchValue = currentQuery;
         if (currentQuery != lastQuery || Tag != null)
         {
             lastQuery = currentQuery;
-            posts = await Blog.GetPublishedAsync(Tag, currentQuery);
+            if (!string.IsNullOrWhiteSpace(currentQuery))
+            {
+                var url = Navigation.ToAbsoluteUri($"/api/search/posts?q={Uri.EscapeDataString(currentQuery)}").ToString();
+                var result = await Http.GetFromJsonAsync<List<BlogPostListItem>>(url);
+                posts = result ?? [];
+            }
+            else
+            {
+                posts = await Blog.GetPublishedAsync(Tag, currentQuery);
+            }
         }
+    }
+
+    private async Task LoadSearchAsync(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            posts = await Blog.GetPublishedAsync(Tag, null);
+            Navigation.NavigateTo(string.IsNullOrEmpty(Tag) ? "/blog" : $"/blog?tag={Uri.EscapeDataString(Tag)}", forceLoad: false);
+            return;
+        }
+        var url = Navigation.ToAbsoluteUri($"/api/search/posts?q={Uri.EscapeDataString(value)}").ToString();
+        var result = await Http.GetFromJsonAsync<List<BlogPostListItem>>(url);
+        posts = result ?? [];
+        lastQuery = value;
+        var navUrl = $"/blog?q={Uri.EscapeDataString(value)}" + (string.IsNullOrEmpty(Tag) ? "" : $"&tag={Uri.EscapeDataString(Tag)}");
+        Navigation.NavigateTo(navUrl, forceLoad: false);
     }
 
     private void OnSearchInput(ChangeEventArgs e)
     {
-        var value = e.Value?.ToString() ?? "";
-        var baseUri = Navigation.ToBaseRelativePath(Navigation.Uri);
-        var currentPath = baseUri.Split('?')[0];
-        
-        var queryParams = new List<string>();
-        if (!string.IsNullOrEmpty(value))
-            queryParams.Add($"q={Uri.EscapeDataString(value)}");
-        if (!string.IsNullOrEmpty(Tag))
-            queryParams.Add($"tag={Uri.EscapeDataString(Tag)}");
-        
-        var url = queryParams.Count > 0
-            ? $"/blog?{string.Join("&", queryParams)}"
-            : "/blog";
-        
-        Navigation.NavigateTo(url, forceLoad: false);
+        searchValue = e.Value?.ToString() ?? "";
+        _ = LoadSearchAsync(searchValue);
+    }
+
+    private static MarkupString Highlight(string text, string? query)
+    {
+        if (string.IsNullOrWhiteSpace(query)) return new MarkupString(text);
+        var escaped = text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+        var q = System.Net.WebUtility.HtmlEncode(query);
+        var regex = new System.Text.RegularExpressions.Regex(System.Text.RegularExpressions.Regex.Escape(q), System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        var highlighted = regex.Replace(escaped, m => $"<mark style=\"background:var(--bg-accent);color:var(--text-accent);padding:0 2px;border-radius:3px\">{m.Value}</mark>");
+        return new MarkupString(highlighted);
     }
 
     private string TagHref(string? tag) =>

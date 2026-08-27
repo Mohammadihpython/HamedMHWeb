@@ -70,6 +70,7 @@ builder.Services.AddCascadingAuthenticationState();
 
 // ---------- App services ----------
 builder.Services.AddMemoryCache();
+builder.Services.AddHttpClient();
 builder.Services.AddOutputCache();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
@@ -167,6 +168,12 @@ app.MapStaticAssets();
 app.MapHealthChecks("/health");
 
 // ---------- Public read-only API ----------
+app.MapGet("/api/search/posts", async (string? q, IBlogService blog) =>
+{
+    var results = await blog.GetPublishedAsync(search: q);
+    return Results.Json(results);
+}).WithTags("search");
+
 app.MapGet("/api/public/stats", async (IStatsService stats) =>
     {
         var dto = await stats.GetPublicStatsAsync();
