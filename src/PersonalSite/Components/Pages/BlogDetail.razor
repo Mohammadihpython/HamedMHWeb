@@ -41,23 +41,25 @@ else
     <h1 style="font-size:22px;font-weight:500;margin:0 0 10px;line-height:1.6">@post.Title</h1>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
         <span class="avatar">ع</span>
-        <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDate(post.PublishedAt)</span>
+        <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDateFull(post.PublishedAt)</span>
     </div>
 
     @if (post.TableOfContents.Count > 0)
     {
-        <details class="toc-mobile">
-            <summary class="btn sm" style="width:100%;justify-content:space-between">
-                <span>فهرست مطالب (@post.TableOfContents.Count.ToPersian())</span>
+        <div class="toc-mobile" id="toc-mobile">
+            <div class="toc-mobile-title" id="toc-mobile-title">
+                <span class="toc-mobile-label">فهرست مطالب</span>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-            </summary>
-            <ul>
+            </div>
+            <ul class="toc-mobile-list" id="toc-mobile-list">
                 @foreach (var entry in post.TableOfContents)
                 {
-                    <li class="@(entry.Level == 3 ? "toc-l3" : null)"><a href="@($"#{entry.Id}")">@entry.Text</a></li>
+                    <li class="@(entry.Level == 3 ? "toc-l3" : null)">
+                        <a href="@($"#{entry.Id}")" data-toc-link>@entry.Text</a>
+                    </li>
                 }
             </ul>
-        </details>
+        </div>
     }
 
     <div class="detail-grid">
@@ -65,13 +67,13 @@ else
             @((MarkupString)post.ContentHtml)
         </article>
 
-        <aside class="toc-sticky" aria-label="فهرست مطالب">
+        <aside class="toc-sticky" id="toc-desktop" aria-label="فهرست مطالب">
             <strong class="small">فهرست مطالب</strong>
             <ul>
                 @foreach (var entry in post.TableOfContents)
                 {
                     <li class="@(entry.Level == 3 ? "toc-l3" : null)">
-                        <a href="@($"#{entry.Id}")">@entry.Text</a>
+                        <a href="@($"#{entry.Id}")" data-target="@entry.Id">@entry.Text</a>
                     </li>
                 }
             </ul>

@@ -34,6 +34,7 @@ public static class PersianNumbers
     /// <summary>"۳ روز پیش" style relative labels.</summary>
     public static string RelativeTime(DateTime utcValue, DateTime? nowUtc = null)
     {
+        if (utcValue == default) return "—";
         var now = nowUtc ?? DateTime.UtcNow;
         var span = now - utcValue;
         if (span < TimeSpan.Zero) span = TimeSpan.Zero;
@@ -55,10 +56,33 @@ public static class PersianNumbers
         };
     }
 
+    private static readonly PersianCalendar Pc = new();
+
+    private static readonly string[] ShamsiMonths =
+    [
+        "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+        "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+    ];
+
     public static string PersianDate(DateTime utcValue)
     {
+        if (utcValue == default) return "—";
         var tz = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time");
         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcValue, DateTimeKind.Utc), tz);
-        return local.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture).TranslateDigits();
+        var y = Pc.GetYear(local);
+        var m = Pc.GetMonth(local);
+        var d = Pc.GetDayOfMonth(local);
+        return $"{y}/{m}/{d}".TranslateDigits();
+    }
+
+    public static string PersianDateFull(DateTime utcValue)
+    {
+        if (utcValue == default) return "—";
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time");
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utcValue, DateTimeKind.Utc), tz);
+        var y = Pc.GetYear(local);
+        var m = Pc.GetMonth(local);
+        var d = Pc.GetDayOfMonth(local);
+        return $"{d} {ShamsiMonths[m - 1]} {y}".TranslateDigits();
     }
 }

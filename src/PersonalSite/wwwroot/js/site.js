@@ -21,11 +21,6 @@ document.addEventListener('click', function (e) {
         var b = document.querySelector('.nav-toggle');
         if (b) b.setAttribute('aria-expanded', 'false');
     }
-    // close TOC details when a TOC link is tapped
-    if (e.target.closest && e.target.closest('.toc-mobile a')) {
-        var details = document.querySelector('.toc-mobile');
-        if (details) details.removeAttribute('open');
-    }
 });
 
 // Theme -----------------------------------------------------------------------
@@ -41,6 +36,13 @@ function applyTheme(t) {
     var meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.setAttribute('content', t === 'dark' ? 'dark light' : 'light dark');
     try { localStorage.setItem('theme', t); } catch (e) { /* private mode */ }
+    // Toggle highlight.js themes
+    var lightSheet = document.getElementById('hljs-light');
+    var darkSheet = document.getElementById('hljs-dark');
+    if (lightSheet && darkSheet) {
+        lightSheet.disabled = (t === 'dark');
+        darkSheet.disabled = (t === 'light');
+    }
 }
 
 function toggleTheme() {
@@ -217,6 +219,18 @@ function initPageScripts() {
         if (__homeStatsTimer) clearInterval(__homeStatsTimer);
         __homeStatsTimer = setInterval(refreshHomeStats, 30000);
     }
+
+    // Syntax highlighting for blog post code blocks
+    if (document.querySelector('.markdown-body') && typeof hljs !== 'undefined') {
+        document.querySelectorAll('.markdown-body pre code').forEach(function (block) {
+            hljs.highlightElement(block);
+        });
+    }
+
+    // TOC scroll spy and mobile sticky behavior
+    if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
+        initTocScrollSpy();
+    }
 }
 
 var __homeStatsTimer;
@@ -244,6 +258,113 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initPageScripts);
 } else {
     initPageScripts();
+}
+
+// TOC scroll spy + mobile sticky TOC -----------------------------------------------
+var __tocScrollCleanup;
+
+function initTocScrollSpy() {
+    if (__tocScrollCleanup) __tocScrollCleanup();
+
+    var tocDesktop = document.getElementById('toc-desktop');
+    var tocMobile = document.getElementById('toc-mobile');
+    var tocTitle = document.getElementById('toc-mobile-title');
+    var tocList = document.getElementById('toc-mobile-list');
+
+    // Collect all heading targets from desktop TOC links
+    var desktopLinks = tocDesktop ? tocDesktop.querySelectorAll('a[data-target]') : [];
+    var mobileLinks = tocMobile ? tocMobile.querySelectorAll('a[data-toc-link]') : [];
+    if (desktopLinks.length === 0 && mobileLinks.length === 0) return;
+
+    // Build list of heading elements
+    var headings = [];
+    var linkMap = {};
+    desktopLinks.forEach(function (link) {
+        var id = link.getAttribute('data-target');
+        var el = document.getElementById(id);
+        if (el) {
+            headings.push(el);
+            linkMap[id] = { desktop: link, mobile: null };
+        }
+    });
+    mobileLinks.forEach(function (link) {
+        var href = link.getAttribute('href');
+        if (href && href.startsWith('#')) {
+            var id = href.slice(1);
+            if (linkMap[id]) linkMap[id].mobile = link;
+        }
+    });
+
+    // Mobile TOC toggle
+    if (tocTitle && tocList) {
+        tocTitle.addEventListener('click', function () {
+            var open = tocList.classList.toggle('open');
+            tocTitle.classList.toggle('open', open);
+        });
+        // Close on link tap
+        tocList.addEventListener('click', function (e) {
+            if (e.target.tagName === 'A') {
+                tocList.classList.remove('open');
+                tocTitle.classList.remove('open');
+            }
+        });
+    }
+
+    // Mobile sticky: add 'stuck' class when element is stuck at top
+    var lastStuckState = false;
+    function checkStuck() {
+        if (!tocMobile || !tocTitle) return;
+        var rect = tocMobile.getBoundingClientRect();
+        var stuck = rect.top <= 1 && rect.bottom > 20;
+        if (stuck !== lastStuckState) {
+            lastStuckState = stuck;
+            tocTitle.classList.toggle('stuck', stuck);
+        }
+    }
+
+    // Scroll spy: find which heading is currently in view
+    var activeId = null;
+    function updateActive() {
+        var scrollY = window.scrollY || window.pageYOffset;
+        var offset = 100; // pixels above heading to trigger active state
+        var current = null;
+
+        for (var i = 0; i < headings.length; i++) {
+            var rect = headings[i].getBoundingClientRect();
+            var top = rect.top + scrollY - offset;
+            if (scrollY >= top) {
+                current = headings[i].id;
+            }
+        }
+
+        if (current !== activeId) {
+            activeId = current;
+            // Update desktop links
+            desktopLinks.forEach(function (link) {
+                link.classList.toggle('active', link.getAttribute('data-target') === current);
+            });
+            // Update mobile links
+            mobileLinks.forEach(function (link) {
+                var href = link.getAttribute('href');
+                var match = href && href.startsWith('#') ? href.slice(1) === current : false;
+                link.classList.toggle('active', match);
+            });
+        }
+    }
+
+    function onScroll() {
+        requestAnimationFrame(function () {
+            checkStuck();
+            updateActive();
+        });
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    __tocScrollCleanup = function () {
+        window.removeEventListener('scroll', onScroll);
+    };
 }
 
 // Admin post editor helpers -------------------------------------------------------
