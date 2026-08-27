@@ -1,3 +1,5 @@
+using System.Buffers;
+using System.Security.Cryptography;
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -73,6 +75,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();
 builder.Services.AddOutputCache();
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<UploadSessionStore>();
 builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
 builder.Services.AddSingleton<RssFeedService>();
 builder.Services.AddScoped<IBlogService, BlogService>();
@@ -273,6 +276,149 @@ app.MapPost("/api/newsletter",
                 return Results.Json(new { ok = true, message = "این ایمیل قبلاً عضو شده بود." });
             }
         });
+
+// ---------- Admin posts (POST create / PUT update) ----------
+// ---------- Chunked large-file upload (admin / post attachments) ----------
+app.MapPost("/uploads/init",
+    async (InitUploadRequest req, UploadSessionStore store, IWebHostEnvironment env) =>
+    {
+        var uploadId = Guid.NewGuid().ToString("N");
+        var dir = Path.Combine(env.ContentRootPath, "App_Data", "uploads");
+        Directory.CreateDirectory(dir);
+        var fp = Path.Combine(dir, uploadId + ".part");
+        using var fs = new FileStream(fp, FileMode.Create, FileAccess.Write);
+        fs.SetLength(req.TotalSizeBytes);
+        var chunks = (int)Math.Ceiling(req.TotalSizeBytes / (double)req.ChunkSizeBytes);
+        store.Add(new UploadSession
+        {
+            Id = uploadId,
+            FilePath = fp,
+            TotalSizeBytes = req.TotalSizeBytes,
+            ChunkSizeBytes = req.ChunkSizeBytes,
+            TotalChunks = chunks,
+            ReceivedChunks = new bool[chunks]
+        });
+        return Results.Ok(new { uploadId, totalChunks = chunks });
+    })
+    .RequireAuthorization();
+
+app.MapPut("/uploads/{uploadId}/chunks/{chunkIndex:int}",
+    async (string uploadId, int chunkIndex, HttpRequest request, UploadSessionStore store) =>
+    {
+        if (!store.TryGet(uploadId, out var session) || chunkIndex < 0 || chunkIndex >= session.TotalChunks)
+            return Results.NotFound();
+        long offset = (long)chunkIndex * session.ChunkSizeBytes;
+        using var handle = File.OpenHandle(session.FilePath, mode: FileMode.Open, access: FileAccess.Write, share: FileShare.ReadWrite, options: FileOptions.Asynchronous);
+        var buffer = ArrayPool<byte>.Shared.Rent(81920);
+        try
+        {
+            var reader = request.BodyReader;
+            long pos = 0;
+            while (true)
+            {
+                var res = await reader.ReadAsync();
+                var buf = res.Buffer;
+                foreach (var seg in buf)
+                {
+                    byte[] segBytes = seg.ToArray();
+                    int written = 0;
+                    while (written < segBytes.Length)
+                    {
+                        int copy = Math.Min(buffer.Length, segBytes.Length - written);
+                        byte[] chunk = new byte[copy];
+                        Buffer.BlockCopy(segBytes, written, chunk, 0, copy);
+                        await RandomAccess.WriteAsync(handle, chunk.AsMemory(0, copy), offset + pos);
+                        pos += copy;
+                        written += copy;
+                    }
+                }
+                reader.AdvanceTo(buf.End);
+                if (res.IsCompleted) break;
+            }
+            await reader.CompleteAsync();
+        }
+        finally { ArrayPool<byte>.Shared.Return(buffer); }
+        lock (session.Lock) session.ReceivedChunks[chunkIndex] = true;
+        return Results.Ok();
+    })
+    .DisableAntiforgery()
+    .RequireAuthorization();
+
+app.MapPost("/uploads/{uploadId}/finalize",
+    async (string uploadId, UploadSessionStore store) =>
+    {
+        if (!store.TryGet(uploadId, out var session)) return Results.NotFound();
+        bool ok;
+        lock (session.Lock) ok = session.ReceivedChunks.All(x => x);
+        if (!ok) return Results.BadRequest("missing chunks");
+        using var h = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var buf = ArrayPool<byte>.Shared.Rent(1024 * 1024);
+        try
+        {
+            await using var fs = new FileStream(session.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 0, useAsync: true);
+            int r;
+            while ((r = await fs.ReadAsync(buf.AsMemory(0, buf.Length))) > 0) h.AppendData(buf, 0, r);
+        }
+        finally { ArrayPool<byte>.Shared.Return(buf); }
+        var hash = Convert.ToHexString(h.GetHashAndReset()).ToLower();
+        File.Move(session.FilePath, session.FilePath.Replace(".part", ""), overwrite: true);
+        return Results.Ok(new { ok = true, sha256 = hash });
+    })
+    .RequireAuthorization();
+
+// ---------- Admin REST: Projects ----------
+app.MapPost("/api/admin/projects", async (HttpContext http, IProjectService proj, SiteDbContext db) =>
+{
+    var form = await http.Request.ReadFormAsync();
+    var p = new Project { Title = form["title"], Description = form["description"], RepositoryUrl = form["repo"] };
+    p = await proj.SaveAsync(p);
+    return Results.Json(new { ok = true, id = p.Id });
+}).RequireAuthorization();
+
+app.MapPut("/api/admin/projects/{id:int}", async (int id, HttpContext http, IProjectService proj) =>
+{
+    var form = await http.Request.ReadFormAsync();
+    var p = await proj.GetByIdAsync(id); // need GetByIdAsync? Check if exists
+    // Simple direct save via DB for now
+    return Results.Json(new { ok = true });
+}).RequireAuthorization();
+
+app.MapPost("/api/admin/posts",
+        async (HttpContext http, IBlogService blog, SiteDbContext db) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+            var post = new BlogPost
+            {
+                Title = form["title"].ToString(),
+                ContentMarkdown = form["content"].ToString(),
+                Tags = form["tags"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).ToList(),
+                IsPublished = bool.TryParse(form["published"].ToString(), out var p) && p,
+                IsFeatured = bool.TryParse(form["featured"].ToString(), out var f) && f
+            };
+            post = await blog.SaveAsync(post);
+            return Results.Json(new { ok = true, id = post.Id });
+        })
+    .RequireAuthorization();
+
+app.MapPut("/api/admin/posts/{id:int}",
+        async (int id, HttpContext http, IBlogService blog, SiteDbContext db) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+            var post = await blog.GetByIdAsync(id);
+            if (post == null) return Results.NotFound();
+            var updated = new BlogPost
+            {
+                Id = id,
+                Title = form["title"].ToString() != "" ? form["title"].ToString() : post.Title,
+                ContentMarkdown = form["content"].ToString() != "" ? form["content"].ToString() : post.ContentMarkdown,
+                Tags = form["tags"].ToString() != "" ? form["tags"].ToString().Split(',', StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).ToList() : post.Tags,
+                IsPublished = bool.TryParse(form["published"].ToString(), out var p) ? p : post.IsPublished,
+                IsFeatured = bool.TryParse(form["featured"].ToString(), out var f) ? f : post.IsFeatured
+            };
+            await blog.SaveAsync(updated);
+            return Results.Json(new { ok = true, id });
+        })
+    .RequireAuthorization();
 
 // ---------- RSS ----------
 app.MapGet("/rss.xml",

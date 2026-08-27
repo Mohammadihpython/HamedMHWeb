@@ -80,7 +80,7 @@
 
             title = post.Title;
             tagsInput = string.Join(", ", post.Tags);
-            content = post.ContentMarkdown;
+            content = post.ContentMarkdown ?? "";
             featured = post.IsFeatured;
         }
         else

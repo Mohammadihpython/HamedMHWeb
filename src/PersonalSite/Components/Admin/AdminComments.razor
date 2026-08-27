@@ -1,0 +1,51 @@
+@page "/admin/comments"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@using PersonalSite.Infrastructure.Data
+@using Microsoft.EntityFrameworkCore
+@inject SiteDbContext Db
+
+<PageTitle>نظرات — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">مدیریت نظرات</h2>
+    <span class="small muted">@comments.Count.ToPersian() نظر</span>
+</div>
+
+@foreach (var c in comments)
+{
+    var comment = c;
+    <div class="card" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+            <strong class="small">@comment.AuthorName</strong>
+            <span class="small muted">@PersianNumbers.RelativeTime(comment.CreatedAt)</span>
+        </div>
+        <p class="small secondary" style="margin:0 0 10px;white-space:pre-line">@comment.Body</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="small muted">پست: @comment.BlogPost?.Title</span>
+            <button type="button" class="btn sm danger" @onclick="() => DeleteCommentAsync(comment)">حذف نظر</button>
+        </div>
+    </div>
+}
+
+@if (comments.Count == 0)
+{
+    <p class="small secondary">نظری وجود ندارد.</p>
+}
+
+@code {
+    private List<Comment> comments = [];
+
+    protected override async Task OnInitializedAsync() =>
+        comments = await Db.Comments.AsNoTracking().Include(c => c.BlogPost)
+            .OrderByDescending(c => c.CreatedAt).Take(500).ToListAsync();
+
+    private async Task DeleteCommentAsync(Comment c)
+    {
+        Db.Comments.Remove(c);
+        await Db.SaveChangesAsync();
+        comments = await Db.Comments.AsNoTracking().Include(x => x.BlogPost)
+            .OrderByDescending(x => x.CreatedAt).Take(500).ToListAsync();
+    }
+}

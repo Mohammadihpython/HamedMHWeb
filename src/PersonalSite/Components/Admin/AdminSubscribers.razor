@@ -1,0 +1,40 @@
+@page "/admin/subscribers"
+@using PersonalSite.Infrastructure.Data
+@using Microsoft.EntityFrameworkCore
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject SiteDbContext Db
+
+<PageTitle>خبرنامه — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">ادار خبرنامه</h2>
+    <span class="small muted">@subs.Count.ToPersian() مشترک</span>
+</div>
+
+@foreach (var s in subs)
+{
+    var sub = s;
+    <div class="card" style="margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+            <a href="@($"mailto:{sub.Email}")" class="small" style="color:var(--text-accent)">@sub.Email</a>
+            <span class="small muted">@PersianNumbers.RelativeTime(sub.CreatedAt)</span>
+        </div>
+    </div>
+}
+
+@if (subs.Count == 0)
+{
+    <p class="small secondary">مشترکی ثبت نشده است.</p>
+}
+
+@code {
+    private List<Subscriber> subs = [];
+
+    protected override async Task OnInitializedAsync() =>
+        subs = await Db.Subscribers.AsNoTracking()
+            .OrderByDescending(s => s.CreatedAt)
+            .Take(500)
+            .ToListAsync();
+}

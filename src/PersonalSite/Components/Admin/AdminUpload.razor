@@ -1,0 +1,40 @@
+@page "/admin/upload"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+
+<PageTitle>آپلود بزرگ — پنل مدیریت</PageTitle>
+
+<div class="admin-head"><h2>آپلود فایل بزرگ</h2></div>
+
+<input type="file" id="bigfile" />
+<button class="btn primary" onclick="startChunkUpload()">شروع</button>
+<div id="upload-progress" class="small muted">منتظر فایل...</div>
+
+<script>
+async function startChunkUpload() {
+  const file = document.getElementById('bigfile').files[0];
+  if (!file) return alert('فایل انتخاب کن');
+  const chunkSize = 64 * 1024 * 1024;
+  const total = Math.ceil(file.size / chunkSize);
+  const progress = document.getElementById('upload-progress');
+
+  // Init
+  const init = await fetch('/uploads/init', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName: file.name, totalSizeBytes: file.size, chunkSizeBytes: chunkSize })
+  }).then(r => r.json());
+  progress.textContent = 'نشست: ' + init.uploadId + ' | تکه‌ها: ' + init.totalChunks;
+
+  for (let i = 0; i < total; i++) {
+    const start = i * chunkSize;
+    const end = Math.min(start + chunkSize, file.size);
+    const chunk = file.slice(start, end);
+    await fetch(`/uploads/${init.uploadId}/chunks/${i}`, { method: 'PUT', body: chunk });
+    progress.textContent = `تکه ${i + 1}/${total} ارسال شد`;
+  }
+
+  const fin = await fetch(`/uploads/${init.uploadId}/finalize`, { method: 'POST' }).then(r => r.json());
+  progress.textContent = 'تصمیم نهایی: ' + (fin.ok ? 'موفق + هش ' + fin.sha256 : 'خطا');
+}
+</script>

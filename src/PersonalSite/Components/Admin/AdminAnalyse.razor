@@ -1,0 +1,62 @@
+@page "/admin/analyse"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@using PersonalSite.Infrastructure.Data
+@using Microsoft.EntityFrameworkCore
+@inject SiteDbContext Db
+
+<PageTitle>تحلیل — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">تحلیل پست‌ها</h2>
+    <span class="small muted">@posts.Count.ToPersian() پست</span>
+</div>
+
+<table class="table">
+    <thead>
+    <tr><th>عنوان</th><th>بازدید</th><th>لایک</th><th>نظر</th><th>تغییر بازدید</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var p in posts)
+    {
+        var post = p;
+        <tr>
+            <td style="max-width:260px"><strong>@post.Title</strong></td>
+            <td>@post.ViewCount.ToPersian()</td>
+            <td>@post.LikeCount.ToPersian()</td>
+            <td>@(post.Comments.Count.ToPersian())</td>
+            <td>
+                <input type="number" style="width:80px" @bind="post.ViewCount" @bind:event="oninput" />
+                <button type="button" class="btn sm" @onclick="() => SaveViewAsync(post)">ذخیره</button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@if (posts.Count == 0)
+{
+    <p class="small secondary">پستی وجود ندارد.</p>
+}
+
+@code {
+    private List<BlogPost> posts = [];
+
+    protected override async Task OnInitializedAsync() =>
+        posts = await Db.BlogPosts.AsNoTracking().Include(p => p.Comments)
+            .OrderByDescending(p => p.PublishedAt).Take(100).ToListAsync();
+
+    private async Task SaveViewAsync(BlogPost post)
+    {
+        var dbPost = await Db.BlogPosts.FindAsync(post.Id);
+        if (dbPost != null)
+        {
+            dbPost.ViewCount = post.ViewCount;
+            await Db.SaveChangesAsync();
+        }
+        // refresh
+        posts = await Db.BlogPosts.AsNoTracking().Include(p => p.Comments)
+            .OrderByDescending(p => p.PublishedAt).Take(100).ToListAsync();
+    }
+}
