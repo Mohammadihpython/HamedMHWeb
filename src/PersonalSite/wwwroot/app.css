@@ -345,9 +345,32 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 }
 
 .markdown-body { font-size: 15px; line-height: 1.95; overflow-x: hidden; }
- .markdown-body h2, .markdown-body h3, #comments {
+  .markdown-body h2, .markdown-body h3, #comments {
     /* keep anchored headings visible below the sticky topbar */
     scroll-margin-top: 64px;
+}
+
+@media (max-width: 480px) {
+  .comment-form {
+    padding: 12px;
+    margin-top: 16px;
+  }
+  
+  .comment-name, .comment-input {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  
+  .comment-submit {
+    width: 100%;
+    padding: 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .comment-form {
+    border: 1px solid var(--border);
+  }
 }
 .markdown-body p { margin: 0 0 16px; }
 .markdown-body h2 { font-size: 18px; margin: 32px 0 12px; }

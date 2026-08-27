@@ -12,6 +12,11 @@
     z-index: 1000;
 }
 
+/* RTL support for comment form and other components */
+.rtl-container {
+    direction: "rtl";
+}
+
     #blazor-error-ui .dismiss {
         cursor: pointer;
         position: absolute;
