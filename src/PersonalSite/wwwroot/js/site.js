@@ -260,7 +260,7 @@ if (document.readyState === 'loading') {
     initPageScripts();
 }
 
-// TOC scroll spy + mobile sticky TOC -----------------------------------------------
+// TOC scroll spy (desktop + mobile) -----------------------------------------------
 var __tocScrollCleanup;
 
 function initTocScrollSpy() {
@@ -268,7 +268,6 @@ function initTocScrollSpy() {
 
     var tocDesktop = document.getElementById('toc-desktop');
     var tocMobile = document.getElementById('toc-mobile');
-    var tocTitle = document.getElementById('toc-mobile-title');
     var tocList = document.getElementById('toc-mobile-list');
 
     // Collect all heading targets from desktop TOC links
@@ -276,7 +275,7 @@ function initTocScrollSpy() {
     var mobileLinks = tocMobile ? tocMobile.querySelectorAll('a[data-toc-link]') : [];
     if (desktopLinks.length === 0 && mobileLinks.length === 0) return;
 
-    // Build list of heading elements
+    // Build list of heading elements and link map
     var headings = [];
     var linkMap = {};
     desktopLinks.forEach(function (link) {
@@ -295,38 +294,11 @@ function initTocScrollSpy() {
         }
     });
 
-    // Mobile TOC toggle
-    if (tocTitle && tocList) {
-        tocTitle.addEventListener('click', function () {
-            var open = tocList.classList.toggle('open');
-            tocTitle.classList.toggle('open', open);
-        });
-        // Close on link tap
-        tocList.addEventListener('click', function (e) {
-            if (e.target.tagName === 'A') {
-                tocList.classList.remove('open');
-                tocTitle.classList.remove('open');
-            }
-        });
-    }
-
-    // Mobile sticky: add 'stuck' class when element is stuck at top
-    var lastStuckState = false;
-    function checkStuck() {
-        if (!tocMobile || !tocTitle) return;
-        var rect = tocMobile.getBoundingClientRect();
-        var stuck = rect.top <= 1 && rect.bottom > 20;
-        if (stuck !== lastStuckState) {
-            lastStuckState = stuck;
-            tocTitle.classList.toggle('stuck', stuck);
-        }
-    }
-
     // Scroll spy: find which heading is currently in view
     var activeId = null;
     function updateActive() {
         var scrollY = window.scrollY || window.pageYOffset;
-        var offset = 100; // pixels above heading to trigger active state
+        var offset = 100;
         var current = null;
 
         for (var i = 0; i < headings.length; i++) {
@@ -343,7 +315,7 @@ function initTocScrollSpy() {
             desktopLinks.forEach(function (link) {
                 link.classList.toggle('active', link.getAttribute('data-target') === current);
             });
-            // Update mobile links
+            // Update mobile links — only active one is visible via CSS
             mobileLinks.forEach(function (link) {
                 var href = link.getAttribute('href');
                 var match = href && href.startsWith('#') ? href.slice(1) === current : false;
@@ -353,10 +325,7 @@ function initTocScrollSpy() {
     }
 
     function onScroll() {
-        requestAnimationFrame(function () {
-            checkStuck();
-            updateActive();
-        });
+        requestAnimationFrame(updateActive);
     }
 
     window.addEventListener('scroll', onScroll, { passive: true });

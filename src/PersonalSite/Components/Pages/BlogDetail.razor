@@ -47,19 +47,19 @@ else
     @if (post.TableOfContents.Count > 0)
     {
         <div class="toc-mobile" id="toc-mobile">
-            <div class="toc-mobile-title" id="toc-mobile-title">
-                <span class="toc-mobile-label">فهرست مطالب</span>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
-            </div>
             <ul class="toc-mobile-list" id="toc-mobile-list">
                 @foreach (var entry in post.TableOfContents)
                 {
                     <li class="@(entry.Level == 3 ? "toc-l3" : null)">
-                        <a href="@($"#{entry.Id}")" data-toc-link>@entry.Text</a>
+                        <a href="@($"#{entry.Id}")" data-toc-link>
+                            <span class="toc-mobile-label"> reading </span>
+                            @entry.Text
+                        </a>
                     </li>
                 }
             </ul>
         </div>
+        <div class="toc-mobile-spacer"></div>
     }
 
     <div class="detail-grid">
