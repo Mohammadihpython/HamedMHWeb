@@ -336,7 +336,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .toc-l3 { padding-right: 16px; font-size: 12px; }
 
 /* Mobile TOC — fixed floating bar under header */
-.toc-mobile { display: none; }
+.toc-mobile { display: none; opacity: 0; pointer-events: none; transform: translateY(-10px); transition: opacity .25s ease, transform .25s ease; }
+.toc-mobile.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .toc-mobile-title { display: none; }
 .toc-mobile-list {
     list-style: none; margin: 0; padding: 0;
@@ -378,7 +379,6 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 
 .markdown-body { font-size: 15px; line-height: 1.95; overflow-x: hidden; }
   .markdown-body h2, .markdown-body h3, #comments {
-    /* keep anchored headings visible below the sticky topbar */
     scroll-margin-top: 64px;
 }
 

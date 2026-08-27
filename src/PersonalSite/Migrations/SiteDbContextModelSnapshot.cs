@@ -256,6 +256,9 @@ namespace PersonalSite.Migrations
                     b.Property<string>("CoverImageUrl")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("DislikeCount")
                         .HasColumnType("INTEGER");
 
@@ -290,6 +293,9 @@ namespace PersonalSite.Migrations
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ViewCount")

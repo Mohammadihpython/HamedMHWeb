@@ -32,7 +32,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
             .OrderByDescending(p => p.PublishedAt)
             .Select(p => new BlogPostListItem(
                 p.Id, p.Title, p.Slug, p.Summary, p.ReadTimeMinutes, p.PublishedAt,
-                p.IsFeatured, p.Tags, p.ViewCount, p.LikeCount, p.Comments.Count))
+                p.CreatedAt, p.UpdatedAt, p.IsFeatured, p.Tags, p.ViewCount, p.LikeCount, p.Comments.Count))
             .ToListAsync(ct);
     }
 
@@ -57,7 +57,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
 
         return new BlogPostDetail(
             post.Id, post.Title, post.Slug, post.Summary, post.ContentHtml,
-            post.ReadTimeMinutes, post.PublishedAt, post.IsFeatured, post.Tags,
+            post.ReadTimeMinutes, post.PublishedAt, post.CreatedAt, post.UpdatedAt, post.IsFeatured, post.Tags,
             post.TableOfContents,
             post.ViewCount,
             post.LikeCount,
@@ -158,6 +158,8 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
         {
             if (post.IsPublished && post.PublishedAt == default)
                 post.PublishedAt = DateTime.UtcNow;
+            post.CreatedAt = DateTime.UtcNow;
+            post.UpdatedAt = DateTime.UtcNow;
             db.BlogPosts.Add(post);
         }
         else
@@ -178,6 +180,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
             if (!existing.IsPublished && post.IsPublished)
                 existing.PublishedAt = existing.PublishedAt == default ? DateTime.UtcNow : existing.PublishedAt;
             existing.IsPublished = post.IsPublished;
+            existing.UpdatedAt = DateTime.UtcNow;
 
             await db.SaveChangesAsync(ct);
             return existing;

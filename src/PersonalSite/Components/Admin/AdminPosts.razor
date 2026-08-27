@@ -19,6 +19,7 @@
         <th>وضعیت</th>
         <th>بازدید</th>
         <th>تاریخ</th>
+        <th>آخرین ویرایش</th>
         <th></th>
     </tr>
     </thead>
@@ -47,6 +48,7 @@
             </td>
             <td>@p.ViewCount.ToPersian()</td>
             <td class="small muted">@(p.PublishedAt == default ? "—" : PersianNumbers.RelativeTime(p.PublishedAt))</td>
+            <td class="small muted">@(p.UpdatedAt == default ? "—" : PersianNumbers.RelativeTime(p.UpdatedAt))</td>
             <td style="white-space:nowrap">
                 <button type="button" class="btn sm" @onclick="() => TogglePublishAsync(p)">
                     @(p.IsPublished ? "لغو انتشار" : "انتشار")

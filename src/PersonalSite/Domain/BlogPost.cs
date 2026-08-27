@@ -20,6 +20,10 @@ public class BlogPost
     public string? CoverImageUrl { get; set; }
 
     public int ReadTimeMinutes { get; set; }
+    
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
 
     public DateTime PublishedAt { get; set; }
 

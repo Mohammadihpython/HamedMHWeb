@@ -230,6 +230,7 @@ function initPageScripts() {
     // TOC scroll spy and mobile sticky behavior
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
         initTocScrollSpy();
+        initTocIslandVisibility();
     }
 }
 
@@ -258,6 +259,24 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initPageScripts);
 } else {
     initPageScripts();
+}
+
+// Toggle TOC island expand/collapse
+function toggleTocIsland(el) {
+    el.classList.toggle('expanded');
+}
+window.toggleTocIsland = toggleTocIsland;
+
+function initTocIslandVisibility() {
+    var island = document.getElementById('toc-desktop');
+    var mobile = document.getElementById('toc-mobile');
+    function onScroll() {
+        var show = (window.scrollY || window.pageYOffset) > 150;
+        if (island) island.classList.toggle('visible', show);
+        if (mobile) mobile.classList.toggle('visible', show);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 }
 
 // TOC scroll spy (desktop + mobile) -----------------------------------------------
