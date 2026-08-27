@@ -11,6 +11,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
     public DbSet<BlogPost> BlogPosts => Set<BlogPost>();
     public DbSet<Comment> Comments => Set<Comment>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<ProjectCategory> ProjectCategories => Set<ProjectCategory>();
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
     public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
     public DbSet<Subscriber> Subscribers => Set<Subscriber>();
@@ -34,6 +35,13 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
                 toc.Property(t => t.Id).ValueGeneratedNever();
                 toc.Property(t => t.Text).HasMaxLength(300);
             });
+        });
+
+        modelBuilder.Entity<ProjectCategory>(e =>
+        {
+            e.HasIndex(x => x.Slug).IsUnique();
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.Slug).HasMaxLength(100);
         });
 
         modelBuilder.Entity<Project>(e =>

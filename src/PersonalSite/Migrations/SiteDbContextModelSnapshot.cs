@@ -444,6 +444,33 @@ namespace PersonalSite.Migrations
                     b.ToTable("Projects");
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.ProjectCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Order")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ProjectCategories");
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.SiteVisit", b =>
                 {
                     b.Property<long>("Id")

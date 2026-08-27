@@ -1,0 +1,60 @@
+@page "/admin/backup"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject NavigationManager Nav
+
+<PageTitle>پشتیبان پایگاه داده — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">پشتیبان و بازگردانی</h2>
+</div>
+
+<div class="card" style="margin-bottom:18px">
+    <h3 style="font-size:15px;font-weight:500;margin:0 0 12px">دانلود پشتیبان</h3>
+    <a href="/api/admin/backup-db" class="btn primary sm" download>دانلود فایل پشتیبان (.db)</a>
+</div>
+
+<div class="card">
+    <h3 style="font-size:15px;font-weight:500;margin:0 0 12px">بازگردانی از فایل</h3>
+    <form method="post" action="/api/admin/restore-db" enctype="multipart/form-data">
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+            <div class="field" style="flex:2;min-width:160px;margin-bottom:0">
+                <label for="file">فایل پشتیبان (.db)</label>
+                <input type="file" id="file" name="backup" accept=".db" required />
+            </div>
+            <button type="submit" class="btn primary sm">بازگردانی</button>
+        </div>
+    </form>
+    @if (!string.IsNullOrEmpty(statusMsg))
+    {
+        <p class="@(statusOk ? "small muted" : "small danger")" style="margin-top:10px">@statusMsg</p>
+    }
+</div>
+
+@code {
+    private string fileName = "";
+    private string statusMsg = "";
+    private bool statusOk = true;
+
+    protected override void OnInitialized()
+    {
+        var uri = Nav.Uri;
+        if (uri.Contains("status=restored"))
+        {
+            statusMsg = "بازگردانی با موفقیت انجام شد.";
+            statusOk = true;
+        }
+        else if (uri.Contains("status=error"))
+        {
+            statusMsg = "خطا در بازگردانی.";
+            statusOk = false;
+            var query = new Uri(uri).Query;
+            if (query.Contains("msg="))
+            {
+                var msgPart = query.Split("msg=")[1].Split('&')[0];
+                statusMsg += " " + Uri.UnescapeDataString(msgPart);
+            }
+        }
+    }
+}

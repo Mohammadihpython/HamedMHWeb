@@ -99,16 +99,16 @@ else
         <h2 style="font-size:16px;font-weight:500;margin-bottom:12px">نظرات (@post.Comments.Count.ToPersian())</h2>
 
         <form method="post" action="@($"/api/posts/{post.Slug}/comments")">
-            <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
-                <div class="field" style="flex:1;min-width:120px;margin-bottom:0">
+            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
+                <div class="field" style="width:100%;margin-bottom:0">
                     <label for="author">نام شما</label>
                     <input type="text" id="author" name="author" required minlength="2" maxlength="60"/>
                 </div>
-                <div class="field" style="flex:2;min-width:180px;margin-bottom:0">
+                <div class="field" style="width:100%;margin-bottom:0">
                     <label for="body">نظر شما</label>
                     <textarea id="body" name="body" rows="2" required minlength="2" maxlength="1000"></textarea>
                 </div>
-                <button type="submit" class="btn primary sm">ارسال نظر</button>
+                <button type="submit" class="btn primary sm" style="align-self:flex-start">ارسال نظر</button>
             </div>
             <span class="small muted" style="margin-top:6px;display:block">هر ۱۰ دقیقه حداکثر ۳ نظر</span>
         </form>

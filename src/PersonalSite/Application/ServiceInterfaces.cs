@@ -41,6 +41,11 @@ public interface IProjectService
     Task<List<ProjectItem>> GetVisibleAsync(string? category = null, bool includeArchived = true, CancellationToken ct = default);
     Task<List<string>> GetCategoriesAsync(CancellationToken ct = default);
 
+    // categories admin
+    Task<List<ProjectCategory>> GetAllCategoriesAsync(CancellationToken ct = default);
+    Task<ProjectCategory> SaveCategoryAsync(ProjectCategory category, CancellationToken ct = default);
+    Task DeleteCategoryAsync(int id, CancellationToken ct = default);
+
     // admin
     Task<List<Project>> GetAllForAdminAsync(CancellationToken ct = default);
     Task<Project> SaveAsync(Project project, CancellationToken ct = default);

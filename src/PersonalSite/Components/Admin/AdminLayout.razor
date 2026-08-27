@@ -12,6 +12,9 @@
         <NavLink href="/admin/projects" class="side-link" ActiveClass="selected">
             پروژه‌ها
         </NavLink>
+        <NavLink href="/admin/project-categories" class="side-link" ActiveClass="selected">
+            دسته‌بندی پروژه‌ها
+        </NavLink>
         <NavLink href="/admin/about" class="side-link" ActiveClass="selected">
             درباره من
         </NavLink>
@@ -21,6 +24,9 @@
             {
                 <span class="side-badge">@unread.ToPersian()</span>
             }
+        </NavLink>
+        <NavLink href="/admin/backup" class="side-link" ActiveClass="selected">
+            پشتیبان
         </NavLink>
         <NavLink href="/admin/server" class="side-link" ActiveClass="selected">
             وضعیت سرور
@@ -45,10 +51,18 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
         <span>پروژه‌ها</span>
     </NavLink>
+    <NavLink href="/admin/project-categories" class="tab-link" ActiveClass="selected">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v16"/></svg>
+        <span>دسته‌ها</span>
+    </NavLink>
     <NavLink href="/admin/messages" class="tab-link" ActiveClass="selected">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v12H5l-1 4V4z"/></svg>
         <span>پیام‌ها</span>
         @if (unread > 0) { <span class="tab-badge">@unread.ToPersian()</span> }
+    </NavLink>
+    <NavLink href="/admin/backup" class="tab-link" ActiveClass="selected">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+        <span>پشتیبان</span>
     </NavLink>
     <NavLink href="/admin/server" class="tab-link" ActiveClass="selected">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0z"/><path d="M12 8v4l3 2"/></svg>

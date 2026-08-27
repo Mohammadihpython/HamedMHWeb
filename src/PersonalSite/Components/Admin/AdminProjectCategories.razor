@@ -1,0 +1,88 @@
+@page "/admin/project-categories"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IProjectService Projects
+
+<PageTitle>دسته‌بندی پروژه‌ها — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">دسته‌بندی پروژه‌ها</h2>
+    <button type="button" class="btn primary sm" @onclick="BeginAdd">دسته جدید</button>
+</div>
+
+@if (editing is not null)
+{
+    <div class="card" style="margin-bottom:18px">
+        <div class="field">
+            <label>نام</label>
+            <input type="text" @bind="editing.Name"/>
+        </div>
+        <div class="field" style="width:200px">
+            <label>اسلاگ (شناسه)</label>
+            <input type="text" @bind="editing.Slug"/>
+        </div>
+        <div class="field" style="width:120px">
+            <label>ترتیب</label>
+            <input type="number" @bind="editing.Order"/>
+        </div>
+        <div style="display:flex;gap:8px">
+            <button type="button" class="btn primary sm" @onclick="SaveAsync">ذخیره</button>
+            <button type="button" class="btn sm" @onclick="() => editing = null">انصراف</button>
+        </div>
+    </div>
+}
+
+<table class="table">
+    <thead>
+    <tr><th>نام</th><th>اسلاگ</th><th>ترتیب</th><th></th></tr>
+    </thead>
+    <tbody>
+    @foreach (var cat in categories)
+    {
+        var c = cat;
+        <tr>
+            <td><strong>@c.Name</strong></td>
+            <td><code>@c.Slug</code></td>
+            <td>@c.Order</td>
+            <td style="white-space:nowrap">
+                <button type="button" class="btn sm" @onclick="() => BeginEdit(c)">ویرایش</button>
+                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(c)">حذف</button>
+            </td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+@code {
+    private List<ProjectCategory> categories = [];
+    private ProjectCategory? editing;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync() => categories = await Projects.GetAllCategoriesAsync();
+
+    private void BeginAdd()
+    {
+        editing = new ProjectCategory { Order = 0 };
+    }
+
+    private void BeginEdit(ProjectCategory c)
+    {
+        editing = new ProjectCategory { Id = c.Id, Name = c.Name, Slug = c.Slug, Order = c.Order };
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is null) return;
+        await Projects.SaveCategoryAsync(editing);
+        editing = null;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(ProjectCategory c)
+    {
+        await Projects.DeleteCategoryAsync(c.Id);
+        await LoadAsync();
+    }
+}

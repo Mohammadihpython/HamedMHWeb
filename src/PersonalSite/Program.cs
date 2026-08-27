@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -298,6 +299,37 @@ using (var scope = app.Services.CreateScope())
         scope.ServiceProvider.GetRequiredService<IConfiguration>());
     await seeder.SeedAsync();
 }
+
+app.MapPost("/api/admin/restore-db", async (ClaimsPrincipal user, HttpContext http, IHostEnvironment env) =>
+{
+    if (!user.IsInRole("Admin")) return Results.Forbid();
+    var file = http.Request.Form.Files.GetFile("backup");
+    if (file == null || file.Length == 0) return Results.BadRequest(new { error = "No file uploaded" });
+    var dbPath = Path.Combine(env.ContentRootPath, "App_Data", "personal_site.db");
+    var backupPath = dbPath + ".bak";
+    try
+    {
+        if (File.Exists(dbPath)) File.Move(dbPath, backupPath, overwrite: true);
+        await using var stream = File.Create(dbPath);
+        await file.CopyToAsync(stream);
+        return Results.Redirect("/admin/backup?status=restored");
+    }
+    catch (Exception ex)
+    {
+        if (File.Exists(backupPath) && !File.Exists(dbPath)) File.Move(backupPath, dbPath, overwrite: true);
+        return Results.Redirect($"/admin/backup?status=error&msg={Uri.EscapeDataString(ex.Message)}");
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/admin/backup-db", (ClaimsPrincipal user, IHostEnvironment env) =>
+{
+    if (!user.IsInRole("Admin")) return Results.Forbid();
+    var dbPath = Path.Combine(env.ContentRootPath, "App_Data", "personal_site.db");
+    if (!File.Exists(dbPath)) return Results.NotFound(new { error = "DB file not found" });
+    var fileBytes = File.ReadAllBytes(dbPath);
+    var fileName = $"personal-site-backup-{DateTime.Now:yyyyMMdd-HHmmss}.db";
+    return Results.File(fileBytes, "application/octet-stream", fileName);
+}).RequireAuthorization();
 
 app.Run();
 

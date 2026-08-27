@@ -27,10 +27,9 @@ public class ProjectService(SiteDbContext db) : IProjectService
     }
 
     public async Task<List<string>> GetCategoriesAsync(CancellationToken ct = default) =>
-        await db.Projects.AsNoTracking()
-            .Select(p => p.Category)
-            .Distinct()
-            .OrderBy(c => c)
+        await db.ProjectCategories.AsNoTracking()
+            .OrderBy(c => c.Order).ThenBy(c => c.Name)
+            .Select(c => c.Slug)
             .ToListAsync(ct);
 
     public Task<List<Project>> GetAllForAdminAsync(CancellationToken ct = default) =>
@@ -49,6 +48,26 @@ public class ProjectService(SiteDbContext db) : IProjectService
         await db.SaveChangesAsync(ct);
         return project;
     }
+
+    public async Task<List<ProjectCategory>> GetAllCategoriesAsync(CancellationToken ct = default) =>
+        await db.ProjectCategories.AsNoTracking().OrderBy(c => c.Order).ThenBy(c => c.Name).ToListAsync(ct);
+
+    public async Task<ProjectCategory> SaveCategoryAsync(ProjectCategory category, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(category.Slug))
+            category.Slug = category.Name.Trim().ToLowerInvariant().Replace(' ', '-');
+
+        if (category.Id == 0)
+            db.ProjectCategories.Add(category);
+        else
+            db.ProjectCategories.Update(category);
+
+        await db.SaveChangesAsync(ct);
+        return category;
+    }
+
+    public async Task DeleteCategoryAsync(int id, CancellationToken ct = default) =>
+        await db.ProjectCategories.Where(c => c.Id == id).ExecuteDeleteAsync(ct);
 
     public async Task DeleteAsync(int id, CancellationToken ct = default) =>
         await db.Projects.Where(p => p.Id == id).ExecuteDeleteAsync(ct);

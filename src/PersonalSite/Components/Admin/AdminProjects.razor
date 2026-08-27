@@ -30,8 +30,10 @@
             <div class="field" style="width:140px">
                 <label>دسته</label>
                 <select @bind="editing.Category">
-                    <option value="backend">بک‌اند</option>
-                    <option value="opensource">اوپن‌سورس</option>
+                    @foreach (var opt in categoryOptions)
+                    {
+                        <option value="@opt">@opt</option>
+                    }
                 </select>
             </div>
             <div class="field" style="width:120px">
@@ -86,16 +88,21 @@
 @code {
     private List<Project> projects = [];
     private Project? editing;
+    private List<string> categoryOptions = [];
     private string techInput = "";
     private string statusInput = nameof(ProjectStatus.Active);
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
-    private async Task LoadAsync() => projects = await Projects.GetAllForAdminAsync();
+    private async Task LoadAsync()
+    {
+        projects = await Projects.GetAllForAdminAsync();
+        categoryOptions = await Projects.GetCategoriesAsync();
+    }
 
     private void BeginAdd()
     {
-        editing = new Project { Category = "backend", IconName = "code" };
+        editing = new Project { Category = categoryOptions.FirstOrDefault() ?? "backend", IconName = "code" };
         techInput = "";
         statusInput = nameof(ProjectStatus.Active);
     }
