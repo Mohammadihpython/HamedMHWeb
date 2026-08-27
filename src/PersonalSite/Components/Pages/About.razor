@@ -8,12 +8,24 @@
 
 @if (aboutMe?.Skills?.Count > 0)
 {
-    <div class="card" style="margin-bottom:20px">
-        <strong class="small">مهارت‌ها</strong>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+    <div class="card skills-card" style="margin-bottom:20px">
+        <div class="skills-card-head">
+            <strong class="small">مهارت‌ها</strong>
+            <span class="skills-card-count">
+                <span class="skills-card-count-num">@aboutMe.Skills.Count.ToPersian()</span>
+                <span class="skills-card-count-label">مهارت</span>
+            </span>
+        </div>
+        <div class="skills-grid">
             @foreach (var skill in aboutMe.Skills)
             {
-                <span class="tech-tag">@skill</span>
+                var hue = SkillHue(skill);
+                <span class="skill-pill" style="--skill-hue:@hue">
+                    <span class="skill-pill-glow" aria-hidden="true"></span>
+                    <span class="skill-pill-shimmer" aria-hidden="true"></span>
+                    <span class="skill-pill-dot" aria-hidden="true"></span>
+                    <span class="skill-pill-text">@skill</span>
+                </span>
             }
         </div>
     </div>
@@ -52,5 +64,17 @@
     protected override async Task OnInitializedAsync()
     {
         aboutMe = await AboutMeService.GetAsync();
+    }
+
+    // Deterministic per-skill hue (0-359) so each skill keeps its identity across sessions.
+    private static int SkillHue(string skill)
+    {
+        unchecked
+        {
+            int hash = 17;
+            foreach (var ch in skill)
+                hash = hash * 31 + char.ToLowerInvariant(ch);
+            return Math.Abs(hash) % 360;
+        }
     }
 }

@@ -103,8 +103,13 @@ else
     <div class="post-list">
         @foreach (var post in posts)
         {
-            <a href="@($"/blog/{post.Slug}")" class="post-card-search" style="display:block;background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;padding:16px;text-decoration:none;transition:background .15s">
-                <p style="font-size:11px;color:var(--text-muted);margin:0 0 6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <a href="@($"/blog/{post.Slug}")" class="post-card-search">
+                <div class="post-card-glow" aria-hidden="true"></div>
+                <div class="post-card-shine" aria-hidden="true"></div>
+                <span class="post-card-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                </span>
+                <p class="post-card-meta">
                     @if (post.CategorySlug is not null && post.CategoryName is not null)
                     {
                         var catChipStyle = $"--cat-accent:{post.CategoryAccent ?? "var(--text-accent)"}";
@@ -119,12 +124,12 @@ else
                     }
                     @if (post.IsFeatured)
                     {
-                        <span style="color:var(--text-accent)">· ویژه</span>
+                        <span class="post-card-featured">· ویژه</span>
                     }
                     <span>· @post.ReadTimeMinutes.ToPersian() دقیقه</span>
                 </p>
-                <p style="font-weight:500;font-size:14px;margin:0 0 6px;line-height:1.4">@Highlight(post.Title, Query)</p>
-                <p class="small secondary" style="margin:0;line-height:1.6">@Highlight(post.Summary, Query)</p>
+                <p class="post-card-title">@Highlight(post.Title, Query)</p>
+                <p class="post-card-summary small secondary">@Highlight(post.Summary, Query)</p>
             </a>
         }
     </div>

@@ -230,10 +230,44 @@ function initPageScripts() {
     // Blog search: debounced auto-submit + Esc-to-clear
     if (document.getElementById('blog-search-form')) initBlogSearch();
 
+    // Skills card cursor spotlight
+    initSkillsSpotlight();
+
+    // Home page hero / stat / tilt-card interactions
+    initHomeEffects();
+
     // TOC scroll spy (always visible on mobile; no visibility gate needed)
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
         initTocScrollSpy();
     }
+}
+
+// Skills card: track mouse position and expose it as CSS vars for the spotlight.
+var __skillsSpotlightBound;
+
+function initSkillsSpotlight() {
+    var cards = document.querySelectorAll('.skills-card');
+    if (cards.length === 0) return;
+
+    if (__skillsSpotlightBound) {
+        document.removeEventListener('mousemove', __skillsSpotlightBound);
+        __skillsSpotlightBound = null;
+    }
+
+    __skillsSpotlightBound = function (e) {
+        cards.forEach(function (card) {
+            var r = card.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right ||
+                e.clientY < r.top  || e.clientY > r.bottom) {
+                return;
+            }
+            var x = ((e.clientX - r.left) / r.width)  * 100;
+            var y = ((e.clientY - r.top)  / r.height) * 100;
+            card.style.setProperty('--mx', x.toFixed(1) + '%');
+            card.style.setProperty('--my', y.toFixed(1) + '%');
+        });
+    };
+    document.addEventListener('mousemove', __skillsSpotlightBound, { passive: true });
 }
 
 var __homeStatsTimer;
@@ -496,6 +530,65 @@ document.addEventListener('keydown', function (e) {
     var btn = document.getElementById('toc-mobile-toggle');
     if (btn) btn.focus();
 });
+
+// Home page effects: stat-box spotlight + tilt-card / project-card / post-card 3D mouse tracking
+var __homeMousemove;
+
+function initHomeEffects() {
+    if (__homeMousemove) {
+        document.removeEventListener('mousemove', __homeMousemove);
+        __homeMousemove = null;
+    }
+
+    var stats = document.querySelectorAll('.stat-box');
+    // Same tilt + spotlight treatment as the home hero cards, applied to list cards too.
+    var tilts = document.querySelectorAll('.tilt-card, .project-card, .post-card-search');
+
+    if (stats.length === 0 && tilts.length === 0) return;
+
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    __homeMousemove = function (e) {
+        // Stat-box cursor spotlight
+        stats.forEach(function (box) {
+            var r = box.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right ||
+                e.clientY < r.top  || e.clientY > r.bottom) return;
+            var x = ((e.clientX - r.left) / r.width)  * 100;
+            var y = ((e.clientY - r.top)  / r.height) * 100;
+            box.style.setProperty('--mx', x.toFixed(1) + '%');
+            box.style.setProperty('--my', y.toFixed(1) + '%');
+        });
+
+        // Tilt-card 3D rotation + spotlight (works for home, project, and post list cards)
+        tilts.forEach(function (card) {
+            var r = card.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right ||
+                e.clientY < r.top  || e.clientY > r.bottom) return;
+            var px = (e.clientX - r.left) / r.width;
+            var py = (e.clientY - r.top)  / r.height;
+            // Smaller tilt for list cards so the grid stays readable
+            var isCompact = card.classList.contains('project-card') || card.classList.contains('post-card-search');
+            var factor = isCompact ? 0.35 : 1;
+            var ry = (px - 0.5) * 6 * factor;
+            var rx = -(py - 0.5) * 5 * factor;
+            card.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+            card.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+            card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        });
+    };
+    document.addEventListener('mousemove', __homeMousemove, { passive: true });
+
+    // Smoothly reset tilt when the cursor leaves a card
+    tilts.forEach(function (card) {
+        card.addEventListener('mouseleave', function () {
+            card.style.setProperty('--rx', '0deg');
+            card.style.setProperty('--ry', '0deg');
+        });
+    });
+}
 
 // Admin post editor helpers -------------------------------------------------------
 function getFieldValues() {

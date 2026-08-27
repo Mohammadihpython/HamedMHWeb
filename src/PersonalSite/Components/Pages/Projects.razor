@@ -18,22 +18,32 @@
     @foreach (var p in visibleProjects)
     {
         <div class="card project-card">
-            <div style="display:flex;justify-content:space-between;align-items:flex-start">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--text-accent)" stroke-width="1.8">
-                    @((MarkupString)IconPath(p.IconName))
-                </svg>
+            <div class="project-card-glow" aria-hidden="true"></div>
+            <div class="project-card-shine" aria-hidden="true"></div>
+            <span class="project-card-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </span>
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:2">
+                <div class="project-card-icon">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
+                        @((MarkupString)IconPath(p.IconName))
+                    </svg>
+                </div>
                 @if (p.Status == "active")
                 {
-                    <span class="badge success">فعال</span>
+                    <span class="project-status project-status-active">
+                        <span class="project-status-dot" aria-hidden="true"></span>
+                        فعال
+                    </span>
                 }
                 else
                 {
-                    <span class="badge">آرشیو</span>
+                    <span class="project-status project-status-archived">آرشیو</span>
                 }
             </div>
-            <p style="font-weight:500;font-size:14px;margin:12px 0 4px">@p.Title</p>
-            <p class="small secondary" style="margin:0 0 12px;line-height:1.7">@p.Description</p>
-            <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <p class="project-card-title">@p.Title</p>
+            <p class="project-card-desc small secondary">@p.Description</p>
+            <div class="project-card-tags">
                 @foreach (var t in p.TechStack)
                 {
                     <span class="tech-tag">@t</span>
@@ -56,9 +66,13 @@
     }
 
     <a href="@SiteOptionsAccessor.Value.GitHubUrl" target="_blank" rel="noopener"
-       class="project-card" style="background:var(--surface-1);border:0.5px dashed var(--border-strong);align-items:center;justify-content:center;display:flex;padding:16px">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-muted)" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
-        <span class="small muted">مشاهده در گیت‌هاب</span>
+       class="card project-card project-card-cta">
+        <div class="project-card-glow" aria-hidden="true"></div>
+        <div class="project-card-shine" aria-hidden="true"></div>
+        <div class="project-card-cta-inner">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
+            <span class="small">مشاهده در گیت‌هاب</span>
+        </div>
     </a>
 </div>
 

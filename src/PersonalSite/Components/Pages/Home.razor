@@ -6,52 +6,102 @@
 <PageTitle>@SiteOptionsAccessor.Value.Brand — @SiteOptionsAccessor.Value.Tagline</PageTitle>
 
 <section class="hero">
+    <div class="hero-orb hero-orb-a" aria-hidden="true"></div>
+    <div class="hero-orb hero-orb-b" aria-hidden="true"></div>
+
     @if (SiteOptionsAccessor.Value.AvailableForWork)
     {
-        <span class="badge success">در دسترس برای همکاری</span>
+        <span class="availability-badge">
+            <span class="availability-indicator">
+                <span class="availability-dot" aria-hidden="true"></span>
+                <span class="availability-pulse" aria-hidden="true"></span>
+            </span>
+            در دسترس برای همکاری
+        </span>
     }
-    <h1>@SiteOptionsAccessor.Value.OwnerName، @SiteOptionsAccessor.Value.Tagline</h1>
+    <h1 class="hero-title">
+        <span class="hero-title-line">@SiteOptionsAccessor.Value.OwnerName،</span>
+        <span class="hero-title-gradient">@SiteOptionsAccessor.Value.Tagline</span>
+    </h1>
     <p class="bio">@SiteOptionsAccessor.Value.Bio</p>
     <div class="hero-cta">
-        <NavLink href="/projects" class="btn primary">دیدن پروژه‌ها</NavLink>
-        <NavLink href="/blog" class="btn">خواندن وبلاگ</NavLink>
+        <NavLink href="/projects" class="btn primary hero-cta-btn">
+            <span>دیدن پروژه‌ها</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hero-cta-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        </NavLink>
+        <NavLink href="/blog" class="btn hero-cta-btn">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
+            <span>خواندن وبلاگ</span>
+        </NavLink>
     </div>
 </section>
 
 <section class="stat-grid" aria-label="خلاصه آمار سایت">
-    <div class="stat-box">
+    <div class="stat-box stat-box-1" data-accent="rgba(37,99,235,1)">
+        <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
         <div class="stat-value" id="home-stat-visits">@(stats?.TotalVisits.ToPersian() ?? "...")</div>
         <div class="stat-label">بازدید</div>
+        <div class="stat-shine" aria-hidden="true"></div>
     </div>
-    <div class="stat-box">
+    <div class="stat-box stat-box-2" data-accent="rgba(22,163,74,1)">
+        <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
         <div class="stat-value" id="home-stat-messages">@(stats?.MessagesTotal.ToPersian() ?? "...")</div>
         <div class="stat-label">پیام دریافتی</div>
+        <div class="stat-shine" aria-hidden="true"></div>
     </div>
-    <div class="stat-box">
+    <div class="stat-box stat-box-3" data-accent="rgba(245,158,11,1)">
+        <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        </div>
         <div class="stat-value" id="home-stat-uptime">@(stats is not null ? stats.UptimePercent.ToString("0.#") + "٪" : "...")</div>
         <div class="stat-label">آپ‌تایم سرور</div>
+        <div class="stat-shine" aria-hidden="true"></div>
     </div>
-    <div class="stat-box">
+    <div class="stat-box stat-box-4" data-accent="rgba(168,85,247,1)">
+        <div class="stat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+        </div>
         <div class="stat-value" id="home-stat-projects">@(stats?.ProjectsCount.ToPersian() ?? "...")</div>
         <div class="stat-label">پروژه</div>
+        <div class="stat-shine" aria-hidden="true"></div>
     </div>
 </section>
 
 <section class="two-col" style="margin-top:24px">
     @if (latestPost is not null)
     {
-        <NavLink href="@($"/blog/{latestPost.Slug}")" class="card">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-accent)" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
-            <p style="font-weight:500;margin:10px 0 4px;font-size:14px">آخرین نوشته</p>
-            <p class="small secondary" style="margin:0">@latestPost.Title</p>
+        <NavLink href="@($"/blog/{latestPost.Slug}")" class="tilt-card tilt-card-post">
+            <div class="tilt-card-glow" aria-hidden="true"></div>
+            <div class="tilt-card-shine" aria-hidden="true"></div>
+            <div class="tilt-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
+            </div>
+            <p class="tilt-card-eyebrow">آخرین نوشته</p>
+            <p class="tilt-card-title">@latestPost.Title</p>
+            <p class="tilt-card-meta">@latestPost.ReadTimeMinutes.ToPersian() دقیقه مطالعه</p>
+            <span class="tilt-card-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </span>
         </NavLink>
     }
     @if (featuredProject is not null)
     {
-        <div class="card">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-accent)" stroke-width="1.8"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14"/></svg>
-            <p style="font-weight:500;margin:10px 0 4px;font-size:14px">پروژه ویژه</p>
-            <p class="small secondary" style="margin:0">@featuredProject.Description</p>
+        <div class="tilt-card tilt-card-project">
+            <div class="tilt-card-glow" aria-hidden="true"></div>
+            <div class="tilt-card-shine" aria-hidden="true"></div>
+            <div class="tilt-card-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            </div>
+            <p class="tilt-card-eyebrow">پروژه ویژه</p>
+            <p class="tilt-card-title">@featuredProject.Title</p>
+            <p class="tilt-card-meta">@featuredProject.Description</p>
+            <span class="tilt-card-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </span>
         </div>
     }
 </section>
