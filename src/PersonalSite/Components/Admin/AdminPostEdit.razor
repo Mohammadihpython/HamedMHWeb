@@ -1,47 +1,47 @@
 @page "/admin/posts/new"
 @page "/admin/posts/{id:int?}"
-@rendermode InteractiveServer
 @layout AdminLayout
+@rendermode InteractiveServer
 @attribute [Authorize(Roles = "Admin")]
-@implements IAsyncDisposable
-@inject IBlogService Blog
 @inject NavigationManager Navigation
+@inject IBlogService Blog
 @inject ILogger<AdminPostEdit> Logger
+@inject IJSRuntime JS
+@implements IAsyncDisposable
 
 <PageTitle>@(isNew ? "پست جدید" : "ویرایش پست") — پنل مدیریت</PageTitle>
 
+<input type="hidden" id="post-id" value="@(post?.Id ?? 0)" />
 <div class="admin-head">
     <span class="page-title">@(isNew ? "نوشتن پست جدید" : "ویرایش پست")</span>
     <div style="display:flex;gap:8px">
         <NavLink href="/admin/posts" class="btn sm">بازگشت</NavLink>
-        <button type="button" class="btn primary sm" @onclick="PublishAsync">
-            @(post?.IsPublished == true ? "به‌روزرسانی انتشار" : "انتشار")
-        </button>
+        <button type="button" class="btn primary sm" @onclick="SaveDraftAsync">ذخیره پیش‌نویس</button>
+        <button type="button" class="btn sm" @onclick="PublishAsync">انتشار</button>
     </div>
 </div>
 
-<div class="field">
-    <label>عنوان</label>
-    <input type="text" @bind="title" @bind:event="oninput" @bind:after="MarkDirty"/>
-</div>
-
-<div style="display:flex;gap:8px;margin-bottom:14px">
-    <div class="field" style="flex:1">
-        <label>تگ‌ها (با ویرگول جدا کنید)</label>
-        <input type="text" @bind="tagsInput" @bind:event="oninput" @bind:after="MarkDirty"/>
+    <div class="field">
+        <label>عنوان</label>
+        <input type="text" id="title" @bind="title" />
     </div>
-    <div class="field" style="width:130px;display:flex;align-items:flex-end">
-        <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary)">
-            <input type="checkbox" @bind="featured" style="width:auto"/> ویژه
-        </label>
-    </div>
-</div>
 
-<div class="field">
-    <label>محتوا (Markdown)</label>
-    <textarea rows="16" style="font-family:var(--font-mono);font-size:13px"
-              @bind="content" @bind:event="oninput" @bind:after="MarkDirty"></textarea>
-</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+        <div class="field" style="flex:1">
+            <label>تگ‌ها (با ویرگول جدا کنید)</label>
+            <input type="text" id="tags" @bind="tagsInput" />
+        </div>
+        <div class="field" style="width:130px;display:flex;align-items:flex-end">
+            <label style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text-secondary)">
+                <input type="checkbox" id="featured" @bind="featured" style="width:auto"/> ویژه
+            </label>
+        </div>
+    </div>
+
+    <div class="field">
+        <label>محتوا (Markdown)</label>
+        <textarea id="content" rows="16" style="font-family:var(--font-mono);font-size:13px" @bind="content"></textarea>
+    </div>
 
 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted)">
     <span>
@@ -54,13 +54,20 @@
 @code {
     [Parameter] public int? Id { get; set; }
 
-    private bool isNew => Id is null or 0;
+    private bool isNew => EffectiveId is 0;
     private BlogPost? post;
+    private int EffectiveId => savedId ?? Id ?? 0;
 
-    private string title = "";
-    private string tagsInput = "";
-    private string content = "";
-    private bool featured;
+    private string title { get => _title; set { _title = value; MarkDirty(); } }
+    private string _title = "";
+    private string tagsInput { get => _tags; set { _tags = value; MarkDirty(); } }
+    private string _tags = "";
+    private string content { get => _content; set { _content = value; MarkDirty(); } }
+    private string _content = "";
+    private bool featured { get => _featured; set { _featured = value; MarkDirty(); } }
+    private bool _featured;
+
+    private int? savedId;
     private string saveStatus = "";
 
     private bool dirty;
@@ -69,7 +76,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (!isNew)
+        if (Id is > 0)
         {
             post = await Blog.GetByIdAsync(Id!.Value);
             if (post is null)
@@ -78,10 +85,10 @@
                 return;
             }
 
-            title = post.Title;
-            tagsInput = string.Join(", ", post.Tags);
-            content = post.ContentMarkdown ?? "";
-            featured = post.IsFeatured;
+            _title = post.Title;
+            _tags = string.Join(", ", post.Tags);
+            _content = post.ContentMarkdown ?? "";
+            _featured = post.IsFeatured;
         }
         else
         {
@@ -91,7 +98,6 @@
 
     protected override void OnInitialized()
     {
-        // Auto-save draft every 15 seconds when there are unsaved changes.
         cts = new CancellationTokenSource();
         autoSaveTimer = new PeriodicTimer(TimeSpan.FromSeconds(15));
         _ = AutoSaveLoopAsync(cts.Token);
@@ -106,50 +112,60 @@
             while (await autoSaveTimer!.WaitForNextTickAsync(token))
             {
                 if (!dirty) continue;
-                await SaveDraftAsync();
+                await SaveAsync(publish: false, navigate: false);
                 dirty = false;
             }
         }
         catch (OperationCanceledException) { }
     }
 
-    private void CollectFields()
-    {
-        post!.Title = title.Trim();
-        post.Tags = tagsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Distinct().ToList();
-        post.ContentMarkdown = content;
-        post.IsFeatured = featured;
-    }
-
-    private async Task SaveDraftAsync()
+    private async Task CollectFieldsAsync()
     {
         try
         {
-            CollectFields();
-            post!.IsPublished = post.IsPublished; // keep publish state on drafts
-            post = await Blog.SaveAsync(post!);
-            saveStatus = $"پیش‌نویس ذخیره شد — {DateTime.Now:HH:mm}";
-            StateHasChanged();
+            var values = await JS.InvokeAsync<Dictionary<string, object>>("getFieldValues");
+            post!.Title = (values["title"]?.ToString() ?? "").Trim();
+            var tagsStr = values["tags"]?.ToString() ?? "";
+            post.Tags = tagsStr.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct().ToList();
+            post.ContentMarkdown = values["content"]?.ToString() ?? "";
+            post.IsFeatured = values["featured"] is bool b ? b : false;
+            _title = post.Title;
+            _tags = tagsStr;
+            _content = post.ContentMarkdown;
+            _featured = post.IsFeatured;
+        }
+        catch (JSException)
+        {
+            post!.Title = title.Trim();
+            post.Tags = tagsInput.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct().ToList();
+            post.ContentMarkdown = content;
+            post.IsFeatured = featured;
+        }
+    }
 
-            // After the first save of a new post, switch URL to edit mode.
-            if (isNew && post.Id != 0)
-                Navigation.NavigateTo($"/admin/posts/{post.Id}", replace: true);
+    private async Task SaveDraftAsync() => await SaveAsync(publish: false, navigate: true);
+    private async Task PublishAsync() => await SaveAsync(publish: true, navigate: true);
+
+    private async Task SaveAsync(bool publish, bool navigate)
+    {
+        try
+        {
+            await CollectFieldsAsync();
+            if (publish) post!.IsPublished = true;
+
+            post = await Blog.SaveAsync(post!);
+
+            if (post.Id > 0) savedId = post.Id;
+            saveStatus = publish ? "منتشر شد ✓" : $"ذخیره شد — {DateTime.Now:HH:mm}";
+            if (navigate) Navigation.NavigateTo("/admin/posts");
         }
         catch (Exception ex)
         {
             saveStatus = "خطا در ذخیره!";
-            Logger.LogError(ex, "Auto-save failed");
+            Logger.LogError(ex, "Save failed");
         }
-    }
-
-    private async Task PublishAsync()
-    {
-        CollectFields();
-        post!.IsPublished = true;
-        post = await Blog.SaveAsync(post);
-        saveStatus = "منتشر شد ✓";
-        Navigation.NavigateTo("/admin/posts");
     }
 
     public async ValueTask DisposeAsync()

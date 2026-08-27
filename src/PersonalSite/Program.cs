@@ -300,6 +300,7 @@ app.MapPost("/uploads/init",
         });
         return Results.Ok(new { uploadId, totalChunks = chunks });
     })
+    .DisableAntiforgery()
     .RequireAuthorization();
 
 app.MapPut("/uploads/{uploadId}/chunks/{chunkIndex:int}",
@@ -364,25 +365,10 @@ app.MapPost("/uploads/{uploadId}/finalize",
         File.Move(session.FilePath, session.FilePath.Replace(".part", ""), overwrite: true);
         return Results.Ok(new { ok = true, sha256 = hash });
     })
+    .DisableAntiforgery()
     .RequireAuthorization();
 
-// ---------- Admin REST: Projects ----------
-app.MapPost("/api/admin/projects", async (HttpContext http, IProjectService proj, SiteDbContext db) =>
-{
-    var form = await http.Request.ReadFormAsync();
-    var p = new Project { Title = form["title"], Description = form["description"], RepositoryUrl = form["repo"] };
-    p = await proj.SaveAsync(p);
-    return Results.Json(new { ok = true, id = p.Id });
-}).RequireAuthorization();
-
-app.MapPut("/api/admin/projects/{id:int}", async (int id, HttpContext http, IProjectService proj) =>
-{
-    var form = await http.Request.ReadFormAsync();
-    var p = await proj.GetByIdAsync(id); // need GetByIdAsync? Check if exists
-    // Simple direct save via DB for now
-    return Results.Json(new { ok = true });
-}).RequireAuthorization();
-
+// ---------- Admin REST: Posts ----------
 app.MapPost("/api/admin/posts",
         async (HttpContext http, IBlogService blog, SiteDbContext db) =>
         {
@@ -398,6 +384,7 @@ app.MapPost("/api/admin/posts",
             post = await blog.SaveAsync(post);
             return Results.Json(new { ok = true, id = post.Id });
         })
+    .DisableAntiforgery()
     .RequireAuthorization();
 
 app.MapPut("/api/admin/posts/{id:int}",
@@ -418,6 +405,7 @@ app.MapPut("/api/admin/posts/{id:int}",
             await blog.SaveAsync(updated);
             return Results.Json(new { ok = true, id });
         })
+    .DisableAntiforgery()
     .RequireAuthorization();
 
 // ---------- RSS ----------

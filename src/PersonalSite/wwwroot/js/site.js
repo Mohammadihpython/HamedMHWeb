@@ -246,6 +246,17 @@ if (document.readyState === 'loading') {
     initPageScripts();
 }
 
+// Admin post editor helpers -------------------------------------------------------
+function getFieldValues() {
+    return {
+        title: (document.getElementById('title') || {}).value || '',
+        content: (document.getElementById('content') || {}).value || '',
+        tags: (document.getElementById('tags') || {}).value || '',
+        featured: (document.getElementById('featured') || {}).checked || false
+    };
+}
+window.getFieldValues = getFieldValues;
+
 // blazor.web.js defines window.Blazor after this file — hook enhanced nav at window load.
 window.addEventListener('load', function () {
     if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
