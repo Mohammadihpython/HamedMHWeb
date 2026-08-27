@@ -1041,7 +1041,9 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     background: var(--fill-accent);
 }
 
-.article-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.article-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.article-meta > span,
+.article-meta > a { padding-inline: 2px; }
 .avatar {
     width: 32px; height: 32px; border-radius: 50%; background: var(--bg-accent);
     display: inline-flex; align-items: center; justify-content: center;
