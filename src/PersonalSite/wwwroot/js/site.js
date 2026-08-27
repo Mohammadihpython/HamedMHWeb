@@ -23,6 +23,61 @@ document.addEventListener('click', function (e) {
     }
 });
 
+// Admin panel mobile drawer ---------------------------------------------------
+function closeAdminDrawer() {
+    var side = document.querySelector('.admin-side');
+    if (side) side.classList.remove('open');
+    var btn = document.querySelector('.admin-menu-toggle');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+    var bd = document.querySelector('.admin-drawer-backdrop');
+    if (bd) {
+        bd.classList.remove('visible');
+        setTimeout(function () { if (bd.parentNode) bd.parentNode.removeChild(bd); }, 250);
+    }
+}
+
+function toggleAdminDrawer(btn) {
+    var side = document.querySelector('.admin-side');
+    if (!side) return;
+    var willOpen = !side.classList.contains('open');
+    side.classList.toggle('open', willOpen);
+    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+
+    if (willOpen) {
+        var bd = document.querySelector('.admin-drawer-backdrop');
+        if (!bd) {
+            bd = document.createElement('div');
+            bd.className = 'admin-drawer-backdrop';
+            document.body.appendChild(bd);
+            bd.addEventListener('click', closeAdminDrawer);
+        }
+        requestAnimationFrame(function () { bd.classList.add('visible'); });
+    } else {
+        closeAdminDrawer();
+    }
+}
+window.toggleAdminDrawer = toggleAdminDrawer;
+window.closeAdminDrawer = closeAdminDrawer;
+
+// Click on a link inside the admin drawer closes it after navigation starts.
+document.addEventListener('click', function (e) {
+    var side = document.querySelector('.admin-side');
+    if (!side || !side.classList.contains('open')) return;
+    if (e.target.closest && e.target.closest('.admin-side a')) {
+        setTimeout(closeAdminDrawer, 200);
+    }
+});
+
+// Esc closes the admin drawer
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var side = document.querySelector('.admin-side');
+    if (!side || !side.classList.contains('open')) return;
+    closeAdminDrawer();
+    var btn = document.querySelector('.admin-menu-toggle');
+    if (btn) btn.focus();
+});
+
 // Theme -----------------------------------------------------------------------
 // Default is LIGHT; only an explicit choice (stored in localStorage) makes it dark.
 function storedTheme() {

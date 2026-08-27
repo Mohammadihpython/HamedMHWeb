@@ -7,7 +7,7 @@
 <PageTitle>پروژه‌ها — پنل مدیریت</PageTitle>
 
 <div class="admin-head">
-    <h2 class="page-title">پروژه‌ها</h2>
+    <span class="small muted">@projects.Count.ToPersian() پروژه</span>
     <button type="button" class="btn primary sm" @onclick="BeginAdd">پروژه جدید</button>
 </div>
 
@@ -61,29 +61,31 @@
     </div>
 }
 
-<table class="table">
-    <thead>
-    <tr><th>عنوان</th><th>دسته</th><th>وضعیت</th><th></th></tr>
-    </thead>
-    <tbody>
-    @foreach (var project in projects)
-    {
-        var p = project;
-        <tr>
-            <td>
-                <strong>@p.Title</strong><br/>
-                <span class="small muted">@p.Description</span>
-            </td>
-            <td>@p.Category</td>
-            <td>@(p.Status == ProjectStatus.Active ? "فعال" : "آرشیو")</td>
-            <td style="white-space:nowrap">
-                <button type="button" class="btn sm" @onclick="() => BeginEdit(p)">ویرایش</button>
-                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(p)">حذف</button>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table class="table" data-card-view>
+        <thead>
+        <tr><th>عنوان</th><th>دسته</th><th>وضعیت</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var project in projects)
+        {
+            var p = project;
+            <tr>
+                <td data-label="عنوان">
+                    <strong>@p.Title</strong><br/>
+                    <span class="small muted">@p.Description</span>
+                </td>
+                <td data-label="دسته">@p.Category</td>
+                <td data-label="وضعیت">@(p.Status == ProjectStatus.Active ? "فعال" : "آرشیو")</td>
+                <td data-label="" style="white-space:nowrap">
+                    <button type="button" class="btn sm" @onclick="() => BeginEdit(p)">ویرایش</button>
+                    <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(p)">حذف</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @code {
     private List<Project> projects = [];

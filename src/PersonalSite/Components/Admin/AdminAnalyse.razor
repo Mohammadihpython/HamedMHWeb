@@ -9,31 +9,32 @@
 <PageTitle>تحلیل — پنل مدیریت</PageTitle>
 
 <div class="admin-head">
-    <h2 class="page-title">تحلیل پست‌ها</h2>
     <span class="small muted">@posts.Count.ToPersian() پست</span>
 </div>
 
-<table class="table">
-    <thead>
-    <tr><th>عنوان</th><th>بازدید</th><th>لایک</th><th>نظر</th><th>تغییر بازدید</th></tr>
-    </thead>
-    <tbody>
-    @foreach (var p in posts)
-    {
-        var post = p;
-        <tr>
-            <td style="max-width:260px"><strong>@post.Title</strong></td>
-            <td>@post.ViewCount.ToPersian()</td>
-            <td>@post.LikeCount.ToPersian()</td>
-            <td>@(post.Comments.Count.ToPersian())</td>
-            <td>
-                <input type="number" style="width:80px" @bind="post.ViewCount" @bind:event="oninput" />
-                <button type="button" class="btn sm" @onclick="() => SaveViewAsync(post)">ذخیره</button>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table class="table" data-card-view>
+        <thead>
+        <tr><th>عنوان</th><th>بازدید</th><th>لایک</th><th>نظر</th><th>تغییر بازدید</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var p in posts)
+        {
+            var post = p;
+            <tr>
+                <td data-label="عنوان" style="max-width:260px"><strong>@post.Title</strong></td>
+                <td data-label="بازدید">@post.ViewCount.ToPersian()</td>
+                <td data-label="لایک">@post.LikeCount.ToPersian()</td>
+                <td data-label="نظر">@(post.Comments.Count.ToPersian())</td>
+                <td data-label="تغییر بازدید">
+                    <input type="number" style="width:80px" @bind="post.ViewCount" @bind:event="oninput" />
+                    <button type="button" class="btn sm" @onclick="() => SaveViewAsync(post)">ذخیره</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @if (posts.Count == 0)
 {

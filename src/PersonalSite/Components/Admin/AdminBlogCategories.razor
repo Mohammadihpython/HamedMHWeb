@@ -8,7 +8,7 @@
 <PageTitle>دسته‌بندی وبلاگ — پنل مدیریت</PageTitle>
 
 <div class="admin-head">
-    <h2 class="page-title">دسته‌بندی وبلاگ</h2>
+    <span class="small muted">@categories.Count.ToPersian() دسته</span>
     <button type="button" class="btn primary sm" @onclick="BeginAdd">دسته جدید</button>
 </div>
 
@@ -44,39 +44,41 @@
     </div>
 }
 
-<table class="table">
-    <thead>
-    <tr><th></th><th>نام</th><th>اسلاگ</th><th>رنگ</th><th>ترتیب</th><th></th></tr>
-    </thead>
-    <tbody>
-    @foreach (var cat in categories)
-    {
-        var c = cat;
-        <tr>
-            <td>
-                @if (!string.IsNullOrWhiteSpace(c.AccentColor))
-                {
-                    <span style="display:inline-block;width:18px;height:18px;border-radius:6px;background:@c.AccentColor"></span>
-                }
-            </td>
-            <td>
-                <strong>@c.Name</strong>
-                @if (!string.IsNullOrWhiteSpace(c.Description))
-                {
-                    <br/><span class="small muted">@c.Description</span>
-                }
-            </td>
-            <td><code>@c.Slug</code></td>
-            <td><code style="color:var(--text-muted)">@c.AccentColor</code></td>
-            <td>@c.Order</td>
-            <td style="white-space:nowrap">
-                <button type="button" class="btn sm" @onclick="() => BeginEdit(c)">ویرایش</button>
-                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(c)">حذف</button>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table class="table" data-card-view>
+        <thead>
+        <tr><th></th><th>نام</th><th>اسلاگ</th><th>رنگ</th><th>ترتیب</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var cat in categories)
+        {
+            var c = cat;
+            <tr>
+                <td data-label="">
+                    @if (!string.IsNullOrWhiteSpace(c.AccentColor))
+                    {
+                        <span style="display:inline-block;width:18px;height:18px;border-radius:6px;background:@c.AccentColor"></span>
+                    }
+                </td>
+                <td data-label="نام">
+                    <strong>@c.Name</strong>
+                    @if (!string.IsNullOrWhiteSpace(c.Description))
+                    {
+                        <br/><span class="small muted">@c.Description</span>
+                    }
+                </td>
+                <td data-label="اسلاگ"><code>@c.Slug</code></td>
+                <td data-label="رنگ"><code style="color:var(--text-muted)">@c.AccentColor</code></td>
+                <td data-label="ترتیب">@c.Order</td>
+                <td data-label="" style="white-space:nowrap">
+                    <button type="button" class="btn sm" @onclick="() => BeginEdit(c)">ویرایش</button>
+                    <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(c)">حذف</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @if (categories.Count == 0)
 {

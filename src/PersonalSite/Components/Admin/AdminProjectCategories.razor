@@ -7,7 +7,7 @@
 <PageTitle>دسته‌بندی پروژه‌ها — پنل مدیریت</PageTitle>
 
 <div class="admin-head">
-    <h2 class="page-title">دسته‌بندی پروژه‌ها</h2>
+    <span class="small muted">@categories.Count.ToPersian() دسته</span>
     <button type="button" class="btn primary sm" @onclick="BeginAdd">دسته جدید</button>
 </div>
 
@@ -33,26 +33,28 @@
     </div>
 }
 
-<table class="table">
-    <thead>
-    <tr><th>نام</th><th>اسلاگ</th><th>ترتیب</th><th></th></tr>
-    </thead>
-    <tbody>
-    @foreach (var cat in categories)
-    {
-        var c = cat;
-        <tr>
-            <td><strong>@c.Name</strong></td>
-            <td><code>@c.Slug</code></td>
-            <td>@c.Order</td>
-            <td style="white-space:nowrap">
-                <button type="button" class="btn sm" @onclick="() => BeginEdit(c)">ویرایش</button>
-                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(c)">حذف</button>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+<div class="table-wrap">
+    <table class="table" data-card-view>
+        <thead>
+        <tr><th>نام</th><th>اسلاگ</th><th>ترتیب</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var cat in categories)
+        {
+            var c = cat;
+            <tr>
+                <td data-label="نام"><strong>@c.Name</strong></td>
+                <td data-label="اسلاگ"><code>@c.Slug</code></td>
+                <td data-label="ترتیب">@c.Order</td>
+                <td data-label="" style="white-space:nowrap">
+                    <button type="button" class="btn sm" @onclick="() => BeginEdit(c)">ویرایش</button>
+                    <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(c)">حذف</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @code {
     private List<ProjectCategory> categories = [];

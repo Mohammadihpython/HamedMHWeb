@@ -8,71 +8,73 @@
 <PageTitle>پست‌ها — پنل مدیریت</PageTitle>
 
 <div class="admin-head">
-    <h2 class="page-title">پست‌ها</h2>
+    <span class="small muted">@posts.Count.ToPersian() پست</span>
     <NavLink href="/admin/posts/new" class="btn primary sm">نوشتن پست جدید</NavLink>
 </div>
 
-<table class="table">
-    <thead>
-        <tr>
-            <th>عنوان</th>
-            <th>دسته</th>
-            <th>وضعیت</th>
-            <th>بازدید</th>
-            <th>تاریخ ایجاد</th>
-            <th>تاریخ انتشار</th>
-            <th>آخرین ویرایش</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-    @foreach (var post in posts)
-    {
-        var p = post;
-        <tr>
-            <td style="max-width:260px">
-                <strong>@p.Title</strong><br/>
-                <span class="small muted">@string.Join("، ", p.Tags) · @p.Comments.Count.ToPersian() نظر · @p.LikeCount.ToPersian() لایک</span>
-            </td>
-            <td>
-                @if (p.Category is not null)
-                {
-                    <span class="badge" style="background:color-mix(in srgb, @(p.Category.AccentColor ?? "var(--text-accent)") 14%, transparent);color:@(p.Category.AccentColor ?? "var(--text-accent)")">@p.Category.Name</span>
-                }
-                else
-                {
-                    <span class="small muted">—</span>
-                }
-            </td>
-            <td>
-                @if (p.IsPublished)
-                {
-                    <span class="badge success">منتشر شده</span>
-                    @if (p.IsFeatured)
+<div class="table-wrap">
+    <table class="table" data-card-view>
+        <thead>
+            <tr>
+                <th>عنوان</th>
+                <th>دسته</th>
+                <th>وضعیت</th>
+                <th>بازدید</th>
+                <th>تاریخ ایجاد</th>
+                <th>تاریخ انتشار</th>
+                <th>آخرین ویرایش</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var post in posts)
+        {
+            var p = post;
+            <tr>
+                <td data-label="عنوان" style="max-width:260px">
+                    <strong>@p.Title</strong><br/>
+                    <span class="small muted">@string.Join("، ", p.Tags) · @p.Comments.Count.ToPersian() نظر · @p.LikeCount.ToPersian() لایک</span>
+                </td>
+                <td data-label="دسته">
+                    @if (p.Category is not null)
                     {
-                        <span class="badge accent">ویژه</span>
+                        <span class="badge" style="background:color-mix(in srgb, @(p.Category.AccentColor ?? "var(--text-accent)") 14%, transparent);color:@(p.Category.AccentColor ?? "var(--text-accent)")">@p.Category.Name</span>
                     }
-                }
-                else
-                {
-                    <span class="badge">پیش‌نویس</span>
-                }
-            </td>
-            <td>@p.ViewCount.ToPersian()</td>
-            <td class="small muted">@(p.CreatedAt == default ? "—" : PersianNumbers.RelativeTime(p.CreatedAt))</td>
-            <td class="small muted">@(p.PublishedAt == default ? "—" : PersianNumbers.RelativeTime(p.PublishedAt))</td>
-            <td class="small muted">@(p.UpdatedAt == default ? "—" : PersianNumbers.RelativeTime(p.UpdatedAt))</td>
-            <td style="white-space:nowrap">
-                <button type="button" class="btn sm" @onclick="() => TogglePublishAsync(p)">
-                    @(p.IsPublished ? "لغو انتشار" : "انتشار")
-                </button>
-                <NavLink href="@($"/admin/posts/{p.Id}")" class="btn sm">ویرایش</NavLink>
-                <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(p)">حذف</button>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+                    else
+                    {
+                        <span class="small muted">—</span>
+                    }
+                </td>
+                <td data-label="وضعیت">
+                    @if (p.IsPublished)
+                    {
+                        <span class="badge success">منتشر شده</span>
+                        @if (p.IsFeatured)
+                        {
+                            <span class="badge accent">ویژه</span>
+                        }
+                    }
+                    else
+                    {
+                        <span class="badge">پیش‌نویس</span>
+                    }
+                </td>
+                <td data-label="بازدید">@p.ViewCount.ToPersian()</td>
+                <td data-label="تاریخ ایجاد" class="small muted">@(p.CreatedAt == default ? "—" : PersianNumbers.RelativeTime(p.CreatedAt))</td>
+                <td data-label="تاریخ انتشار" class="small muted">@(p.PublishedAt == default ? "—" : PersianNumbers.RelativeTime(p.PublishedAt))</td>
+                <td data-label="آخرین ویرایش" class="small muted">@(p.UpdatedAt == default ? "—" : PersianNumbers.RelativeTime(p.UpdatedAt))</td>
+                <td data-label="" style="white-space:nowrap">
+                    <button type="button" class="btn sm" @onclick="() => TogglePublishAsync(p)">
+                        @(p.IsPublished ? "لغو انتشار" : "انتشار")
+                    </button>
+                    <NavLink href="@($"/admin/posts/{p.Id}")" class="btn sm">ویرایش</NavLink>
+                    <button type="button" class="btn sm danger" @onclick="() => DeleteAsync(p)">حذف</button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @if (posts.Count == 0)
 {

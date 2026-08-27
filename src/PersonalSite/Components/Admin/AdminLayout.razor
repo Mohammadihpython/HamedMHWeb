@@ -2,107 +2,170 @@
 @layout MainLayout
 @attribute [Authorize(Roles = "Admin")]
 @inject IContactService Contact
+@inject NavigationManager Navigation
 
 <div class="admin-shell">
     <aside class="admin-side">
-        <div style="font-size:13px;font-weight:500;margin-bottom:12px">پنل مدیریت</div>
-        <NavLink href="/admin/posts" class="side-link" ActiveClass="selected" Match="NavLinkMatch.All">
-            پست‌ها
-        </NavLink>
-        <NavLink href="/admin/blog-categories" class="side-link" ActiveClass="selected">
-            دسته‌بندی وبلاگ
-        </NavLink>
-        <NavLink href="/admin/projects" class="side-link" ActiveClass="selected">
-            پروژه‌ها
-        </NavLink>
-        <NavLink href="/admin/project-categories" class="side-link" ActiveClass="selected">
-            دسته‌بندی پروژه‌ها
-        </NavLink>
-        <NavLink href="/admin/about" class="side-link" ActiveClass="selected">
-            درباره من
-        </NavLink>
-        <NavLink href="/admin/messages" class="side-link" ActiveClass="selected">
-            پیام‌ها
-            @if (unread > 0)
-            {
-                <span class="side-badge">@unread.ToPersian()</span>
-            }
-        </NavLink>
-        <NavLink href="/admin/subscribers" class="side-link" ActiveClass="selected">
-            خبرنامه
-        </NavLink>
-        <NavLink href="/admin/comments" class="side-link" ActiveClass="selected">
-            نظرات
-        </NavLink>
-        <NavLink href="/admin/analyse" class="side-link" ActiveClass="selected">
-            تحلیل
-        </NavLink>
-        <NavLink href="/admin/upload" class="side-link" ActiveClass="selected">
-            آپلود بزرگ
-        </NavLink>
-        <NavLink href="/admin/backup" class="side-link" ActiveClass="selected">
-            پشتیبان
-        </NavLink>
-        <NavLink href="/admin/server" class="side-link" ActiveClass="selected">
-            وضعیت سرور
-        </NavLink>
-        <div style="margin-top:auto;padding-top:16px">
+        <div class="admin-side-head">
+            <div class="admin-side-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9-9 9 9"/><path d="M5 10v10h14V10"/></svg>
+            </div>
+            <div class="admin-side-title">
+                <strong>پنل مدیریت</strong>
+                <span class="admin-side-sub">@SiteOptionsAccessor.Value.Brand</span>
+            </div>
+        </div>
+
+        <nav class="admin-side-nav" aria-label="ناوبری مدیریت">
+            <div class="admin-side-group">
+                <span class="admin-side-group-label">محتوا</span>
+                <NavLink href="/admin/posts" class="side-link" ActiveClass="selected" Match="NavLinkMatch.All">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg></span>
+                    <span class="side-link-text">پست‌ها</span>
+                </NavLink>
+                <NavLink href="/admin/blog-categories" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></span>
+                    <span class="side-link-text">دسته وبلاگ</span>
+                </NavLink>
+                <NavLink href="/admin/projects" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+                    <span class="side-link-text">پروژه‌ها</span>
+                </NavLink>
+                <NavLink href="/admin/project-categories" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 8h16M8 4v16"/></svg></span>
+                    <span class="side-link-text">دسته پروژه‌ها</span>
+                </NavLink>
+                <NavLink href="/admin/about" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span>
+                    <span class="side-link-text">درباره من</span>
+                </NavLink>
+            </div>
+
+            <div class="admin-side-group">
+                <span class="admin-side-group-label">تعامل</span>
+                <NavLink href="/admin/messages" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                    <span class="side-link-text">پیام‌ها</span>
+                    @if (unread > 0) { <span class="side-badge">@unread.ToPersian()</span> }
+                </NavLink>
+                <NavLink href="/admin/subscribers" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/></svg></span>
+                    <span class="side-link-text">خبرنامه</span>
+                </NavLink>
+                <NavLink href="/admin/comments" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg></span>
+                    <span class="side-link-text">نظرات</span>
+                </NavLink>
+                <NavLink href="/admin/analyse" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+                    <span class="side-link-text">تحلیل</span>
+                </NavLink>
+            </div>
+
+            <div class="admin-side-group">
+                <span class="admin-side-group-label">سیستم</span>
+                <NavLink href="/admin/upload" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+                    <span class="side-link-text">آپلود بزرگ</span>
+                </NavLink>
+                <NavLink href="/admin/backup" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></span>
+                    <span class="side-link-text">پشتیبان</span>
+                </NavLink>
+                <NavLink href="/admin/server" class="side-link" ActiveClass="selected">
+                    <span class="side-link-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+                    <span class="side-link-text">وضعیت سرور</span>
+                </NavLink>
+            </div>
+        </nav>
+
+        <div class="admin-side-foot">
             <form method="post" action="/account/logout">
                 <button type="submit" class="btn sm danger" style="width:100%">خروج</button>
             </form>
         </div>
     </aside>
+
     <main class="admin-main">
-        @Body
+        <header class="admin-topbar">
+            <div class="admin-topbar-left">
+                <button type="button" class="admin-menu-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="admin-side-drawer" onclick="toggleAdminDrawer(this)">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+                <div class="admin-topbar-titles">
+                    <span class="admin-topbar-eyebrow">@CurrentGroup</span>
+                    <h2 class="admin-topbar-title">@CurrentTitle</h2>
+                </div>
+            </div>
+            <div class="admin-topbar-right">
+                <a href="/" target="_blank" rel="noopener" class="admin-icon-btn" title="مشاهده سایت" aria-label="مشاهده سایت">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
+                <NavLink href="/admin/messages" class="admin-icon-btn admin-icon-btn-badge" title="پیام‌ها" aria-label="پیام‌ها">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    @if (unread > 0) { <span class="admin-icon-badge">@unread.ToPersian()</span> }
+                </NavLink>
+            </div>
+        </header>
+
+        <div class="admin-content">
+            @Body
+        </div>
     </main>
 </div>
 
 <nav class="admin-bottom-nav" aria-label="منوی مدیریت موبایل">
-    <NavLink href="/admin/posts" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
-        <span>پست‌ها</span>
-    </NavLink>
-    <NavLink href="/admin/blog-categories" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
-        <span>دسته وبلاگ</span>
-    </NavLink>
-    <NavLink href="/admin/projects" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
-        <span>پروژه‌ها</span>
-    </NavLink>
-    <NavLink href="/admin/project-categories" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M4 8h16M8 4v16"/></svg>
-        <span>دسته‌ها</span>
-    </NavLink>
-    <NavLink href="/admin/messages" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v12H5l-1 4V4z"/></svg>
-        <span>پیام‌ها</span>
-        @if (unread > 0) { <span class="tab-badge">@unread.ToPersian()</span> }
-    </NavLink>
-    <NavLink href="/admin/subscribers" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/></svg>
-        <span>خبرنامه</span>
-    </NavLink>
-    <NavLink href="/admin/comments" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        <span>نظرات</span>
-    </NavLink>
-    <NavLink href="/admin/analyse" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span>تحلیل</span>
-    </NavLink>
-    <NavLink href="/admin/upload" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-        <span>آپلود</span>
-    </NavLink>
-    <NavLink href="/admin/backup" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-        <span>پشتیبان</span>
-    </NavLink>
-    <NavLink href="/admin/server" class="tab-link" ActiveClass="selected">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 18 0 9 9 0 0 0-18 0z"/><path d="M12 8v4l3 2"/></svg>
-        <span>سرور</span>
-    </NavLink>
+    <div class="admin-bottom-nav-track" id="admin-bottom-nav-track">
+        <NavLink href="/admin/posts" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
+            <span>پست‌ها</span>
+        </NavLink>
+        <NavLink href="/admin/blog-categories" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+            <span>دسته وبلاگ</span>
+        </NavLink>
+        <NavLink href="/admin/projects" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>پروژه‌ها</span>
+        </NavLink>
+        <NavLink href="/admin/project-categories" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 8h16M8 4v16"/></svg>
+            <span>دسته پروژه‌ها</span>
+        </NavLink>
+        <NavLink href="/admin/about" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>
+            <span>درباره من</span>
+        </NavLink>
+        <NavLink href="/admin/messages" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <span>پیام‌ها</span>
+            @if (unread > 0) { <span class="tab-badge">@unread.ToPersian()</span> }
+        </NavLink>
+        <NavLink href="/admin/subscribers" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/></svg>
+            <span>خبرنامه</span>
+        </NavLink>
+        <NavLink href="/admin/comments" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>نظرات</span>
+        </NavLink>
+        <NavLink href="/admin/analyse" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>تحلیل</span>
+        </NavLink>
+        <NavLink href="/admin/upload" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>آپلود</span>
+        </NavLink>
+        <NavLink href="/admin/backup" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span>پشتیبان</span>
+        </NavLink>
+        <NavLink href="/admin/server" class="tab-link" ActiveClass="selected">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span>سرور</span>
+        </NavLink>
+    </div>
 </nav>
 
 @code {
@@ -110,4 +173,37 @@
 
     protected override async Task OnInitializedAsync() =>
         unread = await Contact.GetUnreadCountAsync();
+
+    protected override void OnParametersSet() => StateHasChanged();
+
+    private string CurrentPath => new Uri(Navigation.Uri).AbsolutePath;
+
+    private string CurrentGroup => CurrentPath switch
+    {
+        var p when p.StartsWith("/admin/posts") || p.StartsWith("/admin/blog-categories")
+            || p.StartsWith("/admin/projects") || p.StartsWith("/admin/project-categories")
+            || p.StartsWith("/admin/about") => "محتوا",
+        var p when p.StartsWith("/admin/messages") || p.StartsWith("/admin/subscribers")
+            || p.StartsWith("/admin/comments") || p.StartsWith("/admin/analyse") => "تعامل",
+        _ => "سیستم"
+    };
+
+    private string CurrentTitle => CurrentPath switch
+    {
+        "/admin/posts" => "پست‌ها",
+        "/admin/blog-categories" => "دسته‌بندی وبلاگ",
+        "/admin/projects" => "پروژه‌ها",
+        "/admin/project-categories" => "دسته‌بندی پروژه‌ها",
+        "/admin/about" => "درباره من",
+        "/admin/messages" => "پیام‌ها",
+        "/admin/subscribers" => "خبرنامه",
+        "/admin/comments" => "نظرات",
+        "/admin/analyse" => "تحلیل",
+        "/admin/upload" => "آپلود بزرگ",
+        "/admin/backup" => "پشتیبان",
+        "/admin/server" => "وضعیت سرور",
+        var p when p.StartsWith("/admin/posts/new") => "پست جدید",
+        var p when p.StartsWith("/admin/posts/") => "ویرایش پست",
+        _ => "داشبورد"
+    };
 }
