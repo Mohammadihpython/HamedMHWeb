@@ -1,14 +1,15 @@
 @page "/blog"
 @inject IBlogService Blog
+@inject NavigationManager Navigation
 
 <PageTitle>وبلاگ — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
 <div class="list-toolbar">
     <h2 class="page-title">وبلاگ</h2>
-    <form method="get" action="/blog" class="search-wrap">
+    <div class="search-wrap">
         <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input type="text" name="q" value="@Query" placeholder="جستجو در پست‌ها" aria-label="جستجو"/>
-    </form>
+        <input type="text" value="@Query" @oninput="OnSearchInput" placeholder="جستجو در پست‌ها" aria-label="جستجو"/>
+    </div>
 </div>
 
 <div class="tag-row">
@@ -62,11 +63,42 @@ else
 
     private List<BlogPostListItem> posts = [];
     private List<string> tags = [];
+    private string lastQuery = "";
 
     protected override async Task OnInitializedAsync()
     {
+        lastQuery = Query ?? "";
         posts = await Blog.GetPublishedAsync(Tag, Query);
         tags = await Blog.GetTagsAsync();
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var currentQuery = Query ?? "";
+        if (currentQuery != lastQuery || Tag != null)
+        {
+            lastQuery = currentQuery;
+            posts = await Blog.GetPublishedAsync(Tag, currentQuery);
+        }
+    }
+
+    private void OnSearchInput(ChangeEventArgs e)
+    {
+        var value = e.Value?.ToString() ?? "";
+        var baseUri = Navigation.ToBaseRelativePath(Navigation.Uri);
+        var currentPath = baseUri.Split('?')[0];
+        
+        var queryParams = new List<string>();
+        if (!string.IsNullOrEmpty(value))
+            queryParams.Add($"q={Uri.EscapeDataString(value)}");
+        if (!string.IsNullOrEmpty(Tag))
+            queryParams.Add($"tag={Uri.EscapeDataString(Tag)}");
+        
+        var url = queryParams.Count > 0
+            ? $"/blog?{string.Join("&", queryParams)}"
+            : "/blog";
+        
+        Navigation.NavigateTo(url, forceLoad: false);
     }
 
     private string TagHref(string? tag) =>

@@ -44,6 +44,22 @@ else
         <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDate(post.PublishedAt)</span>
     </div>
 
+    @if (post.TableOfContents.Count > 0)
+    {
+        <details class="toc-mobile">
+            <summary class="btn sm" style="width:100%;justify-content:space-between">
+                <span>فهرست مطالب (@post.TableOfContents.Count.ToPersian())</span>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <ul>
+                @foreach (var entry in post.TableOfContents)
+                {
+                    <li class="@(entry.Level == 3 ? "toc-l3" : null)"><a href="@($"#{entry.Id}")">@entry.Text</a></li>
+                }
+            </ul>
+        </details>
+    }
+
     <div class="detail-grid">
         <article class="markdown-body">
             @((MarkupString)post.ContentHtml)
@@ -76,13 +92,49 @@ else
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3zm0 0-3.5 7.5A2 2 0 0 1 11 18.5V15H5.8a2 2 0 0 1-2-2.4l1.1-6A2 2 0 0 1 6.9 4H17"/></svg>
                 <span class="vote-dislike-count">@post.DislikeCount.ToPersian()</span>
             </button>
-            <a href="#comments" class="btn sm">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-9 8.36 8.5 8.5 0 0 1-3.4-.66L3 21l1.8-5.6A8.38 8.38 0 0 1 3 11.5a8.5 8.5 0 0 1 9-8.5 8.38 8.38 0 0 1 9 8.5z"/></svg>
-                @post.Comments.Count.ToPersian()
-            </a>
             <span class="small muted">@post.ViewCount.ToPersian() بازدید</span>
         </div>
     </div>
+     <section id="comments" style="margin-bottom:28px">
+        <h2 style="font-size:16px;font-weight:500;margin-bottom:12px">نظرات (@post.Comments.Count.ToPersian())</h2>
+
+        <form method="post" action="@($"/api/posts/{post.Slug}/comments")">
+            <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+                <div class="field" style="flex:1;min-width:120px;margin-bottom:0">
+                    <label for="author">نام شما</label>
+                    <input type="text" id="author" name="author" required minlength="2" maxlength="60"/>
+                </div>
+                <div class="field" style="flex:2;min-width:180px;margin-bottom:0">
+                    <label for="body">نظر شما</label>
+                    <textarea id="body" name="body" rows="2" required minlength="2" maxlength="1000"></textarea>
+                </div>
+                <button type="submit" class="btn primary sm">ارسال نظر</button>
+            </div>
+            <span class="small muted" style="margin-top:6px;display:block">هر ۱۰ دقیقه حداکثر ۳ نظر</span>
+        </form>
+
+        @if (post.Comments.Count > 0)
+        {
+            <div style="margin-top:18px">
+                @foreach (var c in post.Comments)
+                {
+                    <div class="comment">
+                        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
+                            <span class="avatar" style="width:26px;height:26px;font-size:11px">@c.AuthorName.Trim()[..1]</span>
+                            <strong class="small">@c.AuthorName</strong>
+                            <span class="small muted">@PersianNumbers.RelativeTime(c.CreatedAt)</span>
+                        </div>
+                        <p class="small secondary" style="margin:0;white-space:pre-line">@c.Body</p>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="small secondary" style="margin-top:12px">اولین نفر باشید که نظر می‌دهد.</p>
+        }
+    </section>
+
 
     @if (nextPost is not null)
     {
@@ -91,42 +143,6 @@ else
             <p style="font-weight:500;font-size:14px;margin:4px 0 0">@nextPost.Title</p>
         </a>
     }
-
-    <section id="comments" style="margin-top:32px">
-        <h2 style="font-size:16px;font-weight:500">نظرات</h2>
-
-        @if (post.Comments.Count == 0)
-        {
-            <p class="small secondary">اولین نفر باشید که نظر می‌دهد.</p>
-        }
-        else
-        {
-            foreach (var c in post.Comments)
-            {
-                <div class="comment">
-                    <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-                        <span class="avatar" style="width:26px;height:26px;font-size:11px">@c.AuthorName.Trim()[..1]</span>
-                        <strong class="small">@c.AuthorName</strong>
-                        <span class="small muted">@PersianNumbers.RelativeTime(c.CreatedAt)</span>
-                    </div>
-                    <p class="small secondary" style="margin:0;white-space:pre-line">@c.Body</p>
-                </div>
-            }
-        }
-
-        <form method="post" action="@($"/api/posts/{post.Slug}/comments")" style="margin-top:18px">
-            <div class="field">
-                <label for="author">نام شما</label>
-                <input type="text" id="author" name="author" required minlength="2" maxlength="60"/>
-            </div>
-            <div class="field">
-                <label for="body">نظر شما</label>
-                <textarea id="body" name="body" rows="3" required minlength="3" maxlength="1000"></textarea>
-            </div>
-            <button type="submit" class="btn primary sm">ارسال نظر</button>
-            <span class="small muted" style="margin-inline-start:10px">هر ۱۰ دقیقه حداکثر ۳ نظر</span>
-        </form>
-    </section>
 }
 
 @code {
@@ -145,7 +161,6 @@ else
             nextPost = await Blog.GetNextPublishedPostAsync(post);
             await Blog.IncrementViewCountAsync(post.Id);
 
-            // Show this visitor's existing vote (if any) as pressed on first render.
             var visitorId = HttpAccessor.HttpContext?.Request.Cookies["ps_vid"];
             myVote = visitorId is null
                 ? null

@@ -23,15 +23,9 @@ public interface IBlogService
     Task IncrementViewCountAsync(int id, CancellationToken ct = default);
     Task<bool> LikeAsync(string slug, string visitorIdHash, CancellationToken ct = default);
 
-    /// <summary>
-    /// Records/switches/removes the visitor's like or dislike.
-    /// Returns the fresh totals and the visitor's resulting vote
-    /// (null means their vote was removed).
-    /// </summary>
     Task<(bool Found, int Likes, int Dislikes, bool? YourVote)> VoteAsync(
         string slug, string visitorIdHash, bool isLike, CancellationToken ct = default);
 
-    /// <summary>The visitor's current vote on a post: true=like, false=dislike, null=none.</summary>
     Task<bool?> GetVisitorVoteAsync(string slug, string visitorIdHash, CancellationToken ct = default);
 
     // admin
@@ -59,4 +53,10 @@ public interface IContactService
     Task<int> GetUnreadCountAsync(CancellationToken ct = default);
     Task<List<ContactMessage>> GetAllAsync(CancellationToken ct = default);
     Task SetReadAsync(int id, bool isRead, CancellationToken ct = default);
+}
+
+public interface IAboutMeService
+{
+    Task<Domain.AboutMe?> GetAsync(CancellationToken ct = default);
+    Task<Domain.AboutMe> SaveAsync(Domain.AboutMe aboutMe, CancellationToken ct = default);
 }

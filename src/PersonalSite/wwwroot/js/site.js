@@ -5,8 +5,37 @@ function faNum(n) {
     });
 }
 
+// Mobile nav drawer -------------------------------------------------------------
+function toggleMobileNav(btn) {
+    var drawer = document.getElementById('mobile-drawer');
+    if (!drawer) return;
+    var open = drawer.classList.toggle('open');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+window.toggleMobileNav = toggleMobileNav;
+document.addEventListener('click', function (e) {
+    // close drawer when a link inside is clicked
+    if (e.target.closest && e.target.closest('#mobile-drawer a')) {
+        var d = document.getElementById('mobile-drawer');
+        if (d) d.classList.remove('open');
+        var b = document.querySelector('.nav-toggle');
+        if (b) b.setAttribute('aria-expanded', 'false');
+    }
+    // close TOC details when a TOC link is tapped
+    if (e.target.closest && e.target.closest('.toc-mobile a')) {
+        var details = document.querySelector('.toc-mobile');
+        if (details) details.removeAttribute('open');
+    }
+});
+
 // Theme -----------------------------------------------------------------------
 // Default is LIGHT; only an explicit choice (stored in localStorage) makes it dark.
+function storedTheme() {
+    var t;
+    try { t = localStorage.getItem('theme'); } catch (e) { t = null; }
+    return (t === 'dark' || t === 'light') ? t : 'light';
+}
+
 function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
     var meta = document.querySelector('meta[name="color-scheme"]');
@@ -62,15 +91,22 @@ function initReadingProgress() {
 
     if (__rpBound) window.removeEventListener('scroll', __rpBound);
 
-    __rpBound = function () {
+    function updateProgress() {
         var doc = document.documentElement;
         var max = doc.scrollHeight - window.innerHeight;
         var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
         bar.style.width = pct.toFixed(1) + '%';
+    }
+
+    __rpBound = function () {
+        requestAnimationFrame(updateProgress);
     };
 
     window.addEventListener('scroll', __rpBound, { passive: true });
-    __rpBound();
+    // Delay initial calculation to let Blazor finish rendering content
+    requestAnimationFrame(function () {
+        requestAnimationFrame(updateProgress);
+    });
 }
 
 // Like / dislike voting -----------------------------------------------------------
@@ -175,6 +211,33 @@ function initPageScripts() {
         if (__statsTimer) clearInterval(__statsTimer);
         __statsTimer = setInterval(refreshStats, 30000);
     }
+
+    if (document.getElementById('home-stat-visits')) {
+        refreshHomeStats();
+        if (__homeStatsTimer) clearInterval(__homeStatsTimer);
+        __homeStatsTimer = setInterval(refreshHomeStats, 30000);
+    }
+}
+
+var __homeStatsTimer;
+
+async function refreshHomeStats() {
+    try {
+        var res = await fetch('/api/public/stats', { cache: 'no-store' });
+        if (!res.ok) return;
+        var s = await res.json();
+        setStat('#home-stat-visits', s.totalVisits);
+        setStat('#home-stat-messages', s.messagesTotal);
+        setStat('#home-stat-projects', s.projectsCount);
+        var uptimeEl = document.querySelector('#home-stat-uptime');
+        if (uptimeEl) {
+            var text = faNum(s.uptimePercent.toFixed(1)) + '\u066C';
+            if (uptimeEl.textContent !== text) {
+                uptimeEl.textContent = text;
+                uptimeEl.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 400 });
+            }
+        }
+    } catch (err) { /* ignore */ }
 }
 
 if (document.readyState === 'loading') {

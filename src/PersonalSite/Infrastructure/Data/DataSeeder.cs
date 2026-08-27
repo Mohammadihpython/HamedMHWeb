@@ -21,6 +21,9 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
         await SeedAdminAsync(scope.ServiceProvider);
         if (!await db.BlogPosts.AnyAsync())
             await SeedContentAsync(db);
+        
+        if (!await db.AboutMe.AnyAsync())
+            await SeedAboutMeAsync(db);
 
         var counters = scope.ServiceProvider.GetRequiredService<StatsCounters>();
         if (!await db.SiteVisits.AnyAsync())
@@ -295,4 +298,23 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
     }
 
     private static readonly string[] postsPaths = ["why-message-queue", "ef-core-query-optimization", "rate-limiting-aspnetcore"];
+
+    private static async Task SeedAboutMeAsync(SiteDbContext db)
+    {
+        db.AboutMe.Add(new Domain.AboutMe
+        {
+            Id = 1,
+            Bio = "طراحی سیستم‌های مقیاس‌پذیر با دات‌نت. اینجا پروژه‌هام، نوشته‌هام و آمار این وبسایت رو می‌بینی.",
+            Skills = ["C#", "ASP.NET Core", "EF Core", "PostgreSQL", "SQLite", "Redis", "RabbitMQ", "Docker", "SignalR", "Clean Architecture"],
+            WorkExperiences =
+            [
+                new Domain.WorkExperience { Period = "۱۴۰۲ - اکنون", Title = "بک‌اند سینیور", Description = "طراحی و پیاده‌سازی میکروسرویس‌ها با دات‌نت، صف پیام و دیتابیس‌های رابطه‌ای.", Company = "شرکت فناوری" },
+                new Domain.WorkExperience { Period = "۱۴۰۰ - ۱۴۰۲", Title = "بک‌اند دولوپر", Description = "توسعه APIهای پرترافیک، بهینه‌سازی کوئری و مهاجرت به معماری تمیز.", Company = "شرکت نرم‌افزاری" },
+                new Domain.WorkExperience { Period = "۱۳۹۸ - ۱۴۰۰", Title = "برنامه‌نویس", Description = "شروع مسیر حرفه‌ای با C# و وب؛ اولین پروژه‌های واقعی و یادگیری عمیق دات‌نت." }
+            ],
+            Education = ["کارشناسی کامپیوتر - دانشگاه تهران"],
+            UpdatedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+    }
 }

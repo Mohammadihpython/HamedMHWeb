@@ -20,19 +20,19 @@
 
 <section class="stat-grid" aria-label="خلاصه آمار سایت">
     <div class="stat-box">
-        <div class="stat-value">@stats.TotalVisits.ToPersian()</div>
+        <div class="stat-value" id="home-stat-visits">@(stats?.TotalVisits.ToPersian() ?? "...")</div>
         <div class="stat-label">بازدید</div>
     </div>
     <div class="stat-box">
-        <div class="stat-value">@stats.MessagesTotal.ToPersian()</div>
+        <div class="stat-value" id="home-stat-messages">@(stats?.MessagesTotal.ToPersian() ?? "...")</div>
         <div class="stat-label">پیام دریافتی</div>
     </div>
     <div class="stat-box">
-        <div class="stat-value">@uptime٪</div>
+        <div class="stat-value" id="home-stat-uptime">@(stats is not null ? stats.UptimePercent.ToString("0.#") + "٪" : "...")</div>
         <div class="stat-label">آپ‌تایم سرور</div>
     </div>
     <div class="stat-box">
-        <div class="stat-value">@stats.ProjectsCount.ToPersian()</div>
+        <div class="stat-value" id="home-stat-projects">@(stats?.ProjectsCount.ToPersian() ?? "...")</div>
         <div class="stat-label">پروژه</div>
     </div>
 </section>
@@ -69,6 +69,4 @@
         var projectList = await Projects.GetVisibleAsync();
         featuredProject = projectList.FirstOrDefault();
     }
-
-    private string uptime => stats is null ? "..." : stats.UptimePercent.ToString("0.#");
 }

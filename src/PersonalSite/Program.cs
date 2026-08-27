@@ -76,6 +76,7 @@ builder.Services.AddSingleton<RssFeedService>();
 builder.Services.AddScoped<IBlogService, BlogService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IContactService, ContactService>();
+builder.Services.AddScoped<IAboutMeService, AboutMeService>();
 builder.Services.AddSingleton<IStatsService, StatsService>();
 builder.Services.AddSingleton<StatsCounters>();
 builder.Services.AddSingleton<VisitQueue>();

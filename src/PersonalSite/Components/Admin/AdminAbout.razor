@@ -1,0 +1,173 @@
+@page "/admin/about"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IAboutMeService AboutMeService
+
+<PageTitle>درباره من — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <h2 class="page-title">درباره من</h2>
+</div>
+
+@if (aboutMe is null)
+{
+    <p class="secondary">در حال بارگذاری...</p>
+}
+else
+{
+    <div class="card" style="margin-bottom:18px">
+        <h3 class="small" style="font-weight:500;margin:0 0 12px">بیوگرافی</h3>
+        <div class="field">
+            <textarea rows="3" @bind="aboutMe.Bio"></textarea>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 class="small" style="font-weight:500;margin:0">مهارت‌ها</h3>
+            <button type="button" class="btn sm" @onclick="AddSkill">افزودن مهارت</button>
+        </div>
+        @if (aboutMe.Skills?.Count > 0)
+        {
+            @for (var i = 0; i < aboutMe.Skills.Count; i++)
+            {
+                var index = i;
+                <div style="display:flex;gap:8px;margin-bottom:8px">
+                    <input type="text" @bind="aboutMe.Skills[index]" placeholder="نام مهارت"/>
+                    <button type="button" class="btn sm danger" @onclick="() => RemoveSkill(index)">حذف</button>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 class="small" style="font-weight:500;margin:0">تجربیات کاری</h3>
+            <button type="button" class="btn sm" @onclick="AddWorkExperience">افزودن تجربه</button>
+        </div>
+        @if (aboutMe.WorkExperiences?.Count > 0)
+        {
+            @for (var i = 0; i < aboutMe.WorkExperiences.Count; i++)
+            {
+                var experience = aboutMe.WorkExperiences[i];
+                <div class="card" style="margin-bottom:12px;background:var(--surface-1)">
+                    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:12px">
+                        <strong class="small">تجربه @(i + 1)</strong>
+                        <button type="button" class="btn sm danger" @onclick="() => RemoveWorkExperience(i)">حذف</button>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                        <div class="field" style="flex:1">
+                            <label>دوره زمانی</label>
+                            <input type="text" @bind="experience.Period" placeholder="۱۴۰۲ - اکنون"/>
+                        </div>
+                        <div class="field" style="flex:1">
+                            <label>سمت</label>
+                            <input type="text" @bind="experience.Title" placeholder="بک‌اند سینیور"/>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>شرکت (اختیاری)</label>
+                        <input type="text" @bind="experience.Company" placeholder="نام شرکت"/>
+                    </div>
+                    <div class="field">
+                        <label>توضیحات</label>
+                        <textarea rows="2" @bind="experience.Description"></textarea>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+            <h3 class="small" style="font-weight:500;margin:0">تحصیلات</h3>
+            <button type="button" class="btn sm" @onclick="AddEducation">افزودن تحصیل</button>
+        </div>
+        @if (aboutMe.Education?.Count > 0)
+        {
+            @for (var i = 0; i < aboutMe.Education.Count; i++)
+            {
+                var index = i;
+                <div style="display:flex;gap:8px;margin-bottom:8px">
+                    <input type="text" @bind="aboutMe.Education[index]" placeholder="رشته و دانشگاه"/>
+                    <button type="button" class="btn sm danger" @onclick="() => RemoveEducation(index)">حذف</button>
+                </div>
+            }
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isSuccess ? "success" : "error")">@message</div>
+    }
+
+    <button type="button" class="btn primary" @onclick="SaveAsync">ذخیره تغییرات</button>
+}
+
+@code {
+    private Domain.AboutMe? aboutMe;
+    private string? message;
+    private bool isSuccess;
+
+    protected override async Task OnInitializedAsync()
+    {
+        aboutMe = await AboutMeService.GetAsync();
+        if (aboutMe is null)
+        {
+            aboutMe = new Domain.AboutMe
+            {
+                Bio = SiteOptionsAccessor.Value.Bio,
+                Skills = ["C#", "ASP.NET Core", "EF Core", "PostgreSQL", "SQLite"],
+                WorkExperiences = []
+            };
+        }
+    }
+
+    private void AddSkill()
+    {
+        aboutMe?.Skills?.Add("");
+    }
+
+    private void RemoveSkill(int index)
+    {
+        aboutMe?.Skills?.RemoveAt(index);
+    }
+
+    private void AddWorkExperience()
+    {
+        aboutMe?.WorkExperiences?.Add(new Domain.WorkExperience());
+    }
+
+    private void RemoveWorkExperience(int index)
+    {
+        aboutMe?.WorkExperiences?.RemoveAt(index);
+    }
+
+    private void AddEducation()
+    {
+        aboutMe?.Education?.Add("");
+    }
+
+    private void RemoveEducation(int index)
+    {
+        aboutMe?.Education?.RemoveAt(index);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (aboutMe is null) return;
+        
+        try
+        {
+            await AboutMeService.SaveAsync(aboutMe);
+            message = "تغییرات با موفقیت ذخیره شد.";
+            isSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در ذخیره: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+}

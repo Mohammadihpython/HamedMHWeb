@@ -209,6 +209,36 @@ namespace PersonalSite.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.AboutMe", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Bio")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Education")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ProfileImageUrl")
+                        .HasColumnType("TEXT");
+
+                    b.PrimitiveCollection<string>("Skills")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("AboutMe");
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.BlogPost", b =>
                 {
                     b.Property<int>("Id")
@@ -525,6 +555,45 @@ namespace PersonalSite.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.AboutMe", b =>
+                {
+                    b.OwnsMany("PersonalSite.Domain.WorkExperience", "WorkExperiences", b1 =>
+                        {
+                            b1.Property<int>("AboutMeId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAddOrUpdate();
+
+                            b1.Property<string>("Company");
+
+                            b1.Property<string>("Description")
+                                .IsRequired()
+                                .HasMaxLength(1000);
+
+                            b1.Property<string>("Location");
+
+                            b1.Property<string>("Period")
+                                .IsRequired();
+
+                            b1.Property<string>("Title")
+                                .IsRequired()
+                                .HasMaxLength(200);
+
+                            b1.HasKey("AboutMeId", "__synthesizedOrdinal");
+
+                            b1.ToTable("AboutMe");
+
+                            b1
+                                .ToJson("WorkExperiences")
+                                .HasColumnType("TEXT");
+
+                            b1.WithOwner()
+                                .HasForeignKey("AboutMeId");
+                        });
+
+                    b.Navigation("WorkExperiences");
                 });
 
             modelBuilder.Entity("PersonalSite.Domain.BlogPost", b =>

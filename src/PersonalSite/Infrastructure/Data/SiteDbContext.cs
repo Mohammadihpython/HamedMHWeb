@@ -15,6 +15,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
     public DbSet<SiteVisit> SiteVisits => Set<SiteVisit>();
     public DbSet<Subscriber> Subscribers => Set<Subscriber>();
     public DbSet<PostVote> PostVotes => Set<PostVote>();
+    public DbSet<AboutMe> AboutMe => Set<AboutMe>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -68,6 +69,18 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
             // One vote per visitor per post.
             e.HasIndex(x => new { x.BlogPostId, x.VisitorIdHash }).IsUnique();
             e.Property(x => x.VisitorIdHash).HasMaxLength(64);
+        });
+
+        modelBuilder.Entity<AboutMe>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Bio).HasMaxLength(2000);
+            e.OwnsMany(x => x.WorkExperiences, w =>
+            {
+                w.ToJson();
+                w.Property(x => x.Title).HasMaxLength(200);
+                w.Property(x => x.Description).HasMaxLength(1000);
+            });
         });
     }
 }
