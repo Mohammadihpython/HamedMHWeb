@@ -1,0 +1,6 @@
+{
+  "platform": "dotnet",
+  "platformConfig": {
+    "version": "10.0"
+  }
+}
