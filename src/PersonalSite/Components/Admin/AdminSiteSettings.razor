@@ -14,6 +14,26 @@
 else
 {
     <div class="card" style="margin-bottom:18px">
+        <h3 class="small" style="font-weight:500;margin:0 0 12px">عکس پروفایل</h3>
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+            @if (!string.IsNullOrEmpty(settings.ProfileImageUrl))
+            {
+                <img src="@settings.ProfileImageUrl" alt="پروفایل" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid var(--border)"/>
+            }
+            else
+            {
+                <div style="width:80px;height:80px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:24px;color:var(--text-muted);border:2px dashed var(--border)">ع</div>
+            }
+            <div>
+                <input type="file" id="profile-image-input" accept="image/*" style="font-size:12px"/>
+                <button type="button" class="btn sm" onclick="uploadProfileImage()">آپلود</button>
+                <p class="small muted" style="margin-top:4px">حداکثر ۵ مگابایت — JPG، PNG، WebP</p>
+                <p id="profile-upload-msg" class="small" style="margin-top:2px"></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
         <h3 class="small" style="font-weight:500;margin:0 0 12px">لینک‌های شبکه‌های اجتماعی</h3>
         <div class="form-row">
             <div class="field">
@@ -52,11 +72,75 @@ else
     </div>
 }
 
+<script>
+    async function uploadProfileImage() {
+        const input = document.getElementById('profile-image-input');
+        const msg = document.getElementById('profile-upload-msg');
+        const file = input.files[0];
+        if (!file) { msg.textContent = 'فایل انتخاب کنید'; msg.style.color = 'var(--text-danger)'; return; }
+        if (file.size > 5 * 1024 * 1024) { msg.textContent = 'فایل خیلی بزرگ است (حداکثر ۵ مگابایت)'; msg.style.color = 'var(--text-danger)'; return; }
+
+        msg.textContent = 'در حال آپلود...'; msg.style.color = 'var(--text-muted)';
+
+        const chunkSize = 2 * 1024 * 1024;
+        const total = Math.ceil(file.size / chunkSize);
+
+        try {
+            const init = await fetch('/uploads/init', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fileName: file.name, totalSizeBytes: file.size, chunkSizeBytes: chunkSize })
+            }).then(r => r.json());
+
+            for (let i = 0; i < total; i++) {
+                const start = i * chunkSize;
+                const end = Math.min(start + chunkSize, file.size);
+                const chunk = file.slice(start, end);
+                await fetch('/uploads/' + init.uploadId + '/chunks/' + i, { method: 'PUT', body: chunk });
+            }
+
+            const fin = await fetch('/uploads/' + init.uploadId + '/finalize', { method: 'POST' }).then(r => r.json());
+            if (fin.ok && fin.url) {
+                msg.textContent = 'آپلود شد ✓'; msg.style.color = 'var(--text-success)';
+                // Send URL back to Blazor
+                window.dispatchEvent(new CustomEvent('profile-image-uploaded', { detail: { url: fin.url } }));
+            } else {
+                msg.textContent = 'خطا در آپلود'; msg.style.color = 'var(--text-danger)';
+            }
+        } catch (e) {
+            msg.textContent = 'خطا در آپلود'; msg.style.color = 'var(--text-danger)';
+        }
+    }
+</script>
+
 @code {
     private Domain.SiteSettings? settings;
     private bool saved;
+    private DotNetObjectReference<AdminSiteSettings>? objRef;
+    private bool jsInitialized;
 
-    protected override async Task OnInitializedAsync() => settings = await SiteSettingsSvc.GetAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        settings = await SiteSettingsSvc.GetAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !jsInitialized)
+        {
+            jsInitialized = true;
+            objRef = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("addProfileImageListener", objRef);
+        }
+    }
+
+    [JSInvokable]
+    public async Task OnProfileImageUploaded(string url)
+    {
+        if (settings is null) return;
+        settings.ProfileImageUrl = url;
+        await SiteSettingsSvc.SaveAsync(settings);
+        StateHasChanged();
+    }
 
     private async Task SaveAsync()
     {
@@ -67,5 +151,14 @@ else
         await Task.Delay(2000);
         saved = false;
         StateHasChanged();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (objRef is not null)
+        {
+            await JS.InvokeVoidAsync("removeProfileImageListener");
+            objRef.Dispose();
+        }
     }
 }

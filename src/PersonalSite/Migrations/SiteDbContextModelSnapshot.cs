@@ -541,6 +541,9 @@ namespace PersonalSite.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ProfileImageUrl")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("TelegramUrl")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");

@@ -4,7 +4,17 @@
 <div class="shell">
     <header class="topbar">
         <div class="container topbar-inner">
-            <NavLink href="/" class="brand">@SiteOptionsAccessor.Value.Brand</NavLink>
+            <div style="display:flex;align-items:center;gap:8px">
+                @if (!string.IsNullOrEmpty(siteSettings.ProfileImageUrl))
+                {
+                    <img src="@siteSettings.ProfileImageUrl" alt="پروفایل" class="topbar-avatar"/>
+                }
+                else
+                {
+                    <span class="avatar topbar-avatar-text">ع</span>
+                }
+                <NavLink href="/" class="brand">@SiteOptionsAccessor.Value.Brand</NavLink>
+            </div>
             <nav class="nav" aria-label="ناوبری اصلی">
                 <NavLink href="/about" class="nav-link" ActiveClass="active">درباره من</NavLink>
                 <NavLink href="/blog" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">وبلاگ</NavLink>

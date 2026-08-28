@@ -2,6 +2,7 @@
 @inject IBlogService Blog
 @inject NavigationManager Navigation
 @inject IHttpContextAccessor HttpAccessor
+@inject ISiteSettingsService SiteSettingsSvc
 
 <HeadContent>
     <PageTitle>@(post?.Title ?? "پست یافت نشد") — @SiteOptionsAccessor.Value.Brand</PageTitle>
@@ -49,7 +50,14 @@ else
     </div>
     <h1 style="font-size:22px;font-weight:500;margin:0 0 10px;line-height:1.6">@post.Title</h1>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-        <span class="avatar">ع</span>
+        @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
+        {
+            <img src="@siteSettings.ProfileImageUrl" alt="@SiteOptionsAccessor.Value.OwnerName" class="avatar"/>
+        }
+        else
+        {
+            <span class="avatar">ع</span>
+        }
         <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDateFull(post.PublishedAt)</span>
     </div>
 
@@ -204,10 +212,12 @@ else
     private Domain.BlogPost? post;
     private Domain.BlogPost? nextPost;
     private bool? myVote;
+    private Domain.SiteSettings? siteSettings;
     private string pageUrl => Navigation.ToAbsoluteUri($"/blog/{Slug}").ToString();
 
     protected override async Task OnParametersSetAsync()
     {
+        siteSettings = await SiteSettingsSvc.GetAsync();
         post = await Blog.GetPublishedBySlugAsync(Slug);
         if (post is not null)
         {

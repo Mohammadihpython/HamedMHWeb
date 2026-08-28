@@ -411,7 +411,8 @@ function initTocScrollSpy() {
     // Mobile section-rail references
     var railTrack = document.getElementById('toc-mobile-track');
     var railPills = railTrack ? railTrack.querySelectorAll('.toc-rail-pill') : [];
-    var mobileCounterEl = document.getElementById('toc-mobile-counter-current');
+    var railCounterEl = document.getElementById('toc-mobile-counter-current');
+    var sheetCounterEl = document.getElementById('toc-mobile-sheet-counter-current');
     var mobileProgressEl = document.getElementById('toc-mobile-progress-bar');
 
     // Auto-assign the visible numeric badge (1..N) on each h2 pill
@@ -450,14 +451,9 @@ function initTocScrollSpy() {
 
     function updateCounter(activeId) {
         if (!activeId) {
-            if (mobileCounterEl) mobileCounterEl.textContent = faNum('0');
+            if (railCounterEl) railCounterEl.textContent = faNum('0');
+            if (sheetCounterEl) sheetCounterEl.textContent = faNum('0');
             if (mobileProgressEl) mobileProgressEl.style.width = '0%';
-            // Reset toggle text to default
-            var toggleBtn = document.getElementById('toc-mobile-toggle');
-            if (toggleBtn) {
-                var nameEl = toggleBtn.querySelector('.toc-rail-toggle-current');
-                if (nameEl) nameEl.textContent = 'انتخاب بخش';
-            }
             return;
         }
         // For h3 ids, find the preceding h2
@@ -473,27 +469,17 @@ function initTocScrollSpy() {
             }
         }
         var idx = topLevelIndex[topId] || 0;
-        if (mobileCounterEl && mobileCounterEl.textContent !== faNum(String(idx))) {
-            mobileCounterEl.textContent = faNum(String(idx));
+        var numStr = faNum(String(idx));
+        if (railCounterEl && railCounterEl.textContent !== numStr) {
+            railCounterEl.textContent = numStr;
+        }
+        if (sheetCounterEl && sheetCounterEl.textContent !== numStr) {
+            sheetCounterEl.textContent = numStr;
         }
         if (mobileProgressEl) {
             var total = topLevelIds.length || 1;
             var pct = Math.min(100, Math.max(0, (idx / total) * 100));
             mobileProgressEl.style.width = pct + '%';
-        }
-        // Update toggle button with current section name
-        var toggleBtn = document.getElementById('toc-mobile-toggle');
-        if (toggleBtn) {
-            var nameEl = toggleBtn.querySelector('.toc-rail-toggle-current');
-            if (nameEl) {
-                // Find the heading text for this section
-                var headingEl = document.getElementById(topId);
-                if (headingEl) {
-                    var shortName = headingEl.textContent.trim();
-                    if (shortName.length > 30) shortName = shortName.substring(0, 28) + '…';
-                    nameEl.textContent = shortName;
-                }
-            }
         }
     }
 
@@ -550,7 +536,7 @@ function closeRailSheet(rail) {
     if (!rail) return;
     rail.classList.remove('expanded');
     var sheet = document.getElementById('toc-mobile-sheet');
-    if (sheet) sheet.setAttribute('hidden', '');
+    if (sheet) { sheet.setAttribute('hidden', ''); sheet.style.display = 'none'; }
     var btn = document.getElementById('toc-mobile-toggle');
     if (btn) btn.setAttribute('aria-expanded', 'false');
     var bd = document.querySelector('.toc-rail-backdrop');
@@ -561,7 +547,7 @@ function openRailSheet(rail) {
     if (!rail) return;
     rail.classList.add('expanded');
     var sheet = document.getElementById('toc-mobile-sheet');
-    if (sheet) sheet.removeAttribute('hidden');
+    if (sheet) { sheet.removeAttribute('hidden'); sheet.style.display = ''; }
     var btn = document.getElementById('toc-mobile-toggle');
     if (btn) btn.setAttribute('aria-expanded', 'true');
     // Backdrop
@@ -588,10 +574,17 @@ document.addEventListener('click', function (e) {
         return;
     }
 
-    // Click on a sheet link -> close the sheet (after the smooth scroll begins)
-    if (target.closest && target.closest('.toc-rail-sheet-list a')) {
-        // Let the link follow its anchor; close after a short delay so the scroll happens
-        setTimeout(function () { closeRailSheet(rail); }, 300);
+    // Click on any link inside the sheet -> close the sheet
+    var sheetList = document.getElementById('toc-mobile-list');
+    if (sheetList && sheetList.contains(target)) {
+        closeRailSheet(rail);
+        return;
+    }
+
+    // Click on a pill in the rail track -> close sheet
+    var track = document.getElementById('toc-mobile-track');
+    if (track && track.contains(target)) {
+        closeRailSheet(rail);
         return;
     }
 

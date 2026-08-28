@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using PersonalSite.Application;
 using PersonalSite.Application.Services;
@@ -188,6 +189,15 @@ app.UseOutputCache();
 
 app.MapStaticAssets();
 
+// Serve uploaded files from App_Data/uploads
+var uploadsDir = Path.Combine(app.Environment.ContentRootPath, "App_Data", "uploads");
+Directory.CreateDirectory(uploadsDir);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsDir),
+    RequestPath = "/uploads"
+});
+
 // ---------- Health ----------
 app.MapHealthChecks("/health");
 
@@ -314,6 +324,7 @@ app.MapPost("/uploads/init",
         {
             Id = uploadId,
             FilePath = fp,
+            OriginalFileName = req.FileName,
             TotalSizeBytes = req.TotalSizeBytes,
             ChunkSizeBytes = req.ChunkSizeBytes,
             TotalChunks = chunks,
@@ -383,8 +394,11 @@ app.MapPost("/uploads/{uploadId}/finalize",
         }
         finally { ArrayPool<byte>.Shared.Return(buf); }
         var hash = Convert.ToHexString(h.GetHashAndReset()).ToLower();
-        File.Move(session.FilePath, session.FilePath.Replace(".part", ""), overwrite: true);
-        return Results.Ok(new { ok = true, sha256 = hash });
+        var ext = Path.GetExtension(session.OriginalFileName);
+        var finalPath = session.FilePath.Replace(".part", "") + ext;
+        File.Move(session.FilePath, finalPath, overwrite: true);
+        var url = $"/uploads/{Path.GetFileName(finalPath)}";
+        return Results.Ok(new { ok = true, sha256 = hash, url });
     })
     .DisableAntiforgery()
     .RequireAuthorization();

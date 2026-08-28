@@ -8,5 +8,6 @@ public class SiteSettings
     public string? TwitterUrl { get; set; }
     public string? TelegramUrl { get; set; }
     public string? InstagramUrl { get; set; }
+    public string? ProfileImageUrl { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }

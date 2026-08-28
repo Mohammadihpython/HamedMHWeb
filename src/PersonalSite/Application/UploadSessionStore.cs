@@ -10,6 +10,7 @@ public class UploadSession
 {
     public required string Id { get; init; }
     public required string FilePath { get; init; }
+    public required string OriginalFileName { get; init; }
     public required long TotalSizeBytes { get; init; }
     public required int ChunkSizeBytes { get; init; }
     public required int TotalChunks { get; init; }

@@ -199,6 +199,17 @@ html, body, .shell { width: 100%; max-width: none; }
     gap: 16px; padding-block: 12px;
 }
 .brand { font-weight: 600; font-size: 16px; }
+.topbar-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1.5px solid var(--border);
+    flex-shrink: 0;
+}
+.topbar-avatar-text {
+    width: 32px; height: 32px;
+    font-size: 13px;
+}
 .nav { display: flex; gap: 18px; }
 .nav-link { font-size: 13px; color: var(--text-secondary); padding: 4px 2px; border-radius: 6px; transition: color .15s; }
 .nav-link:hover { color: var(--text-primary); }
