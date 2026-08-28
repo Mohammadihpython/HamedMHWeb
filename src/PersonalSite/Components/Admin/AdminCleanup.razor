@@ -1,0 +1,37 @@
+@page "/admin/cleanup"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject IBlogService Blog
+@inject IJSRuntime JS
+
+<PageTitle>پاکسازی — پنل</PageTitle>
+
+<div class="admin-head"><h2>پاکسازی پست‌های خراب</h2></div>
+
+<button class="btn primary" @onclick="RunCleanup">پاک کردن پست‌های بدون عنوان/اسلاگ/محتوا</button>
+<p class="small muted">@status</p>
+
+@code {
+    string status = "در انتظار...";
+    private async Task RunCleanup()
+    {
+        status = "در حال بررسی...";
+        StateHasChanged();
+        var all = await Blog.GetAllForAdminAsync();
+        int deleted = 0;
+        foreach (var p in all.ToList())
+        {
+            bool bad = false;
+            if (string.IsNullOrWhiteSpace(p.Title) || p.Title.Length < 2) bad = true;
+            if (string.IsNullOrWhiteSpace(p.Slug) || p.Slug.Length < 2) bad = true;
+            if (string.IsNullOrWhiteSpace(p.ContentHtml) || p.ContentHtml.Length < 10) bad = true;
+            if (bad)
+            {
+                await Blog.DeleteAsync(p.Id);
+                deleted++;
+            }
+        }
+        status = $"حذف شده: {deleted}";
+    }
+}
