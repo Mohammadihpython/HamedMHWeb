@@ -2142,27 +2142,12 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .toc-rail-track {
     display: flex;
     gap: 6px;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: hidden;
     flex: 1;
     min-width: 0;
     padding: 4px 2px;
-    /* Hide scrollbar but keep functionality */
     scrollbar-width: none;
     -ms-overflow-style: none;
-    scroll-snap-type: x proximity;
-    scroll-behavior: smooth;
-    /* Mask fade-out edges so pills dissolve into the counter button */
-    mask-image: linear-gradient(90deg,
-        transparent 0,
-        #000 12px,
-        #000 calc(100% - 12px),
-        transparent 100%);
-    -webkit-mask-image: linear-gradient(90deg,
-        transparent 0,
-        #000 12px,
-        #000 calc(100% - 12px),
-        transparent 100%);
 }
 .toc-rail-track::-webkit-scrollbar { display: none; }
 
@@ -2170,7 +2155,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .toc-rail-pill {
     flex-shrink: 0;
     max-width: 160px;
-    display: inline-flex;
+    display: none;
     align-items: center;
     gap: 6px;
     padding: 6px 10px 6px 8px;
@@ -2235,6 +2220,9 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     transform: scale(1.04);
     box-shadow: 0 4px 14px -4px var(--border-accent);
 }
+.toc-rail-pill.active {
+    display: inline-flex;
+}
 .toc-rail-pill.active .toc-rail-num {
     background: var(--text-accent);
     color: var(--on-primary);
@@ -2266,24 +2254,35 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     background: var(--surface-1);
     color: var(--text-secondary);
     border-radius: 10px;
-    padding: 6px 8px;
+    padding: 6px 10px;
     display: inline-flex;
     align-items: center;
     gap: 4px;
     font: inherit;
-    font-size: 11px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
     transition: all .2s;
     -webkit-tap-highlight-color: transparent;
     min-height: 32px;
-    font-variant-numeric: tabular-nums;
+    max-width: 180px;
+    overflow: hidden;
 }
 .toc-rail-toggle:hover { background: var(--fill-ghost-selected); }
 .toc-rail-toggle:active { transform: scale(.94); }
-.toc-rail-toggle-current { color: var(--text-accent); font-size: 12px; }
-.toc-rail-toggle-sep { color: var(--text-muted); margin: 0 1px; font-weight: 500; }
-.toc-rail-toggle-total { color: var(--text-muted); font-weight: 600; }
+.toc-rail-toggle-current {
+    color: var(--text-accent);
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 140px;
+}
+.toc-rail-toggle-chev {
+    flex-shrink: 0;
+    transition: transform .2s;
+    color: var(--text-muted);
+}
 .toc-rail-toggle-chev {
     margin-inline-start: 2px;
     transition: transform .3s cubic-bezier(.2,.8,.2,1), color .2s;
@@ -2472,7 +2471,6 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     .toc-rail-inner { padding: 5px 4px 5px 8px; gap: 6px; }
     .toc-rail-eyebrow { display: none; }
     .toc-rail-pill { max-width: 130px; font-size: 11.5px; padding: 5px 9px 5px 7px; }
-    .toc-rail-toggle { padding: 5px 7px; }
-    .toc-rail-toggle-sep, .toc-rail-toggle-total { display: none; }
-    .toc-rail-toggle-current { font-size: 13px; }
+    .toc-rail-toggle { padding: 5px 7px; max-width: 150px; }
+    .toc-rail-toggle-current { font-size: 11px; max-width: 110px; }
 }

@@ -411,7 +411,8 @@ function initTocScrollSpy() {
     // Mobile section-rail references
     var railTrack = document.getElementById('toc-mobile-track');
     var railPills = railTrack ? railTrack.querySelectorAll('.toc-rail-pill') : [];
-    var mobileCounterEl = document.getElementById('toc-mobile-counter-current');
+    var railCounterEl = document.getElementById('toc-mobile-counter-current');
+    var sheetCounterEl = document.getElementById('toc-mobile-sheet-counter-current');
     var mobileProgressEl = document.getElementById('toc-mobile-progress-bar');
 
     // Auto-assign the visible numeric badge (1..N) on each h2 pill
@@ -450,7 +451,8 @@ function initTocScrollSpy() {
 
     function updateCounter(activeId) {
         if (!activeId) {
-            if (mobileCounterEl) mobileCounterEl.textContent = faNum('0');
+            if (railCounterEl) railCounterEl.textContent = faNum('0');
+            if (sheetCounterEl) sheetCounterEl.textContent = faNum('0');
             if (mobileProgressEl) mobileProgressEl.style.width = '0%';
             return;
         }
@@ -467,8 +469,12 @@ function initTocScrollSpy() {
             }
         }
         var idx = topLevelIndex[topId] || 0;
-        if (mobileCounterEl && mobileCounterEl.textContent !== faNum(String(idx))) {
-            mobileCounterEl.textContent = faNum(String(idx));
+        var numStr = faNum(String(idx));
+        if (railCounterEl && railCounterEl.textContent !== numStr) {
+            railCounterEl.textContent = numStr;
+        }
+        if (sheetCounterEl && sheetCounterEl.textContent !== numStr) {
+            sheetCounterEl.textContent = numStr;
         }
         if (mobileProgressEl) {
             var total = topLevelIds.length || 1;
@@ -490,6 +496,11 @@ function initTocScrollSpy() {
             if (scrollY >= top) {
                 current = headings[i].id;
             }
+        }
+
+        // Default to first heading if none in view yet
+        if (!current && headings.length > 0) {
+            current = headings[0].id;
         }
 
         if (current !== activeId) {
@@ -563,10 +574,15 @@ document.addEventListener('click', function (e) {
         return;
     }
 
-    // Click on a sheet link -> close the sheet (after the smooth scroll begins)
+    // Click on a sheet link -> close the sheet immediately
     if (target.closest && target.closest('.toc-rail-sheet-list a')) {
-        // Let the link follow its anchor; close after a short delay so the scroll happens
-        setTimeout(function () { closeRailSheet(rail); }, 300);
+        closeRailSheet(rail);
+        return;
+    }
+
+    // Click on a pill in the rail track -> close sheet
+    if (target.closest && target.closest('.toc-rail-pill')) {
+        closeRailSheet(rail);
         return;
     }
 

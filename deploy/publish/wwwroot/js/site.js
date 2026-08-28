@@ -452,6 +452,12 @@ function initTocScrollSpy() {
         if (!activeId) {
             if (mobileCounterEl) mobileCounterEl.textContent = faNum('0');
             if (mobileProgressEl) mobileProgressEl.style.width = '0%';
+            // Reset toggle text to default
+            var toggleBtn = document.getElementById('toc-mobile-toggle');
+            if (toggleBtn) {
+                var nameEl = toggleBtn.querySelector('.toc-rail-toggle-current');
+                if (nameEl) nameEl.textContent = 'انتخاب بخش';
+            }
             return;
         }
         // For h3 ids, find the preceding h2
@@ -475,6 +481,20 @@ function initTocScrollSpy() {
             var pct = Math.min(100, Math.max(0, (idx / total) * 100));
             mobileProgressEl.style.width = pct + '%';
         }
+        // Update toggle button with current section name
+        var toggleBtn = document.getElementById('toc-mobile-toggle');
+        if (toggleBtn) {
+            var nameEl = toggleBtn.querySelector('.toc-rail-toggle-current');
+            if (nameEl) {
+                // Find the heading text for this section
+                var headingEl = document.getElementById(topId);
+                if (headingEl) {
+                    var shortName = headingEl.textContent.trim();
+                    if (shortName.length > 30) shortName = shortName.substring(0, 28) + '…';
+                    nameEl.textContent = shortName;
+                }
+            }
+        }
     }
 
     // Scroll spy: find which heading is currently in view
@@ -490,6 +510,11 @@ function initTocScrollSpy() {
             if (scrollY >= top) {
                 current = headings[i].id;
             }
+        }
+
+        // Default to first heading if none in view yet
+        if (!current && headings.length > 0) {
+            current = headings[0].id;
         }
 
         if (current !== activeId) {
