@@ -21,26 +21,26 @@ using PersonalSite.Infrastructure.Services;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
-
-
-builder.WebHost.ConfigureKestrel((_, options) =>
-{
-    var certPath = Path.Combine(builder.Environment.ContentRootPath,"aspnetapp.pfx");
-    var certPassword = builder.Configuration["CertificatePassword"]; // Read from config/env vars
-
-    if (File.Exists(certPath) && !string.IsNullOrEmpty(certPassword))
-    {
-        options.ListenAnyIP(5211, listenOptions =>
-        {
-            listenOptions.UseHttps(new X509Certificate2(certPath, certPassword));
-        });
-    }
-    else
-    {
-        // Fallback to HTTP if certificate is not found, to avoid the crash
-        options.ListenAnyIP(80); 
-    }
-});
+//
+//
+// builder.WebHost.ConfigureKestrel((_, options) =>
+// {
+//     var certPath = Path.Combine(builder.Environment.ContentRootPath,"aspnetapp.pfx");
+//     var certPassword = builder.Configuration["CertificatePassword"]; // Read from config/env vars
+//
+//     if (File.Exists(certPath) && !string.IsNullOrEmpty(certPassword))
+//     {
+//         options.ListenAnyIP(5211, listenOptions =>
+//         {
+//             listenOptions.UseHttps(new X509Certificate2(certPath, certPassword));
+//         });
+//     }
+//     else
+//     {
+//         // Fallback to HTTP if certificate is not found, to avoid the crash
+//         options.ListenAnyIP(80); 
+//     }
+// });
 // ---------- Logging (Serilog: console + rolling file) ----------
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
@@ -441,6 +441,42 @@ app.MapGet("/rss.xml",
         })
     .CacheOutput(o => o.Expire(TimeSpan.FromMinutes(10)));
 
+// ---------- Admin login (form POST) ----------
+// Plain HTML form submission, so the login works even before the Blazor
+// interactive circuit has connected. Lives at /api/admin/login to avoid
+// colliding with the auto-generated POST endpoint for the Login.razor page.
+app.MapPost("/api/admin/login",
+        async (HttpContext http, SignInManager<IdentityUser> signInManager) =>
+        {
+            var form = await http.Request.ReadFormAsync();
+            var email = (form["Email"].ToString() ?? "").Trim();
+            var password = form["Password"].ToString() ?? "";
+            var returnUrl = form["ReturnUrl"].ToString();
+
+            if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(password))
+            {
+                return Results.Redirect("/admin/login?error=empty");
+            }
+
+            var result = await signInManager.PasswordSignInAsync(
+                email, password, isPersistent: true, lockoutOnFailure: true);
+
+            if (result.Succeeded)
+            {
+                var target = !string.IsNullOrWhiteSpace(returnUrl) && returnUrl.StartsWith("/")
+                    ? returnUrl
+                    : "/admin/posts";
+                return Results.Redirect(target);
+            }
+
+            if (result.IsLockedOut)
+                return Results.Redirect("/admin/login?error=locked");
+
+            return Results.Redirect("/admin/login?error=invalid");
+        })
+    .DisableAntiforgery(); // login is the page that issues the cookie; antiforgery here
+                          // would prevent the very first login and the form has no token yet.
+
 // ---------- Admin logout ----------
 app.MapPost("/account/logout",
         async (SignInManager<IdentityUser> signInManager) =>
@@ -458,7 +494,8 @@ app.MapRazorComponents<App>()
 using (var scope = app.Services.CreateScope())
 {
     var seeder = new DataSeeder(scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>(),
-        scope.ServiceProvider.GetRequiredService<IConfiguration>());
+        scope.ServiceProvider.GetRequiredService<IConfiguration>(),
+        scope.ServiceProvider.GetRequiredService<ILogger<DataSeeder>>());
     await seeder.SeedAsync();
 }
 

@@ -1,8 +1,6 @@
 @page "/admin/login"
 @layout MainLayout
 @using System.ComponentModel.DataAnnotations
-@using Microsoft.AspNetCore.Identity
-@inject SignInManager<IdentityUser> SignInManager
 @inject NavigationManager Navigation
 
 <PageTitle>ورود مدیر — @SiteOptionsAccessor.Value.Brand</PageTitle>
@@ -15,49 +13,37 @@
         <div class="alert error">@error</div>
     }
 
-    <EditForm FormName="admin-login" Model="BoundModel" OnValidSubmit="SubmitAsync">
-        <DataAnnotationsValidator />
+    <form method="post" action="/api/admin/login" autocomplete="on">
         <div class="field">
             <label for="email">ایمیل</label>
-            <InputText id="email" @bind-Value="Model.Email" />
+            <input id="email" name="Email" type="email" required autocomplete="username" />
         </div>
         <div class="field">
             <label for="password">رمز عبور</label>
-            <InputText type="password" id="password" @bind-Value="Model.Password" />
+            <input id="password" name="Password" type="password" required autocomplete="current-password" />
         </div>
-        <ValidationMessage For="() => Model.Email" />
+        <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
         <button type="submit" class="btn primary" style="width:100%">ورود</button>
-    </EditForm>
+    </form>
 </div>
 
 @code {
+    [Parameter, SupplyParameterFromQuery(Name = "error")]
+    public string? ErrorCode { get; set; }
+
+    [Parameter, SupplyParameterFromQuery(Name = "ReturnUrl")]
+    public string? ReturnUrl { get; set; }
+
     private string? error;
 
-    [SupplyParameterFromForm]
-    private LoginModel? Model { get; set; }
-
-    private LoginModel BoundModel => Model ??= new();
-
-    public class LoginModel
+    protected override void OnParametersSet()
     {
-        [Required(ErrorMessage = "ایمیل الزامی است")]
-        [EmailAddress(ErrorMessage = "ایمیل معتبر نیست")]
-        public string Email { get; set; } = "";
-
-        [Required(ErrorMessage = "رمز عبور الزامی است")]
-        public string Password { get; set; } = "";
-    }
-
-    private async Task SubmitAsync()
-    {
-        var result = await SignInManager.PasswordSignInAsync(
-            BoundModel.Email, BoundModel.Password, isPersistent: true, lockoutOnFailure: true);
-
-        if (result.Succeeded)
-            Navigation.NavigateTo("/admin/posts", forceLoad: true);
-        else if (result.IsLockedOut)
-            error = "حساب موقتاً قفل شده است؛ ۱۵ دقیقه دیگر تلاش کنید.";
-        else
-            error = "ایمیل یا رمز عبور اشتباه است.";
+        error = ErrorCode switch
+        {
+            "invalid" => "ایمیل یا رمز عبور اشتباه است.",
+            "locked" => "حساب موقتاً قفل شده است؛ ۱۵ دقیقه دیگر تلاش کنید.",
+            "empty" => "ایمیل و رمز عبور را وارد کنید.",
+            _ => null
+        };
     }
 }
