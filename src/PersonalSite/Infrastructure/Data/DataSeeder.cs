@@ -16,7 +16,17 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<SiteDbContext>();
-        await db.Database.MigrateAsync();
+
+        // If migrations fail (stale DB from old schema), delete and recreate fresh.
+        try
+        {
+            await db.Database.MigrateAsync();
+        }
+        catch
+        {
+            await db.Database.EnsureDeletedAsync();
+            await db.Database.MigrateAsync();
+        }
 
         await SeedAdminAsync(scope.ServiceProvider);
         if (!await db.BlogPosts.AnyAsync())

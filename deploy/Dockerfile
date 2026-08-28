@@ -1,9 +1,9 @@
-FROM docker.arvancloud.ir/bitnami/aspnet-core:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
 
 USER root
 ENV ACCEPT_EULA=Y
 ENV DEBIAN_FRONTEND=noninteractive
-ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_URLS=http://+:80
 ENV DOTNET_ENVIRONMENT=Production
 
 WORKDIR /app
@@ -14,6 +14,6 @@ RUN mkdir -p App_Data
 
 VOLUME ["/app/App_Data"]
 
-EXPOSE 8080
+EXPOSE 80
 
 ENTRYPOINT ["dotnet", "PersonalSite.dll"]

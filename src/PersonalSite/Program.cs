@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using System.Security.Claims;
+using System.Security.Cryptography.X509Certificates;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +22,25 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
+builder.WebHost.ConfigureKestrel((_, options) =>
+{
+    var certPath = Path.Combine(builder.Environment.ContentRootPath,"aspnetapp.pfx");
+    var certPassword = builder.Configuration["CertificatePassword"]; // Read from config/env vars
+
+    if (File.Exists(certPath) && !string.IsNullOrEmpty(certPassword))
+    {
+        options.ListenAnyIP(5211, listenOptions =>
+        {
+            listenOptions.UseHttps(new X509Certificate2(certPath, certPassword));
+        });
+    }
+    else
+    {
+        // Fallback to HTTP if certificate is not found, to avoid the crash
+        options.ListenAnyIP(80); 
+    }
+});
 // ---------- Logging (Serilog: console + rolling file) ----------
 builder.Host.UseSerilog((context, services, configuration) => configuration
     .ReadFrom.Configuration(context.Configuration)
