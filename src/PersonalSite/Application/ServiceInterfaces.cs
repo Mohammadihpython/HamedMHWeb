@@ -21,7 +21,7 @@ public interface IBlogService
     Task<BlogPost?> GetPublishedBySlugAsync(string slug, CancellationToken ct = default);
     Task<BlogPostDetail?> GetDetailBySlugAsync(string slug, CancellationToken ct = default);
     Task<BlogPost?> GetNextPublishedPostAsync(BlogPost current, CancellationToken ct = default);
-    Task IncrementViewCountAsync(int id, CancellationToken ct = default);
+    Task IncrementViewCountAsync(int id, string visitorIdHash, CancellationToken ct = default);
     Task<bool> LikeAsync(string slug, string visitorIdHash, CancellationToken ct = default);
 
     Task<(bool Found, int Likes, int Dislikes, bool? YourVote)> VoteAsync(

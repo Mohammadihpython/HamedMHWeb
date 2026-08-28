@@ -25,7 +25,6 @@ public class VisitIngestionService(
         {
             try
             {
-                // Block for the first visit, then drain whatever else is already queued.
                 var first = await queue.Reader.ReadAsync(stoppingToken);
                 buffer.Add(first);
                 while (buffer.Count < BatchSize && queue.Reader.TryRead(out var extra))
@@ -35,11 +34,16 @@ public class VisitIngestionService(
                 var db = scope.ServiceProvider.GetRequiredService<SiteDbContext>();
                 db.SiteVisits.AddRange(buffer);
                 await db.SaveChangesAsync(stoppingToken);
+
+                // Track unique IPs for the day.
+                foreach (var v in buffer)
+                    if (!string.IsNullOrEmpty(v.IpHash))
+                        counters.AddUniqueIp(v.IpHash);
+
                 counters.AddTodayVisits(buffer.Count);
                 logger.LogDebug("Flushed {Count} visits", buffer.Count);
                 buffer.Clear();
 
-                // Trim old raw visits (keep 120 days) so the file stays small.
                 var cutoff = DateTime.UtcNow.AddDays(-120);
                 await db.SiteVisits.Where(v => v.CreatedAt < cutoff).ExecuteDeleteAsync(stoppingToken);
             }
@@ -58,11 +62,13 @@ public class VisitIngestionService(
 
 /// <summary>
 /// Fast in-memory counters shared between request pipeline, ingestion and stats.
+/// Tracks total visits AND unique IPs per day.
 /// Rolls over automatically at midnight UTC.
 /// </summary>
 public class StatsCounters
 {
     private int _todayVisits;
+    private readonly HashSet<string> _todayIps = new();
     private DateOnly _today = DateOnly.FromDateTime(DateTime.UtcNow);
     private readonly object _lock = new();
 
@@ -78,12 +84,33 @@ public class StatsCounters
         }
     }
 
+    public int TodayUniqueVisitors
+    {
+        get
+        {
+            lock (_lock)
+            {
+                RollIfNewDay();
+                return _todayIps.Count;
+            }
+        }
+    }
+
     public void AddTodayVisits(int count)
     {
         lock (_lock)
         {
             RollIfNewDay();
             _todayVisits += count;
+        }
+    }
+
+    public void AddUniqueIp(string ipHash)
+    {
+        lock (_lock)
+        {
+            RollIfNewDay();
+            _todayIps.Add(ipHash);
         }
     }
 
@@ -103,6 +130,7 @@ public class StatsCounters
         {
             _today = today;
             _todayVisits = 0;
+            _todayIps.Clear();
         }
     }
 }

@@ -9,7 +9,7 @@ using PersonalSite.Infrastructure.Data;
 
 namespace PersonalSite.Infrastructure.Services;
 
-public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogService
+public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore once) : IBlogService
 {
     public async Task<List<BlogPostListItem>> GetPublishedAsync(
         string? tag = null, string? category = null, string? search = null,
@@ -98,8 +98,20 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown) : IBlogSer
             .OrderBy(p => p.PublishedAt)
             .FirstOrDefaultAsync(ct);
 
-    public Task IncrementViewCountAsync(int id, CancellationToken ct = default) =>
-        db.BlogPosts.Where(p => p.Id == id).ExecuteUpdateAsync(s => s.SetProperty(p => p.ViewCount, p => p.ViewCount + 1), ct);
+    public async Task IncrementViewCountAsync(int id, string visitorIdHash, CancellationToken ct = default)
+    {
+        // Dedup: only count one view per visitor per post per day.
+        var today = DateTime.UtcNow.ToString("yyyyMMdd");
+        var key = $"postview:{today}:{id}";
+        if (!string.IsNullOrEmpty(visitorIdHash))
+        {
+            var isNew = await once.AddOnceAsync(key, visitorIdHash);
+            if (!isNew) return;
+        }
+
+        await db.BlogPosts.Where(p => p.Id == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(p => p.ViewCount, p => p.ViewCount + 1), ct);
+    }
 
     public async Task<bool> LikeAsync(string slug, string visitorIdHash, CancellationToken ct = default)
     {

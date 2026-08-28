@@ -10,6 +10,7 @@ namespace PersonalSite.Infrastructure.Middleware;
 /// - hashes IP with a salt before anything touches storage
 /// - records API latency for the public dashboard
 /// - enqueues raw visits into the batch queue (never writes directly)
+/// - deduplicates visits per IP per day (unique visitors per day)
 /// </summary>
 public class VisitTrackingMiddleware(RequestDelegate next, IConfiguration config)
 {
@@ -19,7 +20,7 @@ public class VisitTrackingMiddleware(RequestDelegate next, IConfiguration config
         "/health", "/api/", "/assets/", "/PersonalSite.styles.css"
     ];
 
-    public async Task InvokeAsync(HttpContext context, VisitQueue queue, IStatsService stats)
+    public async Task InvokeAsync(HttpContext context, VisitQueue queue, IStatsService stats, IOnceStore once)
     {
         var sw = Stopwatch.StartNew();
 
@@ -31,13 +32,24 @@ public class VisitTrackingMiddleware(RequestDelegate next, IConfiguration config
         {
             await next(context);
 
-            // Only successful page loads count as visits.
             if (shouldTrack && context.Response.StatusCode is >= 200 and < 400)
             {
+                var ipHash = HashIp(context.Connection.RemoteIpAddress?.ToString(), config);
+                var today = DateTime.UtcNow.ToString("yyyyMMdd");
+
+                // Dedup: only record one visit per IP per day per path.
+                if (!string.IsNullOrEmpty(ipHash))
+                {
+                    var key = $"visit:{today}:{request.Path}";
+                    var isNew = await once.AddOnceAsync(key, ipHash);
+                    if (!isNew)
+                        return; // already counted this IP on this path today
+                }
+
                 queue.TryEnqueue(new Domain.SiteVisit
                 {
                     Path = Truncate(request.Path.Value ?? "/", 300),
-                    IpHash = HashIp(context.Connection.RemoteIpAddress?.ToString(), config),
+                    IpHash = ipHash,
                     UserAgent = Truncate(request.Headers.UserAgent.ToString(), 250),
                     VisitorIdHash = Hashing.Sha256(visitorId ?? ""),
                     CreatedAt = DateTime.UtcNow

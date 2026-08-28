@@ -223,9 +223,10 @@ else
         if (post is not null)
         {
             nextPost = await Blog.GetNextPublishedPostAsync(post);
-            await Blog.IncrementViewCountAsync(post.Id);
-
             var visitorId = HttpAccessor.HttpContext?.Request.Cookies["ps_vid"];
+            var visitorIdHash = string.IsNullOrEmpty(visitorId) ? "" : Hashing.Sha256(visitorId);
+            await Blog.IncrementViewCountAsync(post.Id, visitorIdHash);
+
             myVote = visitorId is null
                 ? null
                 : await Blog.GetVisitorVoteAsync(Slug, Hashing.Sha256(visitorId));

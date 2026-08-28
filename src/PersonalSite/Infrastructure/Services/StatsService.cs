@@ -41,13 +41,13 @@ public class StatsService(
             OnlineNow: await db.SiteVisits.AsNoTracking()
                 .Where(v => v.CreatedAt >= onlineCutoff && v.VisitorIdHash != "")
                 .Select(v => v.VisitorIdHash).Distinct().CountAsync(ct),
-            TodayVisits: counters.TodayVisits,
+            TodayVisits: counters.TodayUniqueVisitors,
             MonthMessages: await db.ContactMessages.AsNoTracking().CountAsync(m => m.CreatedAt >= monthStart, ct),
             AvgApiMilliseconds: Math.Round(_latencies.Average(), 1),
             TotalVisits: await db.SiteVisits.AsNoTracking().CountAsync(ct),
             UniqueVisitors: await db.SiteVisits.AsNoTracking()
-                .Where(v => v.VisitorIdHash != "")
-                .Select(v => v.VisitorIdHash).Distinct().CountAsync(ct),
+                .Where(v => v.IpHash != "")
+                .Select(v => v.IpHash).Distinct().CountAsync(ct),
             MessagesTotal: await db.ContactMessages.AsNoTracking().CountAsync(ct),
             ProjectsCount: await db.Projects.AsNoTracking().CountAsync(ct),
             UptimePercent: healthSampler.GetUptimePercent(),
@@ -56,14 +56,15 @@ public class StatsService(
 
     public async Task<List<DailyVisitPoint>> GetLast7DaysAsync(CancellationToken ct = default)
     {
-        // Tiny data volume: pull just timestamps of the last 7 days, group in memory.
         await using var scope = scopeFactory.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<Data.SiteDbContext>();
 
         var cutoff = DateTime.UtcNow.Date.AddDays(-6);
-        var stamps = await db.SiteVisits.AsNoTracking()
-            .Where(v => v.CreatedAt >= cutoff)
-            .Select(v => v.CreatedAt)
+
+        // Count unique IPs per day — each unique IpHash on a given calendar day = 1 visitor.
+        var rows = await db.SiteVisits.AsNoTracking()
+            .Where(v => v.CreatedAt >= cutoff && v.IpHash != "")
+            .Select(v => new { v.CreatedAt, v.IpHash })
             .ToListAsync(ct);
 
         var result = new List<DailyVisitPoint>(7);
@@ -71,8 +72,13 @@ public class StatsService(
         {
             var date = DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(-i));
             var dayStart = date.ToDateTime(TimeOnly.MinValue);
-            result.Add(new DailyVisitPoint(date,
-                stamps.Count(s => s >= dayStart && s < dayStart.AddDays(1))));
+            var dayEnd = dayStart.AddDays(1);
+            var uniqueIps = rows
+                .Where(r => r.CreatedAt >= dayStart && r.CreatedAt < dayEnd)
+                .Select(r => r.IpHash)
+                .Distinct()
+                .Count();
+            result.Add(new DailyVisitPoint(date, uniqueIps));
         }
 
         return result;
@@ -82,7 +88,7 @@ public class StatsService(
 
     public double GetAverageApiLatency() => _latencies.Average();
 
-    public int GetTodayVisitCount() => counters.TodayVisits;
+    public int GetTodayVisitCount() => counters.TodayUniqueVisitors;
 }
 
 internal class LatencyWindow
