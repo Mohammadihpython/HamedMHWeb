@@ -25,6 +25,9 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
         if (!await db.AboutMe.AnyAsync())
             await SeedAboutMeAsync(db);
 
+        if (!await db.SiteSettings.AnyAsync())
+            await SeedSiteSettingsAsync(db);
+
         var counters = scope.ServiceProvider.GetRequiredService<StatsCounters>();
         if (!await db.SiteVisits.AnyAsync())
             await SeedVisitsAsync(db, counters);
@@ -351,6 +354,18 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
                 new Domain.WorkExperience { Period = "۱۳۹۸ - ۱۴۰۰", Title = "برنامه‌نویس", Description = "شروع مسیر حرفه‌ای با C# و وب؛ اولین پروژه‌های واقعی و یادگیری عمیق دات‌نت." }
             ],
             Education = ["کارشناسی کامپیوتر - دانشگاه تهران"],
+            UpdatedAtUtc = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedSiteSettingsAsync(SiteDbContext db)
+    {
+        db.SiteSettings.Add(new Domain.SiteSettings
+        {
+            Id = 1,
+            GitHubUrl = "https://github.com",
+            LinkedInUrl = "https://linkedin.com",
             UpdatedAtUtc = DateTime.UtcNow
         });
         await db.SaveChangesAsync();

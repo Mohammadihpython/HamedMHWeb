@@ -15,6 +15,14 @@
 </div>
 
 <div class="project-grid">
+    @if (visibleProjects.Count == 0)
+    {
+        <div class="card project-card" style="grid-column:1/-1;text-align:center;padding:48px 24px">
+            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.2" style="margin:0 auto 12px;opacity:.35"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <p style="font-weight:500;margin:0 0 6px">هنوز پروژه‌ای ثبت نشده</p>
+            <p class="small secondary" style="margin:0">پروژه‌ها از پنل مدیریت اضافه می‌شوند.</p>
+        </div>
+    }
     @foreach (var p in visibleProjects)
     {
         <div class="card project-card">

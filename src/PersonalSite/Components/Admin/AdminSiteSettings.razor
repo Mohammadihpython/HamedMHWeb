@@ -1,0 +1,71 @@
+@page "/admin/site-settings"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject ISiteSettingsService SiteSettingsSvc
+@inject IJSRuntime JS
+
+<PageTitle>تنظیمات سایت — پنل مدیریت</PageTitle>
+
+@if (settings is null)
+{
+    <p class="secondary">در حال بارگذاری...</p>
+}
+else
+{
+    <div class="card" style="margin-bottom:18px">
+        <h3 class="small" style="font-weight:500;margin:0 0 12px">لینک‌های شبکه‌های اجتماعی</h3>
+        <div class="form-row">
+            <div class="field">
+                <label>گیت‌هاب</label>
+                <input type="url" @bind="settings.GitHubUrl" placeholder="https://github.com/username"/>
+            </div>
+            <div class="field">
+                <label>لینکدین</label>
+                <input type="url" @bind="settings.LinkedInUrl" placeholder="https://linkedin.com/in/username"/>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="field">
+                <label>توییتر / ایکس (اختیاری)</label>
+                <input type="url" @bind="settings.TwitterUrl" placeholder="https://x.com/username"/>
+            </div>
+            <div class="field">
+                <label>تلگرام (اختیاری)</label>
+                <input type="url" @bind="settings.TelegramUrl" placeholder="https://t.me/username"/>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="field">
+                <label>اینستاگرام (اختیاری)</label>
+                <input type="url" @bind="settings.InstagramUrl" placeholder="https://instagram.com/username"/>
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;gap:8px">
+        <button type="button" class="btn primary sm" @onclick="SaveAsync">ذخیره تنظیمات</button>
+        @if (saved)
+        {
+            <span class="small" style="color:var(--text-success);align-self:center">ذخیره شد ✓</span>
+        }
+    </div>
+}
+
+@code {
+    private Domain.SiteSettings? settings;
+    private bool saved;
+
+    protected override async Task OnInitializedAsync() => settings = await SiteSettingsSvc.GetAsync();
+
+    private async Task SaveAsync()
+    {
+        if (settings is null) return;
+        await SiteSettingsSvc.SaveAsync(settings);
+        saved = true;
+        StateHasChanged();
+        await Task.Delay(2000);
+        saved = false;
+        StateHasChanged();
+    }
+}

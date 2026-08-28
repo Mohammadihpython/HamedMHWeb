@@ -71,3 +71,9 @@ public interface IAboutMeService
     Task<Domain.AboutMe?> GetAsync(CancellationToken ct = default);
     Task<Domain.AboutMe> SaveAsync(Domain.AboutMe aboutMe, CancellationToken ct = default);
 }
+
+public interface ISiteSettingsService
+{
+    Task<Domain.SiteSettings> GetAsync(CancellationToken ct = default);
+    Task<Domain.SiteSettings> SaveAsync(Domain.SiteSettings settings, CancellationToken ct = default);
+}

@@ -53,9 +53,8 @@
     </div>
 }
 
-<div style="display:flex;gap:10px;margin-top:28px">
+<div style="margin-top:28px">
     <NavLink href="/contact" class="btn primary sm">تماس با من</NavLink>
-    <a href="@SiteOptionsAccessor.Value.GitHubUrl" target="_blank" rel="noopener" class="btn sm">گیت‌هاب ↗</a>
 </div>
 
 @code {
@@ -66,7 +65,6 @@
         aboutMe = await AboutMeService.GetAsync();
     }
 
-    // Deterministic per-skill hue (0-359) so each skill keeps its identity across sessions.
     private static int SkillHue(string skill)
     {
         unchecked

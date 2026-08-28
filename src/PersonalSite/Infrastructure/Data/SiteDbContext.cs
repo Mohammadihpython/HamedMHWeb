@@ -18,6 +18,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
     public DbSet<Subscriber> Subscribers => Set<Subscriber>();
     public DbSet<PostVote> PostVotes => Set<PostVote>();
     public DbSet<AboutMe> AboutMe => Set<AboutMe>();
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -102,6 +103,16 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
                 w.Property(x => x.Title).HasMaxLength(200);
                 w.Property(x => x.Description).HasMaxLength(1000);
             });
+        });
+
+        modelBuilder.Entity<SiteSettings>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.GitHubUrl).HasMaxLength(500);
+            e.Property(x => x.LinkedInUrl).HasMaxLength(500);
+            e.Property(x => x.TwitterUrl).HasMaxLength(500);
+            e.Property(x => x.TelegramUrl).HasMaxLength(500);
+            e.Property(x => x.InstagramUrl).HasMaxLength(500);
         });
     }
 }
