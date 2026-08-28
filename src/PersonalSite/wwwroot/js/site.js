@@ -536,7 +536,7 @@ function closeRailSheet(rail) {
     if (!rail) return;
     rail.classList.remove('expanded');
     var sheet = document.getElementById('toc-mobile-sheet');
-    if (sheet) sheet.setAttribute('hidden', '');
+    if (sheet) { sheet.setAttribute('hidden', ''); sheet.style.display = 'none'; }
     var btn = document.getElementById('toc-mobile-toggle');
     if (btn) btn.setAttribute('aria-expanded', 'false');
     var bd = document.querySelector('.toc-rail-backdrop');
@@ -547,7 +547,7 @@ function openRailSheet(rail) {
     if (!rail) return;
     rail.classList.add('expanded');
     var sheet = document.getElementById('toc-mobile-sheet');
-    if (sheet) sheet.removeAttribute('hidden');
+    if (sheet) { sheet.removeAttribute('hidden'); sheet.style.display = ''; }
     var btn = document.getElementById('toc-mobile-toggle');
     if (btn) btn.setAttribute('aria-expanded', 'true');
     // Backdrop
@@ -574,14 +574,16 @@ document.addEventListener('click', function (e) {
         return;
     }
 
-    // Click on a sheet link -> close the sheet immediately
-    if (target.closest && target.closest('.toc-rail-sheet-list a')) {
+    // Click on any link inside the sheet -> close the sheet
+    var sheetList = document.getElementById('toc-mobile-list');
+    if (sheetList && sheetList.contains(target)) {
         closeRailSheet(rail);
         return;
     }
 
     // Click on a pill in the rail track -> close sheet
-    if (target.closest && target.closest('.toc-rail-pill')) {
+    var track = document.getElementById('toc-mobile-track');
+    if (track && track.contains(target)) {
         closeRailSheet(rail);
         return;
     }
