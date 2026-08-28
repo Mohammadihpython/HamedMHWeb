@@ -14,7 +14,7 @@ public partial class MarkdownService : IMarkdownService
     private const int WordsPerMinute = 180;
 
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions() // includes auto-identifiers for headings -> stable TOC ids
+        .UseAdvancedExtensions() // includes fenced code blocks + auto-identifiers for headings -> stable TOC ids
         .UseEmojiAndSmiley()
         .Build();
 

@@ -204,6 +204,22 @@ else
             <p style="font-weight:500;font-size:14px;margin:4px 0 0">@nextPost.Title</p>
         </a>
     }
+
+    <script>
+        (function(){
+            if(typeof mermaid==='undefined') return;
+            var container = document.querySelector('.markdown-body');
+            if(!container) return;
+            container.querySelectorAll('pre code.language-mermaid').forEach(function(code){
+                var pre = code.parentElement;
+                var div = document.createElement('div');
+                div.className = 'mermaid';
+                div.textContent = code.textContent;
+                pre.replaceWith(div);
+            });
+            mermaid.run({ querySelector: '.markdown-body .mermaid' });
+        })();
+    </script>
 }
 
 @code {
