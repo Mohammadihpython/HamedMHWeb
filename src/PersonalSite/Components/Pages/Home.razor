@@ -41,8 +41,8 @@
         <div class="stat-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
         </div>
-        <div class="stat-value" id="home-stat-visits">@(stats?.TotalVisits.ToPersian() ?? "...")</div>
-        <div class="stat-label">بازدید</div>
+        <div class="stat-value" id="home-stat-visits">@(stats?.UniqueVisitors.ToPersian() ?? "...")</div>
+        <div class="stat-label">بازدیدکننده یکتا</div>
         <div class="stat-shine" aria-hidden="true"></div>
     </div>
     <div class="stat-box stat-box-2" data-accent="rgba(22,163,74,1)">
