@@ -30,6 +30,7 @@ public class SiteSettingsService(SiteDbContext db) : ISiteSettingsService
             existing.TwitterUrl = settings.TwitterUrl;
             existing.TelegramUrl = settings.TelegramUrl;
             existing.InstagramUrl = settings.InstagramUrl;
+            existing.ProfileImageUrl = settings.ProfileImageUrl;
             existing.UpdatedAtUtc = settings.UpdatedAtUtc;
         }
 

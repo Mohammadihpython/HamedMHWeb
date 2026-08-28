@@ -725,3 +725,19 @@ function initBlogSearch() {
 
 // Mobile section rail expand/collapse + click-outside auto-close handled in
 // the dedicated block above (openRailSheet / closeRailSheet).
+
+// Profile image upload bridge (AdminSiteSettings -> Blazor)
+var __profileImageHandler;
+function addProfileImageListener(dotNetRef) {
+    removeProfileImageListener();
+    __profileImageHandler = function (e) {
+        dotNetRef.invokeMethodAsync('OnProfileImageUploaded', e.detail.url);
+    };
+    window.addEventListener('profile-image-uploaded', __profileImageHandler);
+}
+function removeProfileImageListener() {
+    if (__profileImageHandler) {
+        window.removeEventListener('profile-image-uploaded', __profileImageHandler);
+        __profileImageHandler = null;
+    }
+}
