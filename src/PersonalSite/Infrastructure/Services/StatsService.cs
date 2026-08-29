@@ -14,9 +14,9 @@ public class StatsService(
     IServiceScopeFactory scopeFactory,
     StatsCounters counters,
     IHealthSampler healthSampler,
-    IMemoryCache cache) : IStatsService
+    IMemoryCache cache,
+    OnlineTracker onlineTracker) : IStatsService
 {
-    private const int OnlineWindowMinutes = 5;
     private readonly LatencyWindow _latencies = new();
 
     public async Task<PublicStatsDto> GetPublicStatsAsync(CancellationToken ct = default)
@@ -35,12 +35,9 @@ public class StatsService(
         var db = scope.ServiceProvider.GetRequiredService<Data.SiteDbContext>();
 
         var monthStart = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-        var onlineCutoff = DateTime.UtcNow.AddMinutes(-OnlineWindowMinutes);
 
         return new PublicStatsDto(
-            OnlineNow: await db.SiteVisits.AsNoTracking()
-                .Where(v => v.CreatedAt >= onlineCutoff && v.VisitorIdHash != "")
-                .Select(v => v.VisitorIdHash).Distinct().CountAsync(ct),
+            OnlineNow: onlineTracker.GetOnlineCount(),
             TodayVisits: counters.TodayUniqueVisitors,
             MonthMessages: await db.ContactMessages.AsNoTracking().CountAsync(m => m.CreatedAt >= monthStart, ct),
             AvgApiMilliseconds: Math.Round(_latencies.Average(), 1),

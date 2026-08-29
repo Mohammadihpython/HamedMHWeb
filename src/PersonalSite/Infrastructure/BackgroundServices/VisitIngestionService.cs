@@ -19,6 +19,24 @@ public class VisitIngestionService(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Seed today's unique IPs from DB so the counter survives restarts.
+        try
+        {
+            await using var initScope = scopeFactory.CreateAsyncScope();
+            var initDb = initScope.ServiceProvider.GetRequiredService<SiteDbContext>();
+            var todayStart = DateTime.UtcNow.Date;
+            var todayIps = await initDb.SiteVisits.AsNoTracking()
+                .Where(v => v.CreatedAt >= todayStart && v.IpHash != "")
+                .Select(v => v.IpHash)
+                .Distinct()
+                .ToListAsync(stoppingToken);
+            counters.SeedTodayIps(todayIps);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to seed today's unique IPs from DB");
+        }
+
         var buffer = new List<SiteVisit>(BatchSize);
 
         while (!stoppingToken.IsCancellationRequested)
@@ -120,6 +138,17 @@ public class StatsCounters
         {
             RollIfNewDay();
             _todayVisits = value;
+        }
+    }
+
+    public void SeedTodayIps(IEnumerable<string> ipHashes)
+    {
+        lock (_lock)
+        {
+            RollIfNewDay();
+            foreach (var ip in ipHashes)
+                if (!string.IsNullOrEmpty(ip))
+                    _todayIps.Add(ip);
         }
     }
 

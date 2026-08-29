@@ -12,7 +12,7 @@ namespace PersonalSite.Infrastructure.Middleware;
 /// - enqueues raw visits into the batch queue (never writes directly)
 /// - deduplicates visits per IP per day (unique visitors per day)
 /// </summary>
-public class VisitTrackingMiddleware(RequestDelegate next, IConfiguration config)
+public class VisitTrackingMiddleware(RequestDelegate next, IConfiguration config, OnlineTracker onlineTracker)
 {
     private static readonly HashSet<string> SkippedPrefixes =
     [
@@ -35,6 +35,11 @@ public class VisitTrackingMiddleware(RequestDelegate next, IConfiguration config
             if (shouldTrack && context.Response.StatusCode is >= 200 and < 400)
             {
                 var ipHash = HashIp(context.Connection.RemoteIpAddress?.ToString(), config);
+
+                // Always track IP for real-time online count (independent of DB dedup).
+                if (!string.IsNullOrEmpty(ipHash))
+                    onlineTracker.Track(ipHash);
+
                 var today = DateTime.UtcNow.ToString("yyyyMMdd");
 
                 // Dedup: only record one visit per IP per day per path.

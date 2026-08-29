@@ -105,6 +105,7 @@ builder.Services.AddScoped<IContactService, ContactService>();
     builder.Services.AddScoped<IAboutMeService, AboutMeService>();
     builder.Services.AddScoped<ISiteSettingsService, SiteSettingsService>();
 builder.Services.AddSingleton<IStatsService, StatsService>();
+builder.Services.AddSingleton<OnlineTracker>();
 builder.Services.AddSingleton<StatsCounters>();
 builder.Services.AddSingleton<VisitQueue>();
 builder.Services.AddSingleton<IVisitQueue>(sp => sp.GetRequiredService<VisitQueue>());
