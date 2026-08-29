@@ -3,6 +3,7 @@
 @inject NavigationManager Navigation
 @inject IHttpContextAccessor HttpAccessor
 @inject ISiteSettingsService SiteSettingsSvc
+@inject IConfiguration Config
 
 <HeadContent>
     <PageTitle>@(post?.Title ?? "پست یافت نشد") — @SiteOptionsAccessor.Value.Brand</PageTitle>
@@ -239,8 +240,9 @@ else
         {
             nextPost = await Blog.GetNextPublishedPostAsync(post);
             var visitorId = HttpAccessor.HttpContext?.Request.Cookies["ps_vid"];
-            var visitorIdHash = string.IsNullOrEmpty(visitorId) ? "" : Hashing.Sha256(visitorId);
-            await Blog.IncrementViewCountAsync(post.Id, visitorIdHash);
+            var ipHash = PersonalSite.Infrastructure.Middleware.VisitTrackingMiddleware
+                .HashIp(HttpAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString(), Config);
+            await Blog.IncrementViewCountAsync(post.Id, ipHash);
 
             myVote = visitorId is null
                 ? null

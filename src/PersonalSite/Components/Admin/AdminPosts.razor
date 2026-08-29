@@ -2,8 +2,11 @@
 @rendermode InteractiveServer
 @layout AdminLayout
 @attribute [Authorize(Roles = "Admin")]
+@using PersonalSite.Infrastructure.Data
+@using Microsoft.EntityFrameworkCore
 @inject IBlogService Blog
 @inject IJSRuntime JS
+@inject SiteDbContext Db
 
 <PageTitle>پست‌ها — پنل مدیریت</PageTitle>
 
@@ -19,7 +22,7 @@
                 <th>عنوان</th>
                 <th>دسته</th>
                 <th>وضعیت</th>
-                <th>بازدید</th>
+                <th>بازدید یکتا (IP)</th>
                 <th>تاریخ ایجاد</th>
                 <th>تاریخ انتشار</th>
                 <th>آخرین ویرایش</th>
@@ -59,7 +62,7 @@
                         <span class="badge">پیش‌نویس</span>
                     }
                 </td>
-                <td data-label="بازدید">@p.ViewCount.ToPersian()</td>
+                <td data-label="بازدید یکتا">@uniqueVisitorMap.GetValueOrDefault(p.Id, 0).ToPersian()</td>
                 <td data-label="تاریخ ایجاد" class="small muted">@(p.CreatedAt == default ? "—" : PersianNumbers.RelativeTime(p.CreatedAt))</td>
                 <td data-label="تاریخ انتشار" class="small muted">@(p.PublishedAt == default ? "—" : PersianNumbers.RelativeTime(p.PublishedAt))</td>
                 <td data-label="آخرین ویرایش" class="small muted">@(p.UpdatedAt == default ? "—" : PersianNumbers.RelativeTime(p.UpdatedAt))</td>
@@ -83,10 +86,21 @@
 
 @code {
     private List<BlogPost> posts = [];
+    private Dictionary<int, int> uniqueVisitorMap = new();
 
     protected override async Task OnInitializedAsync() => await LoadAsync();
 
-    private async Task LoadAsync() => posts = await Blog.GetAllForAdminAsync();
+    private async Task LoadAsync()
+    {
+        posts = await Blog.GetAllForAdminAsync();
+        if (posts.Count == 0) { uniqueVisitorMap = new(); return; }
+        var postIds = posts.Select(p => p.Id).ToList();
+        uniqueVisitorMap = await Db.PostVisits.AsNoTracking()
+            .Where(v => postIds.Contains(v.BlogPostId))
+            .GroupBy(v => v.BlogPostId)
+            .Select(g => new { PostId = g.Key, Count = g.Select(v => v.IpHash).Distinct().Count() })
+            .ToDictionaryAsync(x => x.PostId, x => x.Count);
+    }
 
     private async Task TogglePublishAsync(BlogPost post)
     {

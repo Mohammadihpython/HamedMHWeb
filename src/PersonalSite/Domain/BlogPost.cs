@@ -76,7 +76,25 @@ public class Comment
     public int Id { get; set; }
     public int BlogPostId { get; set; }
     public BlogPost BlogPost { get; set; } = null!;
+
     public string AuthorName { get; set; } = string.Empty;
     public string Body { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+/// <summary>
+/// One record per post view, keyed by IP hash. Used to compute all-time
+/// unique-visitor counts per post. Old rows are pruned by the visit
+/// ingestion cleanup pass.
+/// </summary>
+public class PostVisit
+{
+    public long Id { get; set; }
+    public int BlogPostId { get; set; }
+    public BlogPost BlogPost { get; set; } = null!;
+
+    /// <summary>SHA-256 of (ip + salt). Raw IPs are never stored.</summary>
+    public string IpHash { get; set; } = string.Empty;
+
     public DateTime CreatedAt { get; set; }
 }

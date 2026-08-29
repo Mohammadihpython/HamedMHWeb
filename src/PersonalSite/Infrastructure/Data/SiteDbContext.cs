@@ -19,6 +19,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
     public DbSet<PostVote> PostVotes => Set<PostVote>();
     public DbSet<AboutMe> AboutMe => Set<AboutMe>();
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+    public DbSet<PostVisit> PostVisits => Set<PostVisit>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -113,6 +114,15 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
             e.Property(x => x.TwitterUrl).HasMaxLength(500);
             e.Property(x => x.TelegramUrl).HasMaxLength(500);
             e.Property(x => x.InstagramUrl).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<PostVisit>(e =>
+        {
+            e.HasIndex(x => new { x.BlogPostId, x.IpHash });
+            e.HasIndex(x => x.CreatedAt);
+            e.Property(x => x.IpHash).HasMaxLength(64);
+            e.HasOne(x => x.BlogPost).WithMany().HasForeignKey(x => x.BlogPostId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

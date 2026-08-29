@@ -98,17 +98,26 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
             .OrderBy(p => p.PublishedAt)
             .FirstOrDefaultAsync(ct);
 
-    public async Task IncrementViewCountAsync(int id, string visitorIdHash, CancellationToken ct = default)
+    public async Task IncrementViewCountAsync(int id, string ipHash, CancellationToken ct = default)
     {
-        // Dedup: only count one view per visitor per post per day.
-        var today = DateTime.UtcNow.ToString("yyyyMMdd");
-        var key = $"postview:{today}:{id}";
-        if (!string.IsNullOrEmpty(visitorIdHash))
-        {
-            var isNew = await once.AddOnceAsync(key, visitorIdHash);
-            if (!isNew) return;
-        }
+        if (string.IsNullOrEmpty(ipHash)) return;
 
+        // Dedup: only count one view per IP per post (all-time) so the unique
+        // visitor count per post is accurate. The in-memory store keeps this
+        // fast; the PostVisit table is the persistent source of truth.
+        var key = $"postview:{id}";
+        var isNew = await once.AddOnceAsync(key, ipHash);
+        if (!isNew) return;
+
+        db.PostVisits.Add(new PostVisit
+        {
+            BlogPostId = id,
+            IpHash = ipHash,
+            CreatedAt = DateTime.UtcNow
+        });
+        await db.SaveChangesAsync(ct);
+
+        // Update the cached ViewCount to match the persistent unique count.
         await db.BlogPosts.Where(p => p.Id == id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.ViewCount, p => p.ViewCount + 1), ct);
     }

@@ -415,6 +415,32 @@ namespace PersonalSite.Migrations
                     b.ToTable("ContactMessages");
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.PostVisit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BlogPostId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IpHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("BlogPostId", "IpHash");
+
+                    b.ToTable("PostVisits");
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.PostVote", b =>
                 {
                     b.Property<long>("Id")
@@ -755,6 +781,17 @@ namespace PersonalSite.Migrations
                 {
                     b.HasOne("PersonalSite.Domain.BlogPost", "BlogPost")
                         .WithMany("Comments")
+                        .HasForeignKey("BlogPostId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BlogPost");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.PostVisit", b =>
+                {
+                    b.HasOne("PersonalSite.Domain.BlogPost", "BlogPost")
+                        .WithMany()
                         .HasForeignKey("BlogPostId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
