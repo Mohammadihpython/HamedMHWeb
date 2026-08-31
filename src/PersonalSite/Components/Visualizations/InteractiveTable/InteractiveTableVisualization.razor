@@ -1,0 +1,99 @@
+@rendermode InteractiveServer
+@using System.Text.Json
+@using System.Text.RegularExpressions
+@inject IVisualizationAnimator Animator
+@inject VisualizationRegistry Registry
+
+<div class="viz-table-wrap">
+    <h3 class="viz-table-title">@Definition.Title</h3>
+    <div class="viz-table-query">@Definition.Query</div>
+
+    <div class="viz-mode-bar">
+        <button type="button" class="viz-btn @(currentMode == VisualizationMode.Row ? "active" : "")"
+                @onclick="() => SwitchTo(VisualizationMode.Row)" aria-pressed="@(currentMode == VisualizationMode.Row)">
+            @Definition.Modes.Row.Label
+        </button>
+        <button type="button" class="viz-btn @(currentMode == VisualizationMode.Column ? "active" : "")"
+                @onclick="() => SwitchTo(VisualizationMode.Column)" aria-pressed="@(currentMode == VisualizationMode.Column)">
+            @Definition.Modes.Column.Label
+        </button>
+    </div>
+
+    <table class="viz-data-table" role="table" aria-label="@Definition.Title">
+        <thead><tr>
+            @foreach (var c in Definition.Columns) { <th scope="col">@c.Name</th> }
+        </tr></thead>
+        <tbody>
+            @for (int r = 0; r < RowCount; r++)
+            {
+                <tr class="viz-row @(state.ActiveRows.Contains(r) ? "active-row" : "")">
+                    @for (int col = 0; col < Definition.Columns.Count; col++)
+                    {
+                        var cellActive = state.ActiveCells.Contains(new CellKey(r, col))
+                            || (currentMode == VisualizationMode.Column && Definition.Modes.Column.SelectedColumns.Contains(Definition.Columns[col].Name));
+                        <td class="viz-cell @(cellActive ? "cell-read" : "cell-dim")">
+                            @CellValue(r, col)
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="viz-progress-track" aria-label="disk read progress" role="progressbar" aria-valuemin="0" aria-valuemax="@(state.TotalCells)" aria-valuenow="@(state.CellsRead)">
+        <div class="viz-progress-fill" style="width:@(state.Progress * 100)%"></div>
+    </div>
+    <div class="viz-read-counter">disk read: @state.CellsRead / @state.TotalCells cells</div>
+
+    <div class="viz-result">@Definition.Result</div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public InteractiveTableDefinition Definition { get; set; } = default!;
+
+    private VisualizationMode currentMode = VisualizationMode.Row;
+    private VisualizationState state = new(0, false, new HashSet<CellKey>(), new HashSet<string>(), new HashSet<int>(), 0, 24, 0);
+    private int RowCount => Definition.Columns.FirstOrDefault()?.Values.Count ?? 0;
+    private int generation = 0;
+    private CancellationTokenSource? cts;
+
+    public enum VisualizationMode { Row, Column }
+
+    protected override void OnInitialized()
+    {
+        state = state with { TotalCells = RowCount * Definition.Columns.Count, CellsRead = 0, Progress = 0, IsAnimating = false };
+    }
+
+    private void SwitchTo(VisualizationMode mode)
+    {
+        currentMode = mode;
+        cts?.Cancel();
+        cts = new CancellationTokenSource();
+        generation++;
+
+        // Build semantic steps from definition / mode
+        var steps = new List<VisualizationStep>();
+        if (mode == VisualizationMode.Row)
+        {
+            for (int r = 0; r < RowCount; r++) steps.Add(new VisualizationStep.ActivateRow(r));
+            steps.Add(new VisualizationStep.SetRead(Definition.Modes.Row.CellsRead, RowCount * Definition.Columns.Count));
+            steps.Add(new VisualizationStep.Complete());
+        }
+        else
+        {
+            // Column mode: only selected columns read
+            var selected = Definition.Modes.Column.SelectedColumns;
+            for (int r = 0; r < RowCount; r++)
+                foreach (var colName in selected)
+                    steps.Add(new VisualizationStep.ActivateCell(r, Definition.Columns.FindIndex(c => c.Name == colName)));
+            steps.Add(new VisualizationStep.SetRead(Definition.Modes.Column.CellsRead, RowCount * Definition.Columns.Count));
+            steps.Add(new VisualizationStep.Complete());
+        }
+
+        // Reset then animate
+        state = new VisualizationState(generation, true, new HashSet<CellKey>(), new HashSet<string>(), new HashSet<int>(), 0, RowCount * Definition.Columns.Count, 0);
+        _ = Animator.RunAsync(steps, state, s => { state = s; StateHasChanged(); }, cts.Token, generation);
+    }
+
+    private string CellValue(int row, int col) => Definition.Columns[col].Values[row]?.ToString() ?? "";
+}

@@ -1,0 +1,50 @@
+@rendermode InteractiveServer
+@inject VisualizationRegistry Registry
+@using System.Text.Json
+
+@{
+    var fragments = SplitHtml(HtmlContent ?? "");
+    foreach (var f in fragments)
+    {
+        if (f.IsMarker && f.VizType == "interactive-table")
+        {
+            var def = TryParseTable(f.Json ?? "");
+            @if (def != null)
+            {
+                <div class="viz-mount" data-type="interactive-table">
+                    <InteractiveTableVisualization Definition="@def" />
+                </div>
+            }
+        }
+        else
+        {
+            @((MarkupString)(f.Html ?? ""))
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public string HtmlContent { get; set; } = "";
+
+    private static List<Fragment> SplitHtml(string html)
+    {
+        var list = new List<Fragment>();
+        var pat = "<div" + @"[^>]*class=""[^""]*viz-marker[^""]*""[^>]*data-viz=""([^""]+)""[^>]*data-def=""([^""]*)""[^>]*></div>";
+        var matches = System.Text.RegularExpressions.Regex.Matches(html, pat, System.Text.RegularExpressions.RegexOptions.Compiled);
+        int last = 0;
+        foreach (System.Text.RegularExpressions.Match m in matches)
+        {
+            if (m.Index > last) list.Add(new Fragment { Html = html.Substring(last, m.Index - last) });
+            list.Add(new Fragment { VizType = m.Groups[1].Value, Json = System.Net.WebUtility.HtmlDecode(m.Groups[2].Value), IsMarker = true });
+            last = m.Index + m.Length;
+        }
+        if (last < html.Length) list.Add(new Fragment { Html = html.Substring(last) });
+        return list;
+    }
+
+    private InteractiveTableDefinition? TryParseTable(string json)
+    {
+        try { return System.Text.Json.JsonSerializer.Deserialize<InteractiveTableDefinition>(json, new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
+        catch { return null; }
+    }
+}

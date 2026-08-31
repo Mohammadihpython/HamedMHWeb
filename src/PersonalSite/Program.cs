@@ -21,6 +21,8 @@ using PersonalSite.Infrastructure.Middleware;
 using PersonalSite.Infrastructure.Services;
 using Serilog;
 
+using PersonalSite.Components.Visualizations;
+
 var builder = WebApplication.CreateBuilder(args);
 //
 //
@@ -98,6 +100,9 @@ builder.Services.AddOutputCache();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<UploadSessionStore>();
 builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
+    builder.Services.AddSingleton<VisualizationRegistry>();
+    builder.Services.AddSingleton<IVisualizationAnimator, VisualizationAnimator>();
+    builder.Services.AddSingleton<IBlogVisualizationRenderer, InteractiveTableRenderer>();
 builder.Services.AddSingleton<RssFeedService>();
 builder.Services.AddScoped<IBlogService, BlogService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();

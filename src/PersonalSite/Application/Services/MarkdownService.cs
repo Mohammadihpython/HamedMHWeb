@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Markdig;
 using PersonalSite.Domain;
@@ -21,8 +22,37 @@ public partial class MarkdownService : IMarkdownService
     [GeneratedRegex(@"<h([23])[^>]*\bid=""([^""]+)""[^>]*>(.*?)</h\1>", RegexOptions.Compiled | RegexOptions.Singleline)]
     private static partial Regex HeadingRegex();
 
-    public string RenderToHtml(string markdown) =>
-        string.IsNullOrWhiteSpace(markdown) ? string.Empty : Markdown.ToHtml(markdown, Pipeline);
+    public string RenderToHtml(string markdown)
+    {
+        if (string.IsNullOrWhiteSpace(markdown)) return string.Empty;
+        // Intercept visualization fences before Markdig renders them
+        var withPlaceholders = ExtractVisualizationPlaceholders(markdown);
+        var html = Markdown.ToHtml(withPlaceholders, Pipeline);
+        // Re-insert visible placeholders (data embedded as JSON siblings)
+        return html;
+    }
+
+    private static string ExtractVisualizationPlaceholders(string md)
+    {
+        // Strip interactive-table / flow-animation blocks and emit marker HTML
+        // We keep mermaid untouched (handled by existing JS)
+        var result = md;
+        // Pattern: ```interactive-table
+        // ...json...
+        // ```
+        // Replace with <div class="viz-marker" data-viz="interactive-table">...</div>
+        // For this vertical slice we'll use a regex approach; in production use Markdig extension.
+        return System.Text.RegularExpressions.Regex.Replace(result,
+            @"```interactive-table\r?\n(.*?)```",
+            m =>
+            {
+                var json = m.Groups[1].Value.Trim();
+                // Escape for HTML attribute
+                var escaped = System.Net.WebUtility.HtmlEncode(json);
+                return $"<div class=\"viz-marker\" data-viz=\"interactive-table\" data-def=\"{escaped}\"></div>";
+            },
+            System.Text.RegularExpressions.RegexOptions.Singleline);
+    }
 
     public List<TocEntry> ExtractTableOfContents(string renderedHtml)
     {

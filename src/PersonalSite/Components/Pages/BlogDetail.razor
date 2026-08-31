@@ -1,3 +1,4 @@
+@using PersonalSite.Components.Visualizations
 @page "/blog/{slug}"
 @inject IBlogService Blog
 @inject NavigationManager Navigation
@@ -124,7 +125,7 @@ else
 
     <div class="detail-grid">
         <article class="markdown-body">
-            @((MarkupString)post.ContentHtml)
+            <MarkdownBody HtmlContent="@(post?.ContentHtml ?? "")" />
         </article>
 
         <aside class="toc-sticky" id="toc-desktop" aria-label="فهرست مطالب">
