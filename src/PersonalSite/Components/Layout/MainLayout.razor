@@ -5,14 +5,6 @@
     <header class="topbar">
         <div class="container topbar-inner">
             <div style="display:flex;align-items:center;gap:8px">
-                @if (!string.IsNullOrEmpty(siteSettings.ProfileImageUrl))
-                {
-                    <img src="@siteSettings.ProfileImageUrl" alt="پروفایل" class="topbar-avatar"/>
-                }
-                else
-                {
-                    <span class="avatar topbar-avatar-text">ع</span>
-                }
                 <NavLink href="/" class="brand">@SiteOptionsAccessor.Value.Brand</NavLink>
             </div>
             <nav class="nav" aria-label="ناوبری اصلی">
@@ -76,6 +68,17 @@
 
     <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
     <script>mermaid.initialize({ startOnLoad: false, theme: 'default' });</script>
+
+<!-- Creative mesh background elements -->
+<div class="mesh-blob-a" aria-hidden="true"></div>
+<div class="mesh-blob-b" aria-hidden="true"></div>
+<div class="mesh-blob-c" aria-hidden="true"></div>
+<div class="mesh-ring mesh-ring-1" aria-hidden="true"></div>
+<div class="mesh-ring mesh-ring-2" aria-hidden="true"></div>
+<div class="mesh-ring mesh-ring-3" aria-hidden="true"></div>
+<div class="mesh-ray" aria-hidden="true"></div>
+<div class="mesh-ray mesh-ray-2" aria-hidden="true"></div>
+<div class="mesh-dots" aria-hidden="true"></div>
 
 <div id="blazor-error-ui" data-nosnippet>
     خطایی رخ داد.

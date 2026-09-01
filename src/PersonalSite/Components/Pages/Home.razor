@@ -10,44 +10,53 @@
 
 <!-- ═══════════════════════════════════════════════════════════════ HERO ═══ -->
 <section id="hero" class="spa-hero">
-    <div class="hero-orb hero-orb-a" aria-hidden="true"></div>
-    <div class="hero-orb hero-orb-b" aria-hidden="true"></div>
-
-    @if (SiteOptionsAccessor.Value.AvailableForWork)
-    {
-        <span class="availability-badge">
-            <span class="availability-indicator">
-                <span class="availability-dot" aria-hidden="true"></span>
-                <span class="availability-pulse" aria-hidden="true"></span>
-            </span>
-            در دسترس برای همکاری
-        </span>
-    }
+    <div class="hero-bg" aria-hidden="true">
+        <div class="hero-blob hero-blob-1"></div>
+        <div class="hero-blob hero-blob-2"></div>
+        <div class="hero-blob hero-blob-3"></div>
+        <div class="hero-ring hero-ring-1"></div>
+        <div class="hero-ring hero-ring-2"></div>
+        <div class="hero-float hero-float-1"></div>
+        <div class="hero-float hero-float-2"></div>
+    </div>
 
     <div class="hero-content">
-        <h1 class="hero-title">
-            <span class="hero-title-line">@SiteOptionsAccessor.Value.OwnerName</span>
-            <span class="hero-title-gradient">@SiteOptionsAccessor.Value.Tagline</span>
-        </h1>
-
-        @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
+        @if (SiteOptionsAccessor.Value.AvailableForWork)
         {
-            <div class="card hero-bio-card">
-                <p>@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p>
+            <div class="availability-badge">
+                <span class="availability-indicator">
+                    <span class="availability-dot"></span>
+                    <span class="availability-pulse"></span>
+                </span>
+                در دسترس برای همکاری
             </div>
         }
 
+        <div class="hero-text">
+            <h1 class="hero-title">
+                <span class="hero-title-name">@SiteOptionsAccessor.Value.OwnerName</span>
+                <span class="hero-title-tag">@SiteOptionsAccessor.Value.Tagline</span>
+            </h1>
+
+            @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
+            {
+                <div class="hero-bio-card">
+                    <p>@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p>
+                </div>
+            }
+        </div>
+
         <div class="hero-cta">
-            <a href="#about" class="btn primary hero-cta-btn">
+            <a href="#about" class="btn primary hero-btn">
                 <span>درباره من</span>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hero-cta-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </a>
-            <a href="#projects" class="btn primary hero-cta-btn">
+            <a href="#projects" class="btn primary hero-btn">
                 <span>پروژه‌ها</span>
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hero-cta-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </a>
-            <NavLink href="/blog" class="btn hero-cta-btn">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
+            <NavLink href="/blog" class="btn hero-btn">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
                 <span>وبلاگ</span>
             </NavLink>
         </div>
@@ -92,20 +101,25 @@
 
     @if (aboutMe?.WorkExperiences?.Count > 0)
     {
-        <strong class="small timeline-section-label">مسیر شغلی</strong>
-        <div class="timeline">
+        <div class="vtimeline">
             @foreach (var item in aboutMe.WorkExperiences)
             {
-                <div class="timeline-item">
-                    <div class="timeline-dot"></div>
-                    <div>
-                        <span class="small muted">@item.Period</span>
-                        <p style="font-weight:500;font-size:14px;margin:2px 0">@item.Title</p>
+                <div class="vtimeline-item">
+                    <div class="vtimeline-marker">
+                        <div class="vtimeline-dot"></div>
+                        @if (item != aboutMe.WorkExperiences.Last())
+                        {
+                            <div class="vtimeline-line"></div>
+                        }
+                    </div>
+                    <div class="vtimeline-content">
+                        <span class="vtimeline-period">@item.Period</span>
+                        <h3 class="vtimeline-title">@item.Title</h3>
                         @if (!string.IsNullOrEmpty(item.Company))
                         {
-                            <span class="small muted">@item.Company</span>
+                            <span class="vtimeline-company">@item.Company</span>
                         }
-                        <p class="small secondary" style="margin:0">@item.Description</p>
+                        <p class="vtimeline-desc">@item.Description</p>
                     </div>
                 </div>
             }
@@ -129,10 +143,12 @@
                 <div class="carousel-track">
                     @foreach (var project in projects)
                     {
-                        <div class="carousel-card carousel-card-skill">
+                        var cardHue = SkillHue(project.TechStack.FirstOrDefault() ?? "default");
+                        <div class="carousel-card carousel-card-skill" style="--skill-hue:@cardHue">
                             <div class="carousel-card-glow" aria-hidden="true"></div>
                             <div class="carousel-card-shimmer" aria-hidden="true"></div>
                             <div class="carousel-card-dot" aria-hidden="true"></div>
+                            <div class="carousel-card-colorbar" style="background: hsl(var(--skill-hue) 70% 55%)" aria-hidden="true"></div>
                             <div class="carousel-card-header">
                                 <div class="project-card-icon">
                                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -201,30 +217,35 @@
                     @foreach (var post in posts)
                     {
                         var hue = SkillHue(post.CategoryName ?? "default");
-                        <div class="carousel-card carousel-card-skill">
+                        <div class="carousel-card carousel-card-skill" style="--skill-hue:@hue">
                             <div class="carousel-card-glow" aria-hidden="true"></div>
                             <div class="carousel-card-shimmer" aria-hidden="true"></div>
                             <div class="carousel-card-dot" aria-hidden="true"></div>
+                            <div class="carousel-card-colorbar" style="background: hsl(var(--skill-hue) 70% 55%)" aria-hidden="true"></div>
                             <div class="carousel-card-header">
-                                @if (!string.IsNullOrEmpty(post.CategoryName))
-                                {
-                                    <span class="article-category" style="--skill-hue:@hue">@post.CategoryName</span>
-                                }
+                                <div class="project-card-icon">
+                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
+                                </div>
+                                <span class="project-status">
+                                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    @post.ReadTimeMinutes.ToPersian() دقیقه
+                                </span>
                             </div>
                             <h3 class="carousel-card-title">@post.Title</h3>
                             <p class="carousel-card-desc">@post.Summary</p>
-                            <div class="carousel-card-meta">
-                                <span class="meta-item">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                    @post.ReadTimeMinutes.ToPersian() دقیقه
-                                </span>
-                                <span class="meta-item">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <div class="carousel-card-tags">
+                                @if (!string.IsNullOrEmpty(post.CategoryName))
+                                {
+                                    var tagHue = SkillHue(post.CategoryName);
+                                    <span class="skill-chip-small" style="--skill-hue:@tagHue">@post.CategoryName</span>
+                                }
+                                <span class="skill-chip-more-small">
+                                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                                     @post.ViewCount.ToPersian()
                                 </span>
                             </div>
                             <div class="carousel-card-footer">
-                                <NavLink href="@($"/blog/{post.Slug}")" class="btn sm primary">خواندن</NavLink>
+                                <NavLink href="@($"/blog/{post.Slug}")" class="btn sm">خواندن</NavLink>
                             </div>
                         </div>
                     }
