@@ -1299,6 +1299,12 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .markdown-body { font-size: 15px; line-height: 1.95; overflow-x: hidden; }
   .markdown-body h2, .markdown-body h3, #comments {
     scroll-margin-top: 64px;
+  }
+
+@media (max-width: 640px) {
+  .markdown-body h2, .markdown-body h3, #comments {
+    scroll-margin-top: 120px; /* topbar (52px) + toc-rail (~48px) + buffer */
+  }
 }
 
 @media (max-width: 480px) {
@@ -2268,9 +2274,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     .toc-rail {
         display: block;
         position: sticky;
-        /* Topbar is sticky at top:0; .topbar-inner padding-block:10px mobile = ~58px.
-           Sits 8px under it for breathing room. */
-        top: 58px;
+        top: 52px;
         z-index: 40;
         margin: 8px 12px 14px;
         background: color-mix(in srgb, var(--surface-2) 92%, transparent);
@@ -2280,6 +2284,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
         backdrop-filter: saturate(140%) blur(8px);
         -webkit-backdrop-filter: saturate(140%) blur(8px);
         overflow: hidden;
+        will-change: transform;
     }
     /* Top sheen line that doubles as a "current section" indicator */
     .toc-rail::before {
