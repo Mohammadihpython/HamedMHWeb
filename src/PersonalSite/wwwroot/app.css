@@ -88,64 +88,22 @@ body {
 }
 
 /* ============ Site-wide creative gradient backdrop ============ */
-/* Two soft drifting blobs sit on a fixed pseudo-element behind the page.
-   Colors swap with the theme; animation is short and slow so it never distracts. */
-body::before,
-body::after {
+/* Lagoon gradient: SPRING CELADON → RIVER INDIGO → RIVER INDIGO → INDIGO */
+body::before {
     content: '';
     position: fixed;
     z-index: -1;
     pointer-events: none;
-    width: 70vmax;
-    height: 70vmax;
-    border-radius: 50%;
-    filter: blur(90px);
-    opacity: .55;
-    will-change: transform;
-    clip-path: inset(0);
-}
-
-body::before {
-    /* Lavender → mint blob (top-left) */
-    top: -25vmax;
-    left: -20vmax;
-    background: radial-gradient(circle at 30% 30%,
-        rgba(167, 139, 250, .55),
-        rgba(110, 231, 183, .35) 45%,
-        transparent 70%);
-    animation: gradient-drift-a 22s ease-in-out infinite alternate;
-}
-
-body::after {
-    /* Peach → pink blob (bottom-right) */
-    bottom: -28vmax;
-    right: -22vmax;
-    background: radial-gradient(circle at 70% 70%,
-        rgba(251, 146, 180, .55),
-        rgba(252, 211, 77, .30) 45%,
-        transparent 70%);
-    animation: gradient-drift-b 28s ease-in-out infinite alternate;
-}
-
-/* Dark theme: deeper nebula palette */
-[data-theme="dark"] body::before {
-    top: -28vmax;
-    left: -22vmax;
-    background: radial-gradient(circle at 30% 30%,
-        rgba(76, 29, 149, .70),
-        rgba(14, 116, 144, .45) 45%,
-        transparent 70%);
-    opacity: .70;
-}
-
-[data-theme="dark"] body::after {
-    bottom: -30vmax;
-    right: -25vmax;
-    background: radial-gradient(circle at 70% 70%,
-        rgba(190, 24, 93, .55),
-        rgba(124, 58, 237, .35) 45%,
-        transparent 70%);
-    opacity: .65;
+    inset: 0;
+    background: linear-gradient(
+        160deg,
+        #EAFBF7 0%,
+        #EAFBF7 12.5%,
+        #5CE3E6 37.5%,
+        #0F9CC2 62.5%,
+        #274A78 87.5%
+    );
+    will-change: opacity;
 }
 
 /* Subtle grain overlay using SVG noise pattern — optimized with will-change */
@@ -162,25 +120,15 @@ body > .grain-overlay {
     will-change: opacity;
 }
 [data-theme="dark"] body > .grain-overlay { opacity: .06; mix-blend-mode: overlay; }
-    0%   { transform: translate3d(0, 0, 0)        scale(1); }
-    50%  { transform: translate3d(8vmax, 4vmax, 0) scale(1.08); }
-    100% { transform: translate3d(-4vmax, 6vmax, 0) scale(.95); }
-}
-@keyframes gradient-drift-b {
-    0%   { transform: translate3d(0, 0, 0)         scale(1); }
-    50%  { transform: translate3d(-6vmax, -5vmax, 0) scale(1.1); }
-    100% { transform: translate3d(4vmax, -2vmax, 0) scale(.92); }
-}
 
 /* Reduce motion for users who prefer it. */
 @media (prefers-reduced-motion: reduce) {
-    body::before, body::after { animation: none; }
+    body::before { animation: none; }
 }
 
 /* Tighten the gradient on very small viewports so blobs don't dominate. */
 @media (max-width: 480px) {
-    body::before, body::after { opacity: .35; }
-    body::after { opacity: .30; }
+    body::before { opacity: .35; }
 }
 
 h1:focus { outline: none; }
@@ -2493,6 +2441,77 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     .toc-rail-toggle { padding: 4px 6px; min-width: 42px; font-size: 10px; }
 }
 
+/* ──────────────────────────────────────────────────────────────── */
+/* PROJECT RAIL (horizontal pill nav for projects page)           */
+/* ──────────────────────────────────────────────────────────────── */
+.project-rail {
+    margin-bottom: 20px;
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+.project-rail-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+}
+.project-rail-track {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    flex: 1;
+}
+.project-rail-track::-webkit-scrollbar { display: none; }
+
+.project-rail-pill {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    background: var(--surface-1);
+    border: 0.5px solid var(--border);
+    border-radius: 999px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background .15s, color .15s, border-color .15s, transform .15s;
+}
+.project-rail-pill:hover {
+    background: var(--fill-ghost-selected);
+    color: var(--text-primary);
+}
+.project-rail-pill.active {
+    background: var(--bg-accent);
+    color: var(--text-accent);
+    border-color: var(--border-accent);
+    font-weight: 600;
+}
+.project-rail-text {
+    display: inline-block;
+}
+.project-rail-count {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: var(--text-muted);
+    background: var(--surface-1);
+    padding: 4px 10px;
+    border-radius: 999px;
+}
+
+@media (max-width: 640px) {
+    .project-rail-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+    .project-rail-track { gap: 6px; }
+    .project-rail-pill { padding: 5px 12px; font-size: 11px; }
+}
+
 /* ═══════════════════════════════════════════════════════════════════ */
 /* ══════════════════════ SINGLE PAGE APP LAYOUT ══════════════════ */
 /* ═══════════════════════════════════════════════════════════════════ */
@@ -2555,6 +2574,15 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     z-index: 1;
     max-width: 640px;
     margin: 0 auto;
+}
+
+.hero-bio-card {
+    text-align: center;
+    margin: 16px auto 24px;
+    max-width: 520px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.8;
 }
 
 .hero-skills-preview {
@@ -2848,8 +2876,128 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     background: var(--text-accent);
 }
 
-/* Carousel navigation */
-.carousel-nav {
+/* Skill-pill effect on carousel cards */
+.carousel-card-skill {
+    --skill-hue: 220;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+.carousel-card-skill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(300px circle at 50% 0%,
+        hsl(var(--skill-hue) 70% 55% / .12),
+        transparent 60%);
+    opacity: 0;
+    transition: opacity .35s ease;
+    pointer-events: none;
+    z-index: 0;
+}
+.carousel-card-skill:hover::before { opacity: 1; }
+.carousel-card-glow {
+    position: absolute;
+    inset: -20px;
+    background: radial-gradient(200px circle at 50% 50%,
+        hsl(var(--skill-hue) 70% 55% / .15),
+        transparent 60%);
+    opacity: 0;
+    transition: opacity .3s ease;
+    pointer-events: none;
+    z-index: 0;
+    filter: blur(20px);
+}
+.carousel-card-skill:hover .carousel-card-glow { opacity: 1; }
+.carousel-card-shimmer {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg,
+        transparent 0%,
+        transparent 35%,
+        hsl(var(--skill-hue) 70% 90% / .15) 50%,
+        transparent 65%,
+        transparent 100%);
+    transform: translateX(-100%);
+    transition: transform 0s;
+    pointer-events: none;
+    z-index: 1;
+}
+.carousel-card-skill:hover .carousel-card-shimmer {
+    transform: translateX(100%);
+    transition: transform .9s cubic-bezier(.2,.8,.2,1);
+}
+.carousel-card-dot {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: hsl(var(--skill-hue) 70% 55%);
+    box-shadow: 0 0 8px hsl(var(--skill-hue) 70% 55% / .5);
+    z-index: 2;
+    transition: transform .3s, box-shadow .3s;
+}
+.carousel-card-skill:hover .carousel-card-dot {
+    transform: scale(1.3);
+    box-shadow: 0 0 12px hsl(var(--skill-hue) 70% 55% / .7);
+}
+
+/* Article category with skill hue */
+.article-category {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: hsl(var(--skill-hue) 70% 55% / .12);
+    color: hsl(var(--skill-hue) 70% 45%);
+    border: 0.5px solid hsl(var(--skill-hue) 60% 55% / .25);
+}
+
+/* Skill chip small for tech tags */
+.skill-chip-small {
+    --skill-hue: 220;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 500;
+    background: hsl(var(--skill-hue) 70% 55% / .10);
+    color: hsl(var(--skill-hue) 70% 40%);
+    border: 0.5px solid hsl(var(--skill-hue) 60% 55% / .20);
+}
+.skill-chip-more-small {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 500;
+    background: var(--surface-1);
+    color: var(--text-muted);
+    border: 0.5px solid var(--border);
+}
+
+/* About bio */
+.about-bio {
+    font-size: 15px;
+    color: var(--text-secondary);
+    line-height: 1.8;
+    margin: 0 0 24px;
+    max-width: 640px;
+}
+
+/* Timeline section label */
+.timeline-section-label {
+    display: block;
+    margin: 24px 0 12px;
+}
+
+/* ──────────────────────────────────────────────────────────────── */
+/* CTA SECTION                                                      */
+/* ──────────────────────────────────────────────────────────────── */
     display: flex;
     justify-content: center;
     gap: 8px;

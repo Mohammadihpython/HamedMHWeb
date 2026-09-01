@@ -26,32 +26,20 @@
 
     <div class="hero-content">
         <h1 class="hero-title">
-            <span class="hero-title-line">@SiteOptionsAccessor.Value.OwnerName،</span>
+            <span class="hero-title-line">@SiteOptionsAccessor.Value.OwnerName</span>
             <span class="hero-title-gradient">@SiteOptionsAccessor.Value.Tagline</span>
         </h1>
-        <p class="bio">@SiteOptionsAccessor.Value.Bio</p>
 
-        @if (aboutMe?.Skills?.Count > 0)
+        @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
         {
-            <div class="hero-skills-preview">
-                @{
-                    var previewSkills = aboutMe.Skills.Take(6).ToList();
-                    foreach (var skill in previewSkills)
-                    {
-                        var hue = SkillHue(skill);
-                        <span class="skill-chip" style="--skill-hue:@hue">@skill</span>
-                    }
-                    if (aboutMe.Skills.Count > 6)
-                    {
-                        <span class="skill-chip skill-chip-more">+@((aboutMe.Skills.Count - 6).ToString())</span>
-                    }
-                }
+            <div class="card hero-bio-card">
+                <p>@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p>
             </div>
         }
 
         <div class="hero-cta">
-            <a href="#experience" class="btn primary hero-cta-btn">
-                <span>تجربه کاری</span>
+            <a href="#about" class="btn primary hero-cta-btn">
+                <span>درباره من</span>
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hero-cta-arrow"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </a>
             <a href="#projects" class="btn primary hero-cta-btn">
@@ -71,95 +59,59 @@
     </div>
 </section>
 
-<!-- ═══════════════════════════════════════════════════════════ STATS ═══ -->
-<section id="stats" class="spa-section spa-stats">
-    <div class="stat-grid">
-        <div class="stat-box stat-box-1">
-            <div class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-            </div>
-            <div class="stat-value">@(stats?.TodayVisits.ToPersian() ?? "...")</div>
-            <div class="stat-label">بازدید امروز</div>
-            <div class="stat-shine" aria-hidden="true"></div>
-        </div>
-        <div class="stat-box stat-box-2">
-            <div class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-            </div>
-            <div class="stat-value">@(stats?.MessagesTotal.ToPersian() ?? "...")</div>
-            <div class="stat-label">پیام دریافتی</div>
-            <div class="stat-shine" aria-hidden="true"></div>
-        </div>
-        <div class="stat-box stat-box-3">
-            <div class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-            </div>
-            <div class="stat-value">@(stats is not null ? stats.UptimePercent.ToString("0.#") + "٪" : "...")</div>
-            <div class="stat-label">آپ‌تایم سرور</div>
-            <div class="stat-shine" aria-hidden="true"></div>
-        </div>
-        <div class="stat-box stat-box-4">
-            <div class="stat-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            </div>
-            <div class="stat-value">@(stats?.ProjectsCount.ToPersian() ?? "...")</div>
-            <div class="stat-label">پروژه</div>
-            <div class="stat-shine" aria-hidden="true"></div>
-        </div>
+<!-- ═══════════════════════════════════════════════════════════ ABOUT ═══ -->
+<section id="about" class="spa-section spa-about">
+    <div class="section-header">
+        <h2 class="section-title">درباره من</h2>
     </div>
-</section>
 
-<!-- ══════════════════════════════════════════════════════════ SKILLS ═══ -->
-@if (aboutMe?.Skills?.Count > 0)
-{
-    <section id="skills" class="spa-section spa-skills">
-        <div class="section-header">
-            <h2 class="section-title">مهارت‌ها</h2>
-            <span class="section-count">@aboutMe.Skills.Count.ToPersian() مورد</span>
+    @if (aboutMe?.Skills?.Count > 0)
+    {
+        <div class="card skills-card">
+            <div class="skills-card-head">
+                <strong class="small">مهارت‌ها</strong>
+                <span class="skills-card-count">
+                    <span class="skills-card-count-num">@aboutMe.Skills.Count.ToPersian()</span>
+                    <span class="skills-card-count-label">مهارت</span>
+                </span>
+            </div>
+            <div class="skills-grid">
+                @foreach (var skill in aboutMe.Skills)
+                {
+                    var hue = SkillHue(skill);
+                    <span class="skill-pill" style="--skill-hue:@hue">
+                        <span class="skill-pill-glow" aria-hidden="true"></span>
+                        <span class="skill-pill-shimmer" aria-hidden="true"></span>
+                        <span class="skill-pill-dot" aria-hidden="true"></span>
+                        <span class="skill-pill-text">@skill</span>
+                    </span>
+                }
+            </div>
         </div>
-        <div class="skills-cloud">
-            @foreach (var skill in aboutMe.Skills)
-            {
-                var hue = SkillHue(skill);
-                var size = SkillSize(skill);
-                <span class="skill-cloud-item" style="--skill-hue:@hue;--skill-size:@size">@skill</span>
-            }
-        </div>
-    </section>
-}
+    }
 
-<!-- ═══════════════════════════════════════════════════ EXPERIENCE ═══ -->
-@if (aboutMe?.WorkExperiences?.Count > 0)
-{
-    <section id="experience" class="spa-section spa-experience">
-        <div class="section-header">
-            <h2 class="section-title">تجربه کاری</h2>
-        </div>
-        <div class="timeline-enhanced">
-            @foreach (var exp in aboutMe.WorkExperiences)
+    @if (aboutMe?.WorkExperiences?.Count > 0)
+    {
+        <strong class="small timeline-section-label">مسیر شغلی</strong>
+        <div class="timeline">
+            @foreach (var item in aboutMe.WorkExperiences)
             {
-                <div class="timeline-item-enhanced">
-                    <div class="timeline-marker">
-                        <div class="timeline-dot"></div>
-                        <div class="timeline-line"></div>
-                    </div>
-                    <div class="timeline-content">
-                        <span class="timeline-period">@exp.Period</span>
-                        <h3 class="timeline-title">@exp.Title</h3>
-                        @if (!string.IsNullOrEmpty(exp.Company))
+                <div class="timeline-item">
+                    <div class="timeline-dot"></div>
+                    <div>
+                        <span class="small muted">@item.Period</span>
+                        <p style="font-weight:500;font-size:14px;margin:2px 0">@item.Title</p>
+                        @if (!string.IsNullOrEmpty(item.Company))
                         {
-                            <span class="timeline-company">
-                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                                @exp.Company
-                            </span>
+                            <span class="small muted">@item.Company</span>
                         }
-                        <p class="timeline-desc">@exp.Description</p>
+                        <p class="small secondary" style="margin:0">@item.Description</p>
                     </div>
                 </div>
             }
         </div>
-    </section>
-}
+    }
+</section>
 
 <!-- ══════════════════════════════════════════════════════ PROJECTS ═══ -->
 @if (projects?.Count > 0)
@@ -176,7 +128,10 @@
             <div class="carousel-track">
                 @foreach (var project in projects)
                 {
-                    <div class="carousel-card project-card">
+                    <div class="carousel-card carousel-card-skill">
+                        <div class="carousel-card-glow" aria-hidden="true"></div>
+                        <div class="carousel-card-shimmer" aria-hidden="true"></div>
+                        <div class="carousel-card-dot" aria-hidden="true"></div>
                         <div class="carousel-card-header">
                             <div class="project-card-icon">
                                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -194,11 +149,12 @@
                         <div class="carousel-card-tags">
                             @foreach (var tech in project.TechStack.Take(3))
                             {
-                                <span class="tech-tag">@tech</span>
+                                var hue = SkillHue(tech);
+                                <span class="skill-chip-small" style="--skill-hue:@hue">@tech</span>
                             }
                             @if (project.TechStack.Count > 3)
                             {
-                                <span class="tech-tag">+@(project.TechStack.Count - 3)</span>
+                                <span class="skill-chip-more-small">+@(project.TechStack.Count - 3)</span>
                             }
                         </div>
                         <div class="carousel-card-footer">
@@ -241,12 +197,15 @@
             <div class="carousel-track">
                 @foreach (var post in posts)
                 {
-                    <div class="carousel-card article-card">
+                    var hue = SkillHue(post.CategoryName ?? "default");
+                    <div class="carousel-card carousel-card-skill">
+                        <div class="carousel-card-glow" aria-hidden="true"></div>
+                        <div class="carousel-card-shimmer" aria-hidden="true"></div>
+                        <div class="carousel-card-dot" aria-hidden="true"></div>
                         <div class="carousel-card-header">
-                            <span class="article-category-dot"></span>
                             @if (!string.IsNullOrEmpty(post.CategoryName))
                             {
-                                <span class="article-category">@post.CategoryName</span>
+                                <span class="article-category" style="--skill-hue:@hue">@post.CategoryName</span>
                             }
                         </div>
                         <h3 class="carousel-card-title">@post.Title</h3>
@@ -312,18 +271,6 @@
             foreach (var ch in skill)
                 hash = hash * 31 + char.ToLowerInvariant(ch);
             return Math.Abs(hash) % 360;
-        }
-    }
-
-    private static int SkillSize(string skill)
-    {
-        unchecked
-        {
-            int hash = 17;
-            foreach (var ch in skill)
-                hash = hash * 31 + char.ToLowerInvariant(ch);
-            var normalized = Math.Abs(hash) % 100;
-            return Math.Max(75, Math.Min(130, 75 + normalized / 3));
         }
     }
 }

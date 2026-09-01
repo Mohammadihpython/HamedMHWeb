@@ -3,16 +3,31 @@
 
 <PageTitle>پروژه‌ها — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-<div class="list-toolbar">
-    <h2 class="page-title">پروژه‌ها</h2>
-    <div class="tag-row" style="margin-bottom:0">
-        <NavLink href="@CatHref(null)" class="@CatChipClass(null)" Match="NavLinkMatch.All">همه</NavLink>
-        @foreach (var cat in categories)
-        {
-            <NavLink href="@CatHref(cat)" class="@CatChipClass(cat)">@LabelFor(cat)</NavLink>
-        }
-    </div>
-</div>
+@if (categories.Count > 1)
+{
+    <nav class="project-rail" id="project-rail-nav" aria-label="دسته‌بندی پروژه‌ها">
+        <div class="project-rail-inner">
+            <div class="project-rail-track" role="listbox" aria-label="فیلتر دسته">
+                <a class="project-rail-pill @(string.IsNullOrEmpty(Category) ? "active" : "")"
+                   href="/projects"
+                   role="option"
+                   aria-selected="@(string.IsNullOrEmpty(Category) ? "true" : "false")">
+                    <span class="project-rail-text">همه</span>
+                </a>
+                @foreach (var cat in categories.Where(c => c != "all"))
+                {
+                    <a class="project-rail-pill @(Category == cat ? "active" : "")"
+                       href="@($"/projects?category={Uri.EscapeDataString(cat)}")"
+                       role="option"
+                       aria-selected="@(Category == cat ? "true" : "false")">
+                        <span class="project-rail-text">@LabelFor(cat)</span>
+                    </a>
+                }
+            </div>
+            <span class="project-rail-count">@visibleProjects.Count.ToPersian() پروژه</span>
+        </div>
+    </nav>
+}
 
 <div class="project-grid">
     @if (visibleProjects.Count == 0)
@@ -93,18 +108,10 @@
     protected override async Task OnInitializedAsync()
     {
         visibleProjects = await ProjectSvc.GetVisibleAsync(Category);
-        categories = (await ProjectSvc.GetCategoriesAsync()).Where(c => c != "all").ToList();
+        categories = (await ProjectSvc.GetCategoriesAsync()).ToList();
     }
 
-    private string CatHref(string? category) =>
-        string.IsNullOrEmpty(category) ? "/projects" : $"/projects?category={Uri.EscapeDataString(category)}";
-
-    private string CatChipClass(string? category) =>
-        string.Equals(Category, category, StringComparison.Ordinal) || (string.IsNullOrEmpty(Category) && string.IsNullOrEmpty(category))
-            ? "chip active"
-            : "chip";
-
-    private static string LabelFor(string category) => category switch
+    private string LabelFor(string category) => category switch
     {
         "backend" => "بک‌اند",
         "opensource" => "اوپن‌سورس",
