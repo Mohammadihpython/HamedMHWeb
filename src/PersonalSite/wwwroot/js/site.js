@@ -726,7 +726,30 @@ function initBlogSearch() {
 // Mobile section rail expand/collapse + click-outside auto-close handled in
 // the dedicated block above (openRailSheet / closeRailSheet).
 
-// Profile image upload bridge (AdminSiteSettings -> Blazor)
+// Carousel navigation
+document.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.carousel-btn') : null;
+    if (!btn) return;
+
+    var carousel = btn.closest('.carousel');
+    if (!carousel) return;
+
+    var track = carousel.querySelector('.carousel-track');
+    if (!track) return;
+
+    var card = track.querySelector('.carousel-card');
+    if (!card) return;
+
+    var cardStyle = getComputedStyle(card);
+    var cardWidth = card.offsetWidth + parseInt(cardStyle.marginLeft || '0') + parseInt(cardStyle.marginRight || '0');
+    var scrollAmount = cardWidth * 2; // scroll 2 cards at a time
+
+    if (btn.classList.contains('carousel-prev')) {
+        track.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+    } else if (btn.classList.contains('carousel-next')) {
+        track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+});
 var __profileImageHandler;
 function addProfileImageListener(dotNetRef) {
     removeProfileImageListener();

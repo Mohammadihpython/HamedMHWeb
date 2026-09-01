@@ -5,6 +5,10 @@
     <header class="topbar">
         <div class="container topbar-inner">
             <div style="display:flex;align-items:center;gap:8px">
+                @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
+                {
+                    <img src="@siteSettings.ProfileImageUrl" alt="@SiteOptionsAccessor.Value.OwnerName" class="topbar-avatar" />
+                }
                 <NavLink href="/" class="brand">@SiteOptionsAccessor.Value.Brand</NavLink>
             </div>
             <nav class="nav" aria-label="ناوبری اصلی">

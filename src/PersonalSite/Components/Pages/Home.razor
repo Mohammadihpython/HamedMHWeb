@@ -16,9 +16,27 @@
         <div class="hero-blob hero-blob-3"></div>
         <div class="hero-ring hero-ring-1"></div>
         <div class="hero-ring hero-ring-2"></div>
-        <div class="hero-float hero-float-1"></div>
-        <div class="hero-float hero-float-2"></div>
     </div>
+
+    <!-- Floating skill chips scattered around hero -->
+    @if (aboutMe?.Skills?.Count > 0)
+    {
+        <div class="hero-floats" aria-hidden="true">
+            @{
+                var displaySkills = aboutMe.Skills.Take(8).ToList();
+            }
+            @for (int i = 0; i < displaySkills.Count; i++)
+            {
+                var hue = SkillHue(displaySkills[i]);
+                <div class="hero-float-chip pos-@i" style="--skill-hue:@hue">
+                    <span class="chip-dot"></span>
+                    <span class="chip-glow"></span>
+                    <span class="chip-shimmer"></span>
+                    @displaySkills[i]
+                </div>
+            }
+        </div>
+    }
 
     <div class="hero-content">
         @if (SiteOptionsAccessor.Value.AvailableForWork)
@@ -47,18 +65,14 @@
         </div>
 
         <div class="hero-cta">
-            <a href="#about" class="btn primary hero-btn">
-                <span>درباره من</span>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            </a>
             <a href="#projects" class="btn primary hero-btn">
                 <span>پروژه‌ها</span>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
             </a>
-            <NavLink href="/blog" class="btn hero-btn">
+            <a href="#articles" class="btn hero-btn">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
                 <span>وبلاگ</span>
-            </NavLink>
+            </a>
         </div>
     </div>
 
