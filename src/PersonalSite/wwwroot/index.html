@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صفحه اصلی — Ethereal</title>
+<meta name="description" content="صفحه تک حرفه‌ای با پس‌زمینه SVG، فونت یکان باکس و آیکون‌های Keyline">
+<style>
+@font-face{font-family:'Yekan Kabs';src:url('/fonts/yekan-kabs.ttf') format('truetype'),local('Vazirmatn'),local('Tahoma');font-weight:100 900;font-display:swap}
+:root{--ink:#2A2622;--paper:#F7F4F0;--muted:#6E655A;--accent:#C85A3E;--glass:rgba(247,244,240,.78);--glass-border:rgba(42,38,34,.08)}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;padding:0;font-family:'Yekan Kabs','Vazirmatn',system-ui,sans-serif;background:var(--ink);color:var(--ink);line-height:1.65;-webkit-font-smoothing:antialiased}
+.bg-layer{position:fixed;inset:0;z-index:0;background:url('/bg.svg') center/cover no-repeat;opacity:.92;pointer-events:none;contain:layout}
+.bg-overlay{position:fixed;inset:0;z-index:1;background:linear-gradient(180deg,rgba(247,244,240,.35)0%,rgba(247,244,240,.55)60%,rgba(247,244,240,.92)100%);pointer-events:none;contain:layout}
+main{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:0 24px 120px}
+header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;gap:16px}
+.brand{font-size:1.35rem;letter-spacing:.02em;font-weight:800}
+.brand span{color:var(--accent)}
+nav{display:flex;gap:28px;align-items:center}
+nav a{text-decoration:none;color:var(--ink);font-weight:600;font-size:.92rem;position:relative}
+nav a::after{content:'';position:absolute;bottom:-4px;right:0;width:0;height:2px;background:var(--accent);transition:width .25s ease}
+nav a:hover::after{width:100%;left:0}
+.mobile-btn{display:none;background:none;border:none;cursor:pointer;padding:8px}
+section{padding:90px 0}
+.label{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+h2{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;line-height:1.2;margin:0 0 48px}
+.hero{padding:100px 0 70px}
+.hero h1{font-size:clamp(2.6rem,7vw,5rem);line-height:1.15;font-weight:800;letter-spacing:-.03em;margin:0 0 20px}
+.hero p{font-size:1.15rem;color:var(--muted);max-width:640px;margin:0 0 36px}
+.cta-row{display:flex;gap:14px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:.95rem;border:2px solid var(--ink);transition:transform .15s ease,box-shadow .15s ease;will-change:transform}
+.btn:active{transform:translateY(2px)}
+.btn-primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.btn-secondary{background:transparent;color:var(--ink)}
+.btn:hover{box-shadow:0 10px 30px rgba(42,38,34,.12)}
+.grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:28px}
+.card{background:var(--glass);border:1px solid var(--glass-border);border-radius:24px;padding:36px;backdrop-filter:blur(14px) saturate(120%);transition:transform .2s ease,box-shadow .2s ease;contain:layout}
+.card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(42,38,34,.08)}
+.card h3{font-size:1.15rem;margin:0 0 10px;font-weight:800}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+.icon-box{width:52px;height:52px;border-radius:14px;background:var(--ink);color:var(--paper);display:grid;place-items:center;margin-bottom:22px}
+.icon-box svg{width:24px;height:24px;stroke-width:1.8}
+.timeline{position:relative;padding-right:28px}
+.timeline::before{content:'';position:absolute;right:10px;top:8px;bottom:8px;width:2px;background:linear-gradient(to bottom,var(--ink),rgba(42,38,34,.15));border-radius:2px}
+.t-item{position:relative;padding-bottom:48px}
+.t-item:last-child{padding-bottom:0}
+.t-dot{position:absolute;right:-22px;top:2px;width:22px;height:22px;border-radius:50%;background:var(--ink);border:3px solid var(--paper);box-shadow:0 0 0 2px var(--ink)}
+.t-item h4{margin:0 0 6px;font-weight:800;font-size:1.05rem}
+.t-item span{font-size:.82rem;color:var(--muted);font-weight:600}
+.t-item p{margin:8px 0 0;color:var(--muted);font-size:.95rem}
+.strip{display:flex;gap:16px;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin}
+.thumb{flex:0 0 320px;height:220px;border-radius:20px;background:linear-gradient(135deg,#3a3228,#2A2622);color:var(--paper);display:grid;place-items:center;font-weight:800;font-size:1.1rem;text-decoration:none;transition:transform .2s ease}
+.thumb:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(42,38,34,.2)}
+footer{padding:60px 0 40px;border-top:1px solid var(--glass-border);display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px}
+footer h4{font-size:1rem;margin:0 0 14px}
+footer a{color:var(--muted);text-decoration:none;font-size:.9rem;display:block;margin:6px 0}
+footer a:hover{color:var(--ink);text-decoration:underline}
+.copyright{grid-column:1/-1;margin-top:30px;color:var(--muted);font-size:.85rem}
+/* Skills bars */
+.skill-bar{height:10px;border-radius:999px;background:rgba(42,38,34,.12);overflow:hidden;margin-top:6px}
+.skill-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--ink),var(--accent));width:0;animation:fillUp 1.2s ease-out forwards}
+@keyframes fillUp{to{width:var(--w)}}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px;margin-top:24px}
+.stat-box{background:var(--glass);border:1px solid var(--glass-border);border-radius:20px;padding:24px;text-align:center}
+.stat-num{font-size:2.2rem;font-weight:800;color:var(--ink);line-height:1}
+.stat-label{font-size:.85rem;color:var(--muted);margin-top:6px}
+@media(max-width:860px){
+  nav{display:none;position:fixed;top:0;right:0;bottom:0;width:260px;background:var(--paper);flex-direction:column;padding:80px 24px 24px;gap:20px;box-shadow:-20px 0 60px rgba(42,38,34,.12);z-index:10;transform:translateX(110%);transition:transform .3s ease}
+  nav.open{transform:translateX(0);display:flex}
+  .mobile-btn{display:block;z-index:11}
+  footer{grid-template-columns:1fr}
+  .timeline::before{right:6px}
+}
+</style>
+</head>
+<body>
+<div class="bg-layer" aria-hidden="true"></div>
+<div class="bg-overlay" aria-hidden="true"></div>
+
+<main>
+<header>
+  <a href="#" class="brand" aria-label="صفحه اصلی">Ethereal <span>.</span></a>
+  <nav id="nav" aria-label="مسیر اصلی">
+    <a href="#hero">خانه</a>
+    <a href="#timeline">کارنامه</a>
+    <a href="#skills">مهارت‌ها</a>
+    <a href="#projects">پروژه‌ها</a>
+    <a href="#articles">مقالات</a>
+    <a href="#footer">پایان</a>
+  </nav>
+  <button class="mobile-btn" onclick="document.getElementById('nav').classList.toggle('open');this.setAttribute('aria-expanded',document.getElementById('nav').classList.contains('open'))" aria-label="منو" aria-expanded="false" aria-controls="nav">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="15" x2="21" y2="15"/></svg>
+  </button>
+</header>
+
+<section class="hero" id="hero">
+  <h1>درباره من — در ۳ ثانیه</h1>
+  <p>طراح و توسعه‌دهنده با تجربه در پروژه‌های وب و موبایل. اطلاعات کلیدی، مهارت‌ها و آمار در همین صفحه قابل مشاهده است.</p>
+  <div class="cta-row">
+    <a href="#timeline" class="btn btn-primary">کارنامه <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+    <a href="#projects" class="btn btn-secondary">پروژه‌ها</a>
+  </div>
+</section>
+
+<section id="skills" aria-label="مهارت‌ها و آمار">
+  <div class="label">مهارت‌ها و آمار</div>
+  <h2>توانایی‌ها در یک نگاه</h2>
+  <div class="grid-3">
+    <article class="card">
+      <h3>توسعه وب</h3>
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:4px"><span>HTML / CSS</span><span>95%</span></div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:95%"></div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:4px"><span>JavaScript / React</span><span>88%</span></div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:88%"></div></div>
+      </div>
+      <div style="margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:4px"><span>UI/UX Design</span><span>92%</span></div>
+        <div class="skill-bar"><div class="skill-fill" style="--w:92%"></div></div>
+      </div>
+    </article>
+    <article class="card">
+      <h3>تکنولوژی‌ها</h3>
+      <p style="margin-top:10px;color:var(--muted);font-size:.95rem">ASP.NET Core · Blazor · SQL Server · Git · Figma · Keyline Icons</p>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <span style="padding:4px 10px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:.78rem;font-weight:700">.NET</span>
+        <span style="padding:4px 10px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:.78rem;font-weight:700">CSS</span>
+        <span style="padding:4px 10px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:.78rem;font-weight:700">SVG</span>
+      </div>
+    </article>
+    <article class="card">
+      <h3>آمار در یک نگاه</h3>
+      <div class="stats-row" style="margin-top:16px">
+        <div class="stat-box"><div class="stat-num">6+</div><div class="stat-label">سال تجربه</div></div>
+        <div class="stat-box"><div class="stat-num">24</div><div class="stat-label">پروژه</div></div>
+        <div class="stat-box"><div class="stat-num">12</div><div class="stat-label">مقاله</div></div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section id="timeline" aria-label="کارنامه زمانی">
+  <div class="label">کارنامه</div>
+  <h2>تجربه کاری و پروژه‌ها</h2>
+  <div class="timeline">
+    <article class="t-item">
+      <div class="t-dot" aria-hidden="true"></div>
+      <h4>امروز — پروژه فعال</h4>
+      <span>کار فعلی</span>
+      <p>توسعه سایت شخصی با پس‌زمینه SVG، فونت یکان باکس و آیکون‌های Keyline.</p>
+    </article>
+    <article class="t-item">
+      <div class="t-dot" aria-hidden="true"></div>
+      <h4>تجربه حرفه‌ای</h4>
+      <span>۲ تا ۵ سال پیش</span>
+      <p>تیم‌های توسعه وب و موبایل، طراحی سیستم‌های مقیاس‌پذیر با .NET و SQL.</p>
+    </article>
+    <article class="t-item">
+      <div class="t-dot" aria-hidden="true"></div>
+      <h4>آغاز کار</h4>
+      <span>ابتدا تا ۲ سال</span>
+      <p>شروع در طراحی و توسعه وب، یادگیری ابزارها و ساخت پروژه‌های اولیه.</p>
+    </article>
+  </div>
+</section>
+
+<section id="projects" aria-label="پروژه‌ها">
+  <div class="label">پروژه‌ها</div>
+  <h2>پروژه‌ها در Carousel</h2>
+  <p style="color:var(--muted);margin-bottom:24px">هر پروژه صفحه اختصاصی دارد. روی کارت کلیک کنید تا جزئیات کامل — تکنولوژی، چالش‌ها، راه‌حل‌ها و نتایج — دیده شود.</p>
+  <div class="strip" role="list" aria-label="لیست پروژه‌ها">
+    <a href="project.html" class="thumb" role="listitem">پروژه ۱ — وب‌شاپ</a>
+    <a href="project.html" class="thumb" role="listitem">پروژه ۲ — پنل مدیریت</a>
+    <a href="project.html" class="thumb" role="listitem">پروژه ۳ — اپلیکیشن موبایل</a>
+    <a href="project.html" class="thumb" role="listitem">پروژه ۴ — سیستم گزارش‌گیری</a>
+  </div>
+</section>
+
+<section id="articles" aria-label="مقالات">
+  <div class="label">مقالات</div>
+  <h2>آخرین مقالات در Carousel</h2>
+  <p style="color:var(--muted);margin-bottom:24px">هر مقاله صفحه اختصاصی دارد. عنوان و خلاصه در همینجا، متن کامل در صفحه مقاله.</p>
+  <div class="strip" role="list" aria-label="لیست مقالات">
+    <a href="article.html" class="thumb" role="listitem">مقاله ۱ — بهینه‌سازی SVG</a>
+    <a href="article.html" class="thumb" role="listitem">مقاله ۲ — طراحی با Keyline</a>
+    <a href="article.html" class="thumb" role="listitem">مقاله ۳ — فونت یکان باکس</a>
+  </div>
+</section>
+
+<section id="footer" aria-label="پایان صفحه">
+  <div style="background:var(--glass);border:1px solid var(--glass-border);border-radius:24px;padding:40px 28px;backdrop-filter:blur(12px)">
+    <h2 style="margin-bottom:16px">ارتباط و ناوبری</h2>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px">
+      <div><h4>صفحات</h4><a href="#hero">خانه</a><a href="#timeline">کارنامه</a><a href="#skills">مهارت‌ها</a></div>
+      <div><h4>منابع</h4><a href="https://keylineicons.com/icons" target="_blank" rel="noopener">Keyline Icons</a><a href="#">Yekan Kabs Font</a><a href="#">SVG Background</a></div>
+      <div><h4>اطلاعات</h4><a href="#">درباره پروژه</a><a href="#">درخواست همکاری</a></div>
+    </div>
+  </div>
+  <footer style="margin-top:40px">
+    <div><h4>برند</h4><a href="#">Ethereal</a><a href="#">صفحه تک</a></div>
+    <div><h4>مسیر</h4><a href="#hero">خانه</a><a href="#timeline">کارنامه</a><a href="#projects">پروژه‌ها</a></div>
+    <div><h4>ارتباط</h4><a href="#">ایمیل</a><a href="#">شبکه‌ها</a></div>
+    <div class="copyright">© 2026 — طراحی بهینه با پس‌زمینه SVG و فونت یکان باکس.</div>
+  </footer>
+</section>
+</main>
+
+<script>
+  const btn=document.querySelector('.mobile-btn');const nav=document.getElementById('nav');
+  btn.addEventListener('click',()=>{const open=nav.classList.toggle('open');btn.setAttribute('aria-expanded',open?'true':'false')});
+</script>
+</body>
+</html>
