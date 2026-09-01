@@ -2996,16 +2996,120 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 }
 
 /* ──────────────────────────────────────────────────────────────── */
-/* CTA SECTION                                                      */
+/* CAROUSEL                                                         */
 /* ──────────────────────────────────────────────────────────────── */
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 16px;
+.carousel {
+    position: relative;
 }
-.carousel-btn {
+
+.carousel-inner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.carousel-track {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px 4px;
+    flex: 1;
+}
+.carousel-track::-webkit-scrollbar { display: none; }
+
+.carousel-card {
+    flex: 0 0 300px;
+    scroll-snap-align: start;
+    background: var(--surface-2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: border-color .2s, box-shadow .25s, transform .25s;
+    position: relative;
+    overflow: hidden;
+}
+.carousel-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 8px 32px rgba(0,0,0,.12);
+    transform: translateY(-3px);
+}
+
+.carousel-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+.carousel-card-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+.carousel-card-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin: 0;
+    flex: 1;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+.carousel-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+.carousel-card-footer {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 10px;
+}
+.carousel-card-meta {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    color: var(--text-muted);
+}
+.meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Project card specific */
+.project-card-icon {
     width: 36px;
     height: 36px;
+    border-radius: 10px;
+    background: var(--bg-accent);
+    color: var(--text-accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Carousel navigation — side positioned */
+.carousel-nav {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+}
+.carousel-btn {
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     border: 0.5px solid var(--border);
     background: var(--surface-2);
@@ -3014,22 +3118,21 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background .15s, color .15s, border-color .15s;
+    transition: background .15s, color .15s, border-color .15s, transform .15s;
 }
 .carousel-btn:hover:not(:disabled) {
     background: var(--fill-ghost-selected);
     color: var(--text-primary);
     border-color: var(--border-strong);
+    transform: scale(1.05);
 }
 .carousel-btn:disabled {
-    opacity: .4;
+    opacity: .35;
     cursor: not-allowed;
 }
-
-/* ──────────────────────────────────────────────────────────────── */
-/* CTA SECTION                                                      */
-/* ──────────────────────────────────────────────────────────────── */
-.spa-cta {
+.carousel-btn svg {
+    stroke-width: 2.2;
+}
     text-align: center;
     padding: 80px 20px;
     background: linear-gradient(135deg, var(--bg-accent) 0%, transparent 60%);
@@ -3058,6 +3161,11 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     .spa-hero { padding: 56px 0 40px; }
     .carousel-card { flex: 0 0 260px; }
     .section-header { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
+
+@media (max-width: 640px) {
+    .carousel-nav { display: none; }
+    .carousel-track { scroll-padding-inline: 12px; }
 }
 
 @media (max-width: 480px) {

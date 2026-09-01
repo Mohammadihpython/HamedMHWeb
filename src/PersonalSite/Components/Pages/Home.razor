@@ -125,58 +125,60 @@
             </NavLink>
         </div>
         <div class="carousel" role="region" aria-label="پروژه‌ها">
-            <div class="carousel-track">
-                @foreach (var project in projects)
-                {
-                    <div class="carousel-card carousel-card-skill">
-                        <div class="carousel-card-glow" aria-hidden="true"></div>
-                        <div class="carousel-card-shimmer" aria-hidden="true"></div>
-                        <div class="carousel-card-dot" aria-hidden="true"></div>
-                        <div class="carousel-card-header">
-                            <div class="project-card-icon">
-                                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <div class="carousel-inner">
+                <div class="carousel-track">
+                    @foreach (var project in projects)
+                    {
+                        <div class="carousel-card carousel-card-skill">
+                            <div class="carousel-card-glow" aria-hidden="true"></div>
+                            <div class="carousel-card-shimmer" aria-hidden="true"></div>
+                            <div class="carousel-card-dot" aria-hidden="true"></div>
+                            <div class="carousel-card-header">
+                                <div class="project-card-icon">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                </div>
+                                <span class="project-status @((project.Status == "Active") ? "project-status-active" : "project-status-archived")">
+                                    @if (project.Status == "Active")
+                                    {
+                                        <span class="project-status-dot"></span>
+                                    }
+                                    @(project.Status == "Active" ? "فعال" : "بایگانی")
+                                </span>
                             </div>
-                            <span class="project-status @((project.Status == "Active") ? "project-status-active" : "project-status-archived")">
-                                @if (project.Status == "Active")
+                            <h3 class="carousel-card-title">@project.Title</h3>
+                            <p class="carousel-card-desc">@project.Description</p>
+                            <div class="carousel-card-tags">
+                                @foreach (var tech in project.TechStack.Take(3))
                                 {
-                                    <span class="project-status-dot"></span>
+                                    var hue = SkillHue(tech);
+                                    <span class="skill-chip-small" style="--skill-hue:@hue">@tech</span>
                                 }
-                                @(project.Status == "Active" ? "فعال" : "بایگانی")
-                            </span>
+                                @if (project.TechStack.Count > 3)
+                                {
+                                    <span class="skill-chip-more-small">+@(project.TechStack.Count - 3)</span>
+                                }
+                            </div>
+                            <div class="carousel-card-footer">
+                                <NavLink href="@($"/projects/{project.Slug}")" class="btn sm">جزئیات</NavLink>
+                                @if (!string.IsNullOrEmpty(project.RepoUrl))
+                                {
+                                    <a href="@project.RepoUrl" target="_blank" rel="noopener" class="btn sm">
+                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                                        کد
+                                    </a>
+                                }
+                            </div>
                         </div>
-                        <h3 class="carousel-card-title">@project.Title</h3>
-                        <p class="carousel-card-desc">@project.Description</p>
-                        <div class="carousel-card-tags">
-                            @foreach (var tech in project.TechStack.Take(3))
-                            {
-                                var hue = SkillHue(tech);
-                                <span class="skill-chip-small" style="--skill-hue:@hue">@tech</span>
-                            }
-                            @if (project.TechStack.Count > 3)
-                            {
-                                <span class="skill-chip-more-small">+@(project.TechStack.Count - 3)</span>
-                            }
-                        </div>
-                        <div class="carousel-card-footer">
-                            <NavLink href="@($"/projects/{project.Slug}")" class="btn sm">جزئیات</NavLink>
-                            @if (!string.IsNullOrEmpty(project.RepoUrl))
-                            {
-                                <a href="@project.RepoUrl" target="_blank" rel="noopener" class="btn sm">
-                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                    کد
-                                </a>
-                            }
-                        </div>
-                    </div>
-                }
-            </div>
-            <div class="carousel-nav" aria-hidden="true">
-                <button class="carousel-btn carousel-prev" disabled>
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-                <button class="carousel-btn carousel-next">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
+                    }
+                </div>
+                <div class="carousel-nav" aria-hidden="true">
+                    <button class="carousel-btn carousel-prev" disabled>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <button class="carousel-btn carousel-next">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
             </div>
         </div>
     </section>
@@ -194,45 +196,47 @@
             </NavLink>
         </div>
         <div class="carousel" role="region" aria-label="نوشته‌ها">
-            <div class="carousel-track">
-                @foreach (var post in posts)
-                {
-                    var hue = SkillHue(post.CategoryName ?? "default");
-                    <div class="carousel-card carousel-card-skill">
-                        <div class="carousel-card-glow" aria-hidden="true"></div>
-                        <div class="carousel-card-shimmer" aria-hidden="true"></div>
-                        <div class="carousel-card-dot" aria-hidden="true"></div>
-                        <div class="carousel-card-header">
-                            @if (!string.IsNullOrEmpty(post.CategoryName))
-                            {
-                                <span class="article-category" style="--skill-hue:@hue">@post.CategoryName</span>
-                            }
+            <div class="carousel-inner">
+                <div class="carousel-track">
+                    @foreach (var post in posts)
+                    {
+                        var hue = SkillHue(post.CategoryName ?? "default");
+                        <div class="carousel-card carousel-card-skill">
+                            <div class="carousel-card-glow" aria-hidden="true"></div>
+                            <div class="carousel-card-shimmer" aria-hidden="true"></div>
+                            <div class="carousel-card-dot" aria-hidden="true"></div>
+                            <div class="carousel-card-header">
+                                @if (!string.IsNullOrEmpty(post.CategoryName))
+                                {
+                                    <span class="article-category" style="--skill-hue:@hue">@post.CategoryName</span>
+                                }
+                            </div>
+                            <h3 class="carousel-card-title">@post.Title</h3>
+                            <p class="carousel-card-desc">@post.Summary</p>
+                            <div class="carousel-card-meta">
+                                <span class="meta-item">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                                    @post.ReadTimeMinutes.ToPersian() دقیقه
+                                </span>
+                                <span class="meta-item">
+                                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    @post.ViewCount.ToPersian()
+                                </span>
+                            </div>
+                            <div class="carousel-card-footer">
+                                <NavLink href="@($"/blog/{post.Slug}")" class="btn sm primary">خواندن</NavLink>
+                            </div>
                         </div>
-                        <h3 class="carousel-card-title">@post.Title</h3>
-                        <p class="carousel-card-desc">@post.Summary</p>
-                        <div class="carousel-card-meta">
-                            <span class="meta-item">
-                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                @post.ReadTimeMinutes.ToPersian() دقیقه
-                            </span>
-                            <span class="meta-item">
-                                <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                @post.ViewCount.ToPersian()
-                            </span>
-                        </div>
-                        <div class="carousel-card-footer">
-                            <NavLink href="@($"/blog/{post.Slug}")" class="btn sm primary">خواندن</NavLink>
-                        </div>
-                    </div>
-                }
-            </div>
-            <div class="carousel-nav" aria-hidden="true">
-                <button class="carousel-btn carousel-prev" disabled>
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
-                </button>
-                <button class="carousel-btn carousel-next">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-                </button>
+                    }
+                </div>
+                <div class="carousel-nav" aria-hidden="true">
+                    <button class="carousel-btn carousel-prev" disabled>
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                    </button>
+                    <button class="carousel-btn carousel-next">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                    </button>
+                </div>
             </div>
         </div>
     </section>
