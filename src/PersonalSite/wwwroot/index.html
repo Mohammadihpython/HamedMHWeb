@@ -14,7 +14,7 @@ body{margin:0;padding:0;font-family:'Yekan Kabs','Vazirmatn',system-ui,sans-seri
 .bg-layer{position:fixed;inset:0;z-index:0;background:url('/bg.svg') center/cover no-repeat;opacity:.92;pointer-events:none;contain:layout}
 .bg-overlay{position:fixed;inset:0;z-index:1;background:linear-gradient(180deg,rgba(247,244,240,.35)0%,rgba(247,244,240,.55)60%,rgba(247,244,240,.92)100%);pointer-events:none;contain:layout}
 main{position:relative;z-index:2;max-width:1100px;margin:0 auto;padding:0 24px 120px}
-header{display:flex;align-items:center;justify-content:space-between;padding:28px 0;gap:16px}
+header{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;padding:18px 24px;margin:0 -24px;gap:16px;background:var(--glass);backdrop-filter:blur(14px) saturate(140%);border-bottom:1px solid var(--glass-border)}
 .brand{font-size:1.35rem;letter-spacing:.02em;font-weight:800}
 .brand span{color:var(--accent)}
 nav{display:flex;gap:28px;align-items:center}
@@ -66,7 +66,7 @@ footer a:hover{color:var(--ink);text-decoration:underline}
 .stat-num{font-size:2.2rem;font-weight:800;color:var(--ink);line-height:1}
 .stat-label{font-size:.85rem;color:var(--muted);margin-top:6px}
 @media(max-width:860px){
-  nav{display:none;position:fixed;top:0;right:0;bottom:0;width:260px;background:var(--paper);flex-direction:column;padding:80px 24px 24px;gap:20px;box-shadow:-20px 0 60px rgba(42,38,34,.12);z-index:10;transform:translateX(110%);transition:transform .3s ease}
+  nav{display:none;position:fixed;top:0;right:0;bottom:0;width:260px;background:var(--paper);flex-direction:column;padding:80px 24px 24px;gap:20px;box-shadow:-20px 0 60px rgba(42,38,34,.12);z-index:20;transform:translateX(110%);transition:transform .3s ease}
   nav.open{transform:translateX(0);display:flex}
   .mobile-btn{display:block;z-index:11}
   footer{grid-template-columns:1fr}
