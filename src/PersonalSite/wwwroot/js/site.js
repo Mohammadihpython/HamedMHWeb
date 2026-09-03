@@ -483,24 +483,35 @@ function initTocScrollSpy() {
         }
     }
 
-    // Scroll spy: find which heading is currently in view
+    // Scroll spy: find which heading is currently in view.
+    // A heading is "active" once its top has crossed a threshold near the top
+    // of the viewport (must match the CSS scroll-margin-top on h2/h3).
     var activeId = null;
+    var VIEW_THRESHOLD = 100; // px from top of viewport
     function updateActive() {
         var scrollY = window.scrollY || window.pageYOffset;
-        var offset = 20; // account for static topbar
         var current = null;
 
         for (var i = 0; i < headings.length; i++) {
             var rect = headings[i].getBoundingClientRect();
-            var top = rect.top + scrollY - offset;
-            if (scrollY >= top) {
+            // Heading is "past" the threshold once rect.top <= VIEW_THRESHOLD.
+            // Using rect.top directly (viewport-relative) avoids the
+            // scroll-margin-top math mistake that left the previous heading
+            // highlighted after clicking a TOC link.
+            if (rect.top <= VIEW_THRESHOLD) {
                 current = headings[i].id;
             }
         }
 
-        // Default to first heading if none in view yet
+        // If we haven't scrolled past the first heading yet, default to first
         if (!current && headings.length > 0) {
             current = headings[0].id;
+        }
+
+        // If scrolled all the way to the bottom, lock onto the last heading
+        if (headings.length > 0) {
+            var nearBottom = (window.innerHeight + scrollY) >= (document.documentElement.scrollHeight - 2);
+            if (nearBottom) current = headings[headings.length - 1].id;
         }
 
         if (current !== activeId) {
