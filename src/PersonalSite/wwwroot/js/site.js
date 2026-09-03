@@ -487,7 +487,7 @@ function initTocScrollSpy() {
     var activeId = null;
     function updateActive() {
         var scrollY = window.scrollY || window.pageYOffset;
-        var offset = 120; // account for topbar + sticky rail
+        var offset = 20; // account for static topbar
         var current = null;
 
         for (var i = 0; i < headings.length; i++) {
