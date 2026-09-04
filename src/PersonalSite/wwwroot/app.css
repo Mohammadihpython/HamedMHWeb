@@ -386,6 +386,9 @@ html, body, .shell { width: 100%; max-width: none; }
     background: color-mix(in srgb, var(--bg) 92%, transparent);
     backdrop-filter: blur(12px);
     border-bottom: 0.5px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
 }
 .topbar-inner {
     display: flex; align-items: center; justify-content: space-between;
@@ -1294,12 +1297,14 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     .detail-grid {
         grid-template-columns: 1fr;
         gap: 24px;
-        direction: ltr; /* Reset for mobile */
+        /* No direction reset here — article body is Persian/Farsi and must
+           stay RTL even when the grid flips to a single column. */
     }
 
     .detail-grid > :first-child {
         grid-column: 1;
         order: 1;
+        direction: rtl;
     }
 
     .detail-grid > :last-child {
@@ -1380,6 +1385,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     line-height: 1.95;
     max-width: 100%;
     overflow-wrap: break-word;
+    direction: rtl;
+    text-align: right;
 }
 
 .markdown-body h2,
@@ -1550,7 +1557,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
         flex-wrap: nowrap;
         align-items: center;
         gap: 10px;
-        padding: 5px 5px 5px 8px;
+        padding: 13px 5px 5px 8px;
         min-width: 0;
         overflow: hidden;
     }
@@ -2818,7 +2825,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     flex-wrap: nowrap;
     align-items: center;
     gap: 10px;
-    padding: 5px 5px 5px 8px;
+    padding: 13px 5px 5px 8px;
     min-width: 0;
     overflow: hidden;
 }

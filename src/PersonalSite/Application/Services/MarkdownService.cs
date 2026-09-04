@@ -15,7 +15,14 @@ public partial class MarkdownService : IMarkdownService
     private const int WordsPerMinute = 180;
 
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-        .UseAdvancedExtensions() // includes fenced code blocks + auto-identifiers for headings -> stable TOC ids
+        // UseAdvancedExtensions bundles: pipe tables, grid tables, footnotes,
+        // auto-identifiers (stable TOC ids), task lists (- [x]), emphasis extras
+        // (subscript/superscript/strikethrough/inserted/marked), math (LaTeX),
+        // diagrams (mermaid/sequence), media links (auto audio/video tags),
+        // citations, definition lists, figures, fenced code, abbreviations,
+        // and attributes ({#id .class} on headings/blocks).
+        .UseAdvancedExtensions()
+        .UseGenericAttributes() // {#id .class key=value} on any inline/block — used by posts
         .UseEmojiAndSmiley()
         .Build();
 
