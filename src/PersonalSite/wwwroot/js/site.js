@@ -254,6 +254,33 @@ async function refreshStats() {
     } catch (err) { /* ignore */ }
 }
 
+// KaTeX math rendering -----------------------------------------------------------
+// Markdig's math extension converts $...$ and $$...$$ to
+// <span class="math">...</span> and <div class="math">...</div>.
+// This function finds those elements and renders them with KaTeX.
+function renderMath() {
+    if (typeof katex === 'undefined') return;
+
+    document.querySelectorAll('.math').forEach(function (el) {
+        // Skip if already rendered
+        if (el.getAttribute('data-math-rendered') === '1') return;
+
+        var tex = el.textContent || '';
+        var isDisplay = el.tagName === 'DIV' || el.classList.contains('display');
+        try {
+            katex.render(tex, el, {
+                displayMode: isDisplay,
+                throwOnError: false,
+                strict: false
+            });
+            el.setAttribute('data-math-rendered', '1');
+        } catch (e) {
+            // Leave the original text visible on error
+        }
+    });
+}
+window.renderMath = renderMath;
+
 // Per-page init ------------------------------------------------------------------------
 // Runs on first load AND after every Blazor enhanced navigation, because
 // DOMContentLoaded never fires again for client-side page transitions.
@@ -274,6 +301,9 @@ function initPageScripts() {
         if (__homeStatsTimer) clearInterval(__homeStatsTimer);
         __homeStatsTimer = setInterval(refreshHomeStats, 30000);
     }
+
+    // KaTeX math rendering
+    renderMath();
 
     // Syntax highlighting for blog post code blocks
     if (document.querySelector('.markdown-body') && typeof hljs !== 'undefined') {
