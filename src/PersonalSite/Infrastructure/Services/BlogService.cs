@@ -9,7 +9,7 @@ using PersonalSite.Infrastructure.Data;
 
 namespace PersonalSite.Infrastructure.Services;
 
-public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore once) : IBlogService
+public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore once, IWebHostEnvironment env) : IBlogService
 {
     public async Task<List<BlogPostListItem>> GetPublishedAsync(
         string? tag = null, string? category = null, string? search = null,
@@ -194,12 +194,23 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
     {
         // Server-side content pipeline: render once at save time.
         post.Slug = SlugGenerator.EnsureSlug(post.Slug, post.Title);
+        var isHtmlPost = !string.IsNullOrWhiteSpace(post.HtmlFilePath);
         post.Summary = string.IsNullOrWhiteSpace(post.Summary)
-            ? BuildSummary(post.ContentMarkdown)
+            ? BuildSummary(isHtmlPost ? string.Empty : post.ContentMarkdown)
             : post.Summary;
-        post.ContentHtml = markdown.RenderToHtml(post.ContentMarkdown);
-        post.TableOfContents = markdown.ExtractTableOfContents(post.ContentHtml);
-        post.ReadTimeMinutes = markdown.CalculateReadTimeMinutes(post.ContentMarkdown);
+        if (isHtmlPost)
+        {
+            // Body lives in the uploaded file; keep markdown columns inert.
+            post.ContentHtml = string.Empty;
+            post.TableOfContents = [];
+            post.ReadTimeMinutes = Math.Max(1, (post.ContentMarkdown?.Length ?? 0) / 800);
+        }
+        else
+        {
+            post.ContentHtml = markdown.RenderToHtml(post.ContentMarkdown);
+            post.TableOfContents = markdown.ExtractTableOfContents(post.ContentHtml);
+            post.ReadTimeMinutes = markdown.CalculateReadTimeMinutes(post.ContentMarkdown);
+        }
 
         if (post.Id == 0)
         {
@@ -216,6 +227,8 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
             existing.Slug = post.Slug;
             existing.Summary = post.Summary;
             existing.ContentMarkdown = post.ContentMarkdown;
+            existing.HtmlFilePath = post.HtmlFilePath;
+            existing.HtmlFileName = post.HtmlFileName;
             existing.CoverImageUrl = post.CoverImageUrl;
             existing.Tags = post.Tags;
             existing.CategoryId = post.CategoryId;
@@ -240,7 +253,22 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
 
     public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
+        var uploadedPath = await db.BlogPosts.AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(p => p.HtmlFilePath)
+            .FirstOrDefaultAsync(ct);
+        DeleteHtmlFile(uploadedPath);
         await db.BlogPosts.Where(p => p.Id == id).ExecuteDeleteAsync(ct);
+    }
+
+    /// <summary>Deletes an uploaded post HTML file from App_Data/uploads/posts (traversal-safe).</summary>
+    private void DeleteHtmlFile(string? htmlFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(htmlFilePath)) return;
+        var fileName = Path.GetFileName(htmlFilePath);
+        if (string.IsNullOrEmpty(fileName)) return;
+        var fullPath = Path.Combine(env.ContentRootPath, "App_Data", "uploads", "posts", fileName);
+        try { if (File.Exists(fullPath)) File.Delete(fullPath); } catch { /* best effort */ }
     }
 
     public async Task SetPublishedAsync(int id, bool published, CancellationToken ct = default)

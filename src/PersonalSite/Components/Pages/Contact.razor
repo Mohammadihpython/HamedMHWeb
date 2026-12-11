@@ -4,22 +4,22 @@
 <PageTitle>تماس با من — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
 <div style="overflow-x: hidden; max-width: 100%; box-sizing: border-box;">
-    <h2 class="page-title" style="margin-bottom:8px">تماس با من</h2>
+    <h1 class="page-title" style="margin-bottom:8px">تماس با من</h1>
     <p class="small secondary" style="margin:0 0 24px">
         فرم را پر کنید؛ پیام مستقیم در دیتابیس سایت ذخیره می‌شود. هر IP هر ۵ دقیقه فقط یک پیام می‌تواند بفرستد.
     </p>
 
     @if (status == "sent")
     {
-        <div class="alert success">پیام شما ثبت شد. خیلی زود جواب می‌دهم!</div>
+        <div class="alert success" role="status">پیام شما ثبت شد. خیلی زود جواب می‌دهم!</div>
     }
     else if (status == "error")
     {
-        <div class="alert error">@errorMessage</div>
+        <div class="alert error" role="alert">@errorMessage</div>
     }
     else if (status == "limit")
     {
-        <div class="alert error">درخواست‌های زیاد! لطفاً چند دقیقه دیگر دوباره تلاش کنید.</div>
+        <div class="alert error" role="alert">درخواست‌های زیاد! لطفاً چند دقیقه دیگر دوباره تلاش کنید.</div>
     }
 
     <form method="post" action="/api/contact" class="contact-form" novalidate="false">
@@ -35,13 +35,13 @@
         <div class="field">
             <label for="email">ایمیل</label>
             <input type="email" id="email" name="email" required maxlength="200"
-                   placeholder="you@example.com"/>
+                   placeholder="you@example.com" autocomplete="email" inputmode="email" dir="ltr"/>
         </div>
         <div class="field">
             <label for="message">پیام</label>
             <textarea id="message" name="message" rows="6" required minlength="10" maxlength="4000"
-                      placeholder="سلام، ..."></textarea>
-            <span class="small muted">بین ۱۰ تا ۴۰۰۰ کاراکتر</span>
+                      placeholder="سلام، ..." aria-describedby="message-hint"></textarea>
+            <span class="small muted" id="message-hint">بین ۱۰ تا ۴۰۰۰ کاراکتر</span>
         </div>
         <button type="submit" class="btn primary">ارسال پیام</button>
     </form>

@@ -7,6 +7,8 @@
 @inject IBlogService Blog
 @inject ILogger<AdminPostEdit> Logger
 @inject IJSRuntime JS
+@inject IWebHostEnvironment Env
+@using Microsoft.AspNetCore.Components.Forms
 @implements IAsyncDisposable
 
 <PageTitle>@(isNew ? "پست جدید" : "ویرایش پست") — پنل مدیریت</PageTitle>
@@ -54,8 +56,33 @@
 </div>
 
 <div class="field">
-    <label>محتوا (Markdown)</label>
-    <textarea id="content" rows="16" style="font-family:var(--font-mono);font-size:13px" @bind="content"></textarea>
+    <label for="content">محتوا (Markdown)</label>
+    <textarea id="content" rows="16" style="font-family:var(--font-mono);font-size:13px" @bind="content" disabled="@hasHtmlFile"></textarea>
+    @if (hasHtmlFile)
+    {
+        <span class="small muted">این پست فایل HTML دارد؛ متن Markdown نمایش داده نمی‌شود. برای بازگشت به Markdown فایل را حذف کنید.</span>
+    }
+</div>
+
+<div class="field">
+    <label>فایل HTML پست (اختیاری)</label>
+    <InputFile OnChange="OnHtmlFileSelectedAsync" accept=".html,.htm,text/html" aria-label="انتخاب فایل HTML" />
+    <span class="small muted" style="display:block;margin-top:6px">
+        فایل <span dir="ltr">.html</span> با CSS و JS داخل خودش را آپلود کنید (حداکثر ۵ مگابایت). در صفحهٔ post داخل یک iframe امن اجرا می‌شود.
+    </span>
+    @if (!string.IsNullOrEmpty(htmlStatus))
+    {
+        <span class="small" role="status" aria-live="polite" style="display:block;margin-top:6px">@htmlStatus</span>
+    }
+    @if (post?.HtmlFilePath is not null)
+    {
+        <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+            <span class="badge accent">HTML</span>
+            <span dir="ltr">@(post.HtmlFileName ?? post.HtmlFilePath)</span>
+            <a href="@post.HtmlFilePath" target="_blank" rel="noopener" class="btn sm">پیش‌نمایش فایل</a>
+            <button type="button" class="btn sm danger" @onclick="RemoveHtmlFileAsync">حذف فایل</button>
+        </div>
+    }
 </div>
 
 <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-muted)">
@@ -99,6 +126,12 @@
     private int? savedId;
     private string saveStatus = "";
     private string? errorMessage;
+    private string? htmlStatus;
+    private string? pendingHtmlContent;
+    private string? pendingHtmlFileName;
+    private bool hasHtmlFile => post?.HtmlFilePath is not null || pendingHtmlContent is not null;
+
+    private const long MaxHtmlBytes = 5 * 1024 * 1024;
 
     private bool dirty;
     private PeriodicTimer? autoSaveTimer;
@@ -189,6 +222,11 @@
         try
         {
             await CollectFieldsAsync();
+            if (pendingHtmlContent is not null)
+            {
+                WriteHtmlFile(pendingHtmlContent);
+                pendingHtmlContent = null;
+            }
             if (publish) post!.IsPublished = true;
 
             post = await Blog.SaveAsync(post!);
@@ -209,6 +247,79 @@
             saveStatus = "خطا در ذخیره!";
             Logger.LogError(ex, "Save failed");
         }
+    }
+
+    /// <summary>Writes the pending uploaded HTML into App_Data/uploads/posts and points the post at it.</summary>
+    private void WriteHtmlFile(string html)
+    {
+        var dir = Path.Combine(Env.ContentRootPath, "App_Data", "uploads", "posts");
+        Directory.CreateDirectory(dir);
+        // Remove the previous file (if any) so replacements don't leave orphans.
+        if (post?.HtmlFilePath is not null)
+        {
+            var old = Path.Combine(dir, Path.GetFileName(post.HtmlFilePath));
+            try { if (File.Exists(old)) File.Delete(old); } catch { /* best effort */ }
+        }
+        var fileName = $"{Guid.NewGuid():N}.html";
+        File.WriteAllText(Path.Combine(dir, fileName), html, System.Text.Encoding.UTF8);
+        post!.HtmlFilePath = $"/uploads/posts/{fileName}";
+        post.HtmlFileName = pendingHtmlFileName;
+        htmlStatus = $"فایل «{pendingHtmlFileName}» آماده است.";
+    }
+
+    private async Task OnHtmlFileSelectedAsync(InputFileChangeEventArgs e)
+    {
+        htmlStatus = null;
+        var file = e.File;
+        var ext = Path.GetExtension(file.Name);
+        if (!ext.Equals(".html", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".htm", StringComparison.OrdinalIgnoreCase))
+        {
+            htmlStatus = "فقط فایل .html یا .htm مجاز است.";
+            return;
+        }
+        if (file.Size > MaxHtmlBytes)
+        {
+            htmlStatus = "حجم فایل بیشتر از ۵ مگابایت است.";
+            return;
+        }
+        try
+        {
+            using var stream = file.OpenReadStream(MaxHtmlBytes);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            var text = System.Text.Encoding.UTF8.GetString(ms.ToArray()).TrimStart('\uFEFF');
+            if (!text.Contains('<'))
+            {
+                htmlStatus = "این فایل HTML معتبر به نظر نمی‌رسد.";
+                return;
+            }
+            pendingHtmlContent = text;
+            pendingHtmlFileName = file.Name;
+            htmlStatus = $"فایل «{file.Name}» انتخاب شد؛ با ذخیرهٔ پست اعمال می‌شود.";
+            MarkDirty();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "HTML upload failed");
+            htmlStatus = "خواندن فایل ناموفق بود.";
+        }
+    }
+
+    private Task RemoveHtmlFileAsync()
+    {
+        if (post?.HtmlFilePath is not null)
+        {
+            var full = Path.Combine(Env.ContentRootPath, "App_Data", "uploads", "posts", Path.GetFileName(post.HtmlFilePath));
+            try { if (File.Exists(full)) File.Delete(full); } catch { /* best effort */ }
+            post.HtmlFilePath = null;
+            post.HtmlFileName = null;
+        }
+        pendingHtmlContent = null;
+        pendingHtmlFileName = null;
+        htmlStatus = "فایل HTML حذف شد؛ پست به حالت Markdown برمی‌گردد.";
+        MarkDirty();
+        return Task.CompletedTask;
     }
 
     public async ValueTask DisposeAsync()

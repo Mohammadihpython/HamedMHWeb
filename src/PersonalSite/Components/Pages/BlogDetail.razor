@@ -5,6 +5,7 @@
 @inject IHttpContextAccessor HttpAccessor
 @inject ISiteSettingsService SiteSettingsSvc
 @inject IConfiguration Config
+@inject IWebHostEnvironment Env
 
 <HeadContent>
     <PageTitle>@(post?.Title ?? "پست یافت نشد") — @SiteOptionsAccessor.Value.Brand</PageTitle>
@@ -127,7 +128,24 @@ else
         <!-- Main Content (right side in RTL) -->
         <div>
             <article class="markdown-body">
-                <MarkdownBody HtmlContent="@(post?.ContentHtml ?? "")" />
+                @if (!string.IsNullOrWhiteSpace(post.HtmlFilePath))
+                {
+                    <div class="html-post">
+                        <iframe class="html-post-frame" src="@post.HtmlFilePath" sandbox="allow-scripts"
+                                title="@(post.Title)" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                        <div class="html-post-tools">
+                            <a class="btn sm" href="@post.HtmlFilePath" target="_blank" rel="noopener">باز کردن فایل HTML</a>
+                            <details class="html-source">
+                                <summary>مشاهدهٔ کد منبع</summary>
+                                <pre><code>@htmlSource</code></pre>
+                            </details>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <MarkdownBody HtmlContent="@(post?.ContentHtml ?? "")" />
+                }
             </article>
             <!-- Comments, next post, etc. -->
         </div>
@@ -152,14 +170,14 @@ else
         <div class="votes" style="display:flex;gap:8px;align-items:center">
             <button type="button"
                     class="btn sm vote-btn @(myVote == true ? "active-vote" : "")"
-                    data-slug="@post.Slug" data-vote="like" aria-label="پسندیدم" title="پسندیدم">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0 3.5-7.5A2 2 0 0 1 13 5.5V9h5.2a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 17.1 20H7"/></svg>
+                    data-slug="@post.Slug" data-vote="like" aria-label="پسندیدم" title="پسندیدم" aria-pressed="@(myVote == true ? "true" : "false")">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0 3.5-7.5A2 2 0 0 1 13 5.5V9h5.2a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 17.1 20H7"/></svg>
                 <span class="vote-like-count">@post.LikeCount.ToPersian()</span>
             </button>
             <button type="button"
                     class="btn sm vote-btn @(myVote == false ? "active-vote" : "")"
-                    data-slug="@post.Slug" data-vote="dislike" aria-label="نپسندیدم" title="نپسندیدم">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3zm0 0-3.5 7.5A2 2 0 0 1 11 18.5V15H5.8a2 2 0 0 1-2-2.4l1.1-6A2 2 0 0 1 6.9 4H17"/></svg>
+                    data-slug="@post.Slug" data-vote="dislike" aria-label="نپسندیدم" title="نپسندیدم" aria-pressed="@(myVote == false ? "true" : "false")">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3zm0 0-3.5 7.5A2 2 0 0 1 11 18.5V15H5.8a2 2 0 0 1-2-2.4l1.1-6A2 2 0 0 1 6.9 4H17"/></svg>
                 <span class="vote-dislike-count">@post.DislikeCount.ToPersian()</span>
             </button>
             <span class="small muted">@post.ViewCount.ToPersian() بازدید</span>
@@ -172,7 +190,7 @@ else
             <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
                 <div class="field" style="width:100%;margin-bottom:0">
                     <label for="author">نام شما</label>
-                    <input type="text" id="author" name="author" required minlength="2" maxlength="60"/>
+                    <input type="text" id="author" name="author" required minlength="2" maxlength="60" autocomplete="name"/>
                 </div>
                 <div class="field" style="width:100%;margin-bottom:0">
                     <label for="body">نظر شما</label>
@@ -238,6 +256,7 @@ else
     private Domain.BlogPost? nextPost;
     private bool? myVote;
     private Domain.SiteSettings? siteSettings;
+    private string? htmlSource;
     private string pageUrl => Navigation.ToAbsoluteUri($"/blog/{Slug}").ToString();
 
     protected override async Task OnParametersSetAsync()
@@ -255,6 +274,23 @@ else
             myVote = visitorId is null
                 ? null
                 : await Blog.GetVisitorVoteAsync(Slug, Hashing.Sha256(visitorId));
+                        htmlSource = LoadHtmlSource(post.HtmlFilePath);
         }
+    }
+
+    /// <summary>Reads the uploaded HTML source for the view-source toggle (display capped).</summary>
+    private string? LoadHtmlSource(string? htmlFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(htmlFilePath)) return null;
+        var fileName = Path.GetFileName(htmlFilePath);
+        if (string.IsNullOrEmpty(fileName)) return null;
+        var full = Path.Combine(Env.ContentRootPath, "App_Data", "uploads", "posts", fileName);
+        try
+        {
+            if (!File.Exists(full)) return null;
+            var text = File.ReadAllText(full);
+            return text.Length <= 200000 ? text : text[..200000] + "\n<!-- ... -->";
+        }
+        catch { return null; }
     }
 }

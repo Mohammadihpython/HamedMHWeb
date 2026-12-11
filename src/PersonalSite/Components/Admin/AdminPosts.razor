@@ -61,6 +61,10 @@
                     {
                         <span class="badge">پیش‌نویس</span>
                     }
+                    @if (!string.IsNullOrWhiteSpace(p.HtmlFilePath))
+                    {
+                        <span class="badge accent">HTML</span>
+                    }
                 </td>
                 <td data-label="بازدید یکتا">@uniqueVisitorMap.GetValueOrDefault(p.Id, 0).ToPersian()</td>
                 <td data-label="تاریخ ایجاد" class="small muted">@(p.CreatedAt == default ? "—" : PersianNumbers.RelativeTime(p.CreatedAt))</td>

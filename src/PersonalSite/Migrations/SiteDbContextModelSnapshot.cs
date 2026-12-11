@@ -304,6 +304,12 @@ namespace PersonalSite.Migrations
                     b.Property<int>("DislikeCount")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("HtmlFileName")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HtmlFilePath")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsFeatured")
                         .HasColumnType("INTEGER");
 

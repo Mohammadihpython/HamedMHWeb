@@ -13,6 +13,26 @@ function toggleMobileNav(btn) {
     if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 window.toggleMobileNav = toggleMobileNav;
+
+// Mobile drawer: Esc + outside click close it and return focus to the toggle
+document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var d = document.getElementById('mobile-drawer');
+    if (!d || !d.classList.contains('open')) return;
+    d.classList.remove('open');
+    var b = document.querySelector('.nav-toggle');
+    if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
+});
+document.addEventListener('click', function (e) {
+    var d = document.getElementById('mobile-drawer');
+    if (!d || !d.classList.contains('open')) return;
+    var inside = e.target.closest && (e.target.closest('#mobile-drawer') || e.target.closest('.nav-toggle'));
+    if (!inside) {
+        d.classList.remove('open');
+        var b = document.querySelector('.nav-toggle');
+        if (b) b.setAttribute('aria-expanded', 'false');
+    }
+});
 document.addEventListener('click', function (e) {
     // close drawer when a link inside is clicked
     if (e.target.closest && e.target.closest('#mobile-drawer a')) {
@@ -88,6 +108,8 @@ function storedTheme() {
 
 function applyTheme(t) {
     document.documentElement.setAttribute('data-theme', t);
+    var themeBtn = document.querySelector('.theme-toggle');
+    if (themeBtn) themeBtn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
     var meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.setAttribute('content', t === 'dark' ? 'dark light' : 'light dark');
     try { localStorage.setItem('theme', t); } catch (e) { /* private mode */ }
@@ -133,7 +155,9 @@ document.addEventListener('click', function (e) {
 
     e.preventDefault();
     e.stopImmediatePropagation(); // block blazor.web.js from enhancing this click
-    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var beh = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
+    target.scrollIntoView({ behavior: beh, block: 'start' });
+    if (target.tabIndex >= 0) { try { target.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
     try { history.replaceState(null, '', '#' + id); } catch (err) { /* ignore */ }
 }, true); // capture phase — beats Blazor's own document-level handler
 
@@ -200,6 +224,8 @@ document.addEventListener('click', function (e) {
             if (dislikeEl) dislikeEl.textContent = faNum(d.dislikes);
 
             // yourVote: true = liked, false = disliked, null = no vote
+            likeBtn.setAttribute('aria-pressed', d.yourVote === true ? 'true' : 'false');
+            dislikeBtn.setAttribute('aria-pressed', d.yourVote === false ? 'true' : 'false');
             likeBtn.classList.toggle('active-vote', d.yourVote === true);
             dislikeBtn.classList.toggle('active-vote', d.yourVote === false);
         })
@@ -320,6 +346,7 @@ function initPageScripts() {
 
     // Home page hero / stat / tilt-card interactions
     initHomeEffects();
+    initCarousels();
 
     // TOC scroll spy (always visible on mobile; no visibility gate needed)
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
@@ -473,7 +500,7 @@ function initTocScrollSpy() {
                 var pillRect = currentPill.getBoundingClientRect();
                 var delta = (pillRect.left + pillRect.width / 2) - (trackRect.left + trackRect.width / 2);
                 if (Math.abs(delta) > 4) {
-                    railTrack.scrollBy({ left: delta, behavior: 'smooth' });
+                    railTrack.scrollBy({ left: delta, behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' });
                 }
             } catch (e) { /* ignore */ }
         }
@@ -704,6 +731,28 @@ function initHomeEffects() {
     });
 }
 
+// Carousels: keep prev/next disabled state in sync with scroll position
+// (works in RTL too: scrollLeft sign differs, so compare absolutes).
+function initCarousels() {
+    document.querySelectorAll('.carousel').forEach(function (carousel) {
+        var track = carousel.querySelector('.carousel-track');
+        var prev = carousel.querySelector('.carousel-prev');
+        var next = carousel.querySelector('.carousel-next');
+        if (!track || !prev || !next) return;
+        if (track.dataset.carouselBound === '1') return;
+        track.dataset.carouselBound = '1';
+        function update() {
+            var maxScroll = track.scrollWidth - track.clientWidth;
+            var pos = Math.abs(track.scrollLeft);
+            prev.disabled = maxScroll <= 4 || pos <= 4;
+            next.disabled = maxScroll <= 4 || pos >= maxScroll - 4;
+        }
+        track.addEventListener('scroll', update, { passive: true });
+        window.addEventListener('resize', update);
+        requestAnimationFrame(update);
+    });
+}
+
 // Admin post editor helpers -------------------------------------------------------
 function getFieldValues() {
     return {
@@ -717,6 +766,19 @@ function getFieldValues() {
 window.getFieldValues = getFieldValues;
 
 // blazor.web.js defines window.Blazor after this file — hook enhanced nav at window load.
+function switchTab(btn) {
+    var wrap = btn.closest('.tabs');
+    if (!wrap) return;
+    var nav = wrap.querySelector('.tabs-nav');
+    var panes = wrap.querySelectorAll('.tab-pane');
+    var btns = wrap.querySelectorAll('.tab-btn');
+    var idx = Array.from(btns).indexOf(btn);
+    btns.forEach(function (b) { b.classList.remove('active'); });
+    panes.forEach(function (p) { p.classList.remove('active'); });
+    btn.classList.add('active');
+    if (panes[idx]) panes[idx].classList.add('active');
+}
+
 window.addEventListener('load', function () {
     if (window.Blazor && typeof window.Blazor.addEventListener === 'function') {
         try { window.Blazor.addEventListener('enhancedload', initPageScripts); } catch (err) { /* older runtime */ }
@@ -784,11 +846,12 @@ document.addEventListener('click', function (e) {
     var cardStyle = getComputedStyle(card);
     var cardWidth = card.offsetWidth + parseInt(cardStyle.marginLeft || '0') + parseInt(cardStyle.marginRight || '0');
     var scrollAmount = cardWidth * 2; // scroll 2 cards at a time
+    var scrollBeh = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth';
 
     if (btn.classList.contains('carousel-prev')) {
-        track.scrollBy({ left: -scrollAmount, behavior: 'smooth' });
+        track.scrollBy({ left: -scrollAmount, behavior: scrollBeh });
     } else if (btn.classList.contains('carousel-next')) {
-        track.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+        track.scrollBy({ left: scrollAmount, behavior: scrollBeh });
     }
 });
 var __profileImageHandler;

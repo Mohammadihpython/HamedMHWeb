@@ -8,7 +8,7 @@
 @if (string.IsNullOrWhiteSpace(Query))
 {
     <div class="list-toolbar">
-        <h2 class="page-title">وبلاگ</h2>
+        <h1 class="page-title">وبلاگ</h1>
         <form method="get" action="/blog" class="search-form" role="search" id="blog-search-form">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="blog-search-input" type="search" name="q" value="@searchValue" autocomplete="off"
@@ -23,6 +23,7 @@
 else
 {
     <div class="search-hero">
+        <h1 class="page-title">نتایج جستجو</h1>
         <form method="get" action="/blog" class="search-form search-form-hero" role="search" id="blog-search-form">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             <input id="blog-search-input" type="search" name="q" value="@searchValue" autocomplete="off"

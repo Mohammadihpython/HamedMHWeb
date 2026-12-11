@@ -17,6 +17,15 @@ public class BlogPost
     /// <summary>Server-rendered HTML, produced when the post is saved.</summary>
     public string ContentHtml { get; set; } = string.Empty;
 
+    /// <summary>
+    /// When set, the post body is the uploaded HTML file served from this path
+    /// (e.g. /uploads/posts/&lt;guid&gt;.html) instead of Markdown.
+    /// </summary>
+    public string? HtmlFilePath { get; set; }
+
+    /// <summary>Original uploaded file name, shown in admin lists.</summary>
+    public string? HtmlFileName { get; set; }
+
     public string? CoverImageUrl { get; set; }
 
     public int ReadTimeMinutes { get; set; }

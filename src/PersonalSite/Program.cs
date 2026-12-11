@@ -99,7 +99,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddOutputCache();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<UploadSessionStore>();
-builder.Services.AddSingleton<IMarkdownService, MarkdownService>();
+builder.Services.AddSingleton<IMarkdownService, CreativeMarkdownService>();
     builder.Services.AddSingleton<VisualizationRegistry>();
     builder.Services.AddSingleton<IVisualizationAnimator, VisualizationAnimator>();
     builder.Services.AddSingleton<IBlogVisualizationRenderer, InteractiveTableRenderer>();
