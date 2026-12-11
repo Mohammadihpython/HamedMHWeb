@@ -9,19 +9,24 @@ namespace PersonalSite.Application.Services.MarkdownExtensions;
 
 public class TabBlockExtension : IMarkdownExtension
 {
-    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new TabBlockParser()); }
+    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.InsertBefore<FencedCodeBlockParser>(new TabBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new TabBlockRenderer()); }
 }
 
 public class TabBlockParser : BlockParser
 {
+    public TabBlockParser()
+    {
+        OpeningCharacters = new[] { '`' };
+    }
+
     public override BlockState TryOpen(BlockProcessor processor)
     {
         var text = processor.Line.ToString();
         var ticks = CustomBlockHelpers.MatchTripleBacktick(text, processor.Start);
         if (ticks == 0) return BlockState.None;
 
-        var remaining = text[(processor.Start + ticks)..].TrimStart();
+        var remaining = text[(Math.Max(0, text.IndexOf('`')) + ticks)..].TrimStart();
         if (!remaining.StartsWith("tabs", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
         var block = new TabBlock(this);
@@ -39,7 +44,7 @@ public class TabBlockParser : BlockParser
             return BlockState.BreakDiscard;
 
         var tabMatch = System.Text.RegularExpressions.Regex.Match(
-            text[offset..], @"^:::tab\s+""([^""]+)""");
+            text[Math.Max(0, text.IndexOf('`'))..], @"^:::tab\s+""([^""]+)""");
         if (tabMatch.Success)
         {
             var tabTitle = tabMatch.Groups[1].Value;

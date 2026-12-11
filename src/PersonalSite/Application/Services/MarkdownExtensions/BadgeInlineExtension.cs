@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using Markdig;
 using Markdig.Helpers;
 using Markdig.Parsers;
+using Markdig.Parsers.Inlines;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -13,7 +14,7 @@ public class BadgeInlineExtension : IMarkdownExtension
 {
     public void Setup(MarkdownPipelineBuilder pipeline)
     {
-        pipeline.InlineParsers.AddIfNotAlready(new BadgeInlineParser());
+        pipeline.InlineParsers.InsertBefore<LinkInlineParser>(new BadgeInlineParser());
     }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new BadgeInlineRenderer()); }
 }

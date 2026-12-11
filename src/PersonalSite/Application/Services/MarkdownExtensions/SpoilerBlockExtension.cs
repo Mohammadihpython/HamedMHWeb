@@ -9,12 +9,17 @@ namespace PersonalSite.Application.Services.MarkdownExtensions;
 
 public class SpoilerBlockExtension : IMarkdownExtension
 {
-    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new SpoilerBlockParser()); }
+    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.InsertBefore<FencedCodeBlockParser>(new SpoilerBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new SpoilerBlockRenderer()); }
 }
 
 public class SpoilerBlockParser : BlockParser
 {
+    public SpoilerBlockParser()
+    {
+        OpeningCharacters = new[] { '`' };
+    }
+
     public override BlockState TryOpen(BlockProcessor processor)
     {
         var slice = processor.Line;
@@ -23,7 +28,7 @@ public class SpoilerBlockParser : BlockParser
         var ticks = CustomBlockHelpers.MatchTripleBacktick(text, offset);
         if (ticks == 0) return BlockState.None;
 
-        var remaining = text[(offset + ticks)..].TrimStart();
+        var remaining = text[(Math.Max(0, text.IndexOf('`')) + ticks)..].TrimStart();
         if (!remaining.StartsWith("spoiler", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
         var title = "Spoiler";

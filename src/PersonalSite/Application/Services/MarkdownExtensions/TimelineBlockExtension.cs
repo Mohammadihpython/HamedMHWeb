@@ -9,19 +9,24 @@ namespace PersonalSite.Application.Services.MarkdownExtensions;
 
 public class TimelineBlockExtension : IMarkdownExtension
 {
-    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new TimelineBlockParser()); }
+    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.InsertBefore<FencedCodeBlockParser>(new TimelineBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new TimelineBlockRenderer()); }
 }
 
 public class TimelineBlockParser : BlockParser
 {
+    public TimelineBlockParser()
+    {
+        OpeningCharacters = new[] { '`' };
+    }
+
     public override BlockState TryOpen(BlockProcessor processor)
     {
         var text = processor.Line.ToString();
         var ticks = CustomBlockHelpers.MatchTripleBacktick(text, processor.Start);
         if (ticks == 0) return BlockState.None;
 
-        var remaining = text[(processor.Start + ticks)..].TrimStart();
+        var remaining = text[(Math.Max(0, text.IndexOf('`')) + ticks)..].TrimStart();
         if (!remaining.StartsWith("timeline", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
         var block = new TimelineBlock(this);
@@ -39,7 +44,7 @@ public class TimelineBlockParser : BlockParser
             return BlockState.BreakDiscard;
 
         var itemMatch = System.Text.RegularExpressions.Regex.Match(
-            text[offset..], @"^(.+?)\s*[-–—]\s*(.+)$");
+            text[Math.Max(0, text.IndexOf('`'))..], @"^(.+?)\s*[-–—]\s*(.+)$");
         if (itemMatch.Success)
         {
             var date = itemMatch.Groups[1].Value.Trim();

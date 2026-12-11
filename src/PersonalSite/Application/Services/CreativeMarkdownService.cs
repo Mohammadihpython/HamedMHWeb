@@ -56,7 +56,7 @@ public partial class CreativeMarkdownService : IMarkdownService
         if (string.IsNullOrWhiteSpace(markdown)) return string.Empty;
 
         var withPlaceholders = ExtractVisualizationPlaceholders(markdown);
-        var withCustomBlocks = ExtractCustomBlocks(withPlaceholders);
+        var withCustomBlocks = withPlaceholders; // custom blocks are parsed by Markdig extensions (see UseCustomExtensions)
         var html = Markdown.ToHtml(withCustomBlocks, Pipeline);
         var enhanced = ApplyPostProcessors(html);
         return enhanced;
@@ -220,6 +220,18 @@ public static class CreativeMarkdownPipelineExtensions
 {
     public static MarkdownPipelineBuilder UseCustomExtensions(this MarkdownPipelineBuilder pipeline)
     {
+        // Direct registration (not builder.Use): Setup(builder) runs immediately, so
+        // BlockParsers.InsertBefore<FencedCodeBlockParser> sees the built-in parsers
+        // that UseAdvancedExtensions already added. builder.Use() only queues the
+        // extension and Setup(builder) would run later at Build() on a rebuilt list.
+        new CalloutBlockExtension().Setup(pipeline);
+        new SpoilerBlockExtension().Setup(pipeline);
+        new TabBlockExtension().Setup(pipeline);
+        new TimelineBlockExtension().Setup(pipeline);
+        new StepBlockExtension().Setup(pipeline);
+        new BadgeInlineExtension().Setup(pipeline);
+        // Renderers must be registered at Build() time via Setup(pipeline, renderer),
+        // so queue lightweight renderer-only extensions as well.
         pipeline.Use(new CalloutBlockExtension());
         pipeline.Use(new SpoilerBlockExtension());
         pipeline.Use(new TabBlockExtension());

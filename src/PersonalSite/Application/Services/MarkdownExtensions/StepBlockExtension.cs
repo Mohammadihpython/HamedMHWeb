@@ -9,19 +9,24 @@ namespace PersonalSite.Application.Services.MarkdownExtensions;
 
 public class StepBlockExtension : IMarkdownExtension
 {
-    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new StepBlockParser()); }
+    public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.InsertBefore<FencedCodeBlockParser>(new StepBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new StepBlockRenderer()); }
 }
 
 public class StepBlockParser : BlockParser
 {
+    public StepBlockParser()
+    {
+        OpeningCharacters = new[] { '`' };
+    }
+
     public override BlockState TryOpen(BlockProcessor processor)
     {
         var text = processor.Line.ToString();
         var ticks = CustomBlockHelpers.MatchTripleBacktick(text, processor.Start);
         if (ticks == 0) return BlockState.None;
 
-        var remaining = text[(processor.Start + ticks)..].TrimStart();
+        var remaining = text[(Math.Max(0, text.IndexOf('`')) + ticks)..].TrimStart();
         if (!remaining.StartsWith("steps", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
         var block = new StepBlock(this);
@@ -39,7 +44,7 @@ public class StepBlockParser : BlockParser
             return BlockState.BreakDiscard;
 
         var stepMatch = System.Text.RegularExpressions.Regex.Match(
-            text[offset..], @"^\d+\.\s+(.+)$");
+            text[Math.Max(0, text.IndexOf('`'))..], @"^\d+\.\s+(.+)$");
         if (stepMatch.Success)
         {
             var content = stepMatch.Groups[1].Value.Trim();

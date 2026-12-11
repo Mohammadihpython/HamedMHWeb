@@ -64,7 +64,7 @@ else
         <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDateFull(post.PublishedAt)</span>
     </div>
 
-    @if (post.TableOfContents.Count > 0)
+    @if (post.TableOfContents.Count > 0 && string.IsNullOrWhiteSpace(post.HtmlFilePath))
     {
         var topLevel = post.TableOfContents.Count(t => t.Level == 2);
         <nav class="toc-rail" id="toc-mobile" aria-label="فهرست مطالب">
@@ -124,7 +124,7 @@ else
         </nav>
     }
 
-    <div class="detail-grid">
+    <div class="@(string.IsNullOrWhiteSpace(post.HtmlFilePath) ? "detail-grid" : "html-post-full")">
         <!-- Main Content (right side in RTL) -->
         <div>
             <article class="markdown-body">
@@ -151,6 +151,8 @@ else
         </div>
     
         <!-- Sidebar (left side in RTL) -->
+        @if (string.IsNullOrWhiteSpace(post.HtmlFilePath))
+        {
         <aside id="toc-desktop" aria-label="فهرست مطالب">
             <div class="toc-sticky">
                 <strong class="small">فهرست مطالب</strong>
@@ -164,6 +166,7 @@ else
                 </ul>
             </div>
         </aside>
+        }
     </div>
 
     <div class="article-footer">
