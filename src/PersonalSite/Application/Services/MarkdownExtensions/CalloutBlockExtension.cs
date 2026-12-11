@@ -47,6 +47,8 @@ public class CalloutBlockParser : BlockParser
 
         var block = new CalloutBlock(this) { Type = type, Title = title };
         processor.Open(block);
+        processor.NewBlocks.Push(block);
+        System.Console.WriteLine($"[DBG open] parent={(block.Parent?.GetType().Name ?? "null")} type={type} title={title}");
         return BlockState.ContinueDiscard;
     }
 
@@ -55,8 +57,9 @@ public class CalloutBlockParser : BlockParser
         if (block is not CalloutBlock) return BlockState.None;
         var text = processor.Line.ToString();
         var offset = processor.Start;
-        if (CustomBlockHelpers.MatchTripleBacktick(text, offset) >= 3)
-            return BlockState.BreakDiscard;
+        var m = CustomBlockHelpers.MatchTripleBacktick(text, offset);
+        System.Console.WriteLine($"[DBG continue] text='{text}' ticks={m}");
+        if (m >= 3) return BlockState.BreakDiscard;
         return BlockState.Continue;
     }
 }
