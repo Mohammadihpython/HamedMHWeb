@@ -11,42 +11,32 @@ public class TabBlockExtension : IMarkdownExtension
 {
     public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new TabBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new TabBlockRenderer()); }
-    private static void OnDocumentProcessed(MarkdownDocument document) { }
 }
 
 public class TabBlockParser : BlockParser
 {
     public override BlockState TryOpen(BlockProcessor processor)
     {
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
+        var text = processor.Line.ToString();
+        var ticks = CustomBlockHelpers.MatchTripleBacktick(text, processor.Start);
+        if (ticks == 0) return BlockState.None;
 
-        if (!MatchTripleBacktick(slice, ref offset)) return BlockState.None;
-
-        var remaining = slice.ToString()[offset..].TrimStart();
+        var remaining = text[(processor.Start + ticks)..].TrimStart();
         if (!remaining.StartsWith("tabs", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
-        var tabs = new TabBlock(this);
-        processor.NewBlocks.Push(tabs);
-        return BlockState.Continue;
+        var block = new TabBlock(this);
+        processor.Open(block);
+        return BlockState.ContinueDiscard;
     }
 
     public override BlockState TryContinue(BlockProcessor processor, Block block)
     {
-        if (block is not TabBlock) return BlockState.None;
+        if (block is not TabBlock container) return BlockState.None;
+        var text = processor.Line.ToString();
+        var offset = processor.Start;
 
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
-        var text = slice.ToString();
-
-        if (offset < text.Length && text[offset] == '`')
-        {
-            int backtickCount = 0;
-            while (offset < text.Length && text[offset] == '`') { backtickCount++; offset++; }
-            if (backtickCount >= 3) return BlockState.BreakDiscard;
-        }
+        if (CustomBlockHelpers.MatchTripleBacktick(text, offset) >= 3)
+            return BlockState.BreakDiscard;
 
         var tabMatch = System.Text.RegularExpressions.Regex.Match(
             text[offset..], @"^:::tab\s+""([^""]+)""");
@@ -54,26 +44,12 @@ public class TabBlockParser : BlockParser
         {
             var tabTitle = tabMatch.Groups[1].Value;
             var tab = new TabItemBlock(this) { Title = tabTitle };
-            processor.NewBlocks.Push(tab);
-            processor.Block = tab;
-            return BlockState.Continue;
+            container.Add(tab);
+            processor.Open(tab);
+            return BlockState.ContinueDiscard;
         }
 
-        return BlockState.None;
-    }
-
-    public override bool Close(BlockProcessor processor, Block block)
-    {
-        // Always allow closing the tab container.
-        return true;
-    }
-
-    private static bool MatchTripleBacktick(string text, ref int offset)
-    {
-        if (offset >= text.Length || text[offset] != '`') return false;
-        int start = offset;
-        while (offset < text.Length && text[offset] == '`') offset++;
-        return offset - start >= 3;
+        return BlockState.Continue;
     }
 }
 
@@ -93,11 +69,12 @@ public class TabBlockRenderer : HtmlObjectRenderer<TabBlock>
 {
     protected override void Write(HtmlRenderer renderer, TabBlock block)
     {
+        var tabs = block.Cast<TabItemBlock>().ToList();
         renderer.Write("<div class=\"tabs\">");
         renderer.Write("<div class=\"tabs-nav\">");
 
         var index = 0;
-        foreach (var tab in block.Cast<TabItemBlock>())
+        foreach (var tab in tabs)
         {
             var active = index == block.ActiveIndex ? " active" : "";
             renderer.Write($"<button class=\"tab-btn{active}\" onclick=\"switchTab(this)\">{HtmlEncoder.Default.Encode(tab.Title)}</button>");
@@ -107,7 +84,7 @@ public class TabBlockRenderer : HtmlObjectRenderer<TabBlock>
         renderer.Write("</div><div class=\"tabs-content\">");
 
         index = 0;
-        foreach (var tab in block.Cast<TabItemBlock>())
+        foreach (var tab in tabs)
         {
             var active = index == block.ActiveIndex ? " active" : "";
             renderer.Write($"<div class=\"tab-pane{active}\">");

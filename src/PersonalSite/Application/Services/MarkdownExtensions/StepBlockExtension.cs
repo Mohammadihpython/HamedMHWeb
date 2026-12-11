@@ -11,63 +11,45 @@ public class StepBlockExtension : IMarkdownExtension
 {
     public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new StepBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new StepBlockRenderer()); }
-    private static void OnDocumentProcessed(MarkdownDocument document) { }
 }
 
 public class StepBlockParser : BlockParser
 {
     public override BlockState TryOpen(BlockProcessor processor)
     {
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
+        var text = processor.Line.ToString();
+        var ticks = CustomBlockHelpers.MatchTripleBacktick(text, processor.Start);
+        if (ticks == 0) return BlockState.None;
 
-        if (!MatchTripleBacktick(slice, ref offset)) return BlockState.None;
-
-        var remaining = slice.ToString()[offset..].TrimStart();
+        var remaining = text[(processor.Start + ticks)..].TrimStart();
         if (!remaining.StartsWith("steps", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
-        var steps = new StepBlock(this);
-        processor.NewBlocks.Push(steps);
-        return BlockState.Continue;
+        var block = new StepBlock(this);
+        processor.Open(block);
+        return BlockState.ContinueDiscard;
     }
 
     public override BlockState TryContinue(BlockProcessor processor, Block block)
     {
-        if (block is not StepBlock) return BlockState.None;
+        if (block is not StepBlock container) return BlockState.None;
+        var text = processor.Line.ToString();
+        var offset = processor.Start;
 
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
-        var text = slice.ToString();
-
-        if (offset < text.Length && text[offset] == '`')
-        {
-            int backtickCount = 0;
-            while (offset < text.Length && text[offset] == '`') { backtickCount++; offset++; }
-            if (backtickCount >= 3) return BlockState.BreakDiscard;
-        }
+        if (CustomBlockHelpers.MatchTripleBacktick(text, offset) >= 3)
+            return BlockState.BreakDiscard;
 
         var stepMatch = System.Text.RegularExpressions.Regex.Match(
-            text[offset..], @"^\d+\.\s+(.+)");
+            text[offset..], @"^\d+\.\s+(.+)$");
         if (stepMatch.Success)
         {
             var content = stepMatch.Groups[1].Value.Trim();
             var step = new StepItemBlock(this) { Content = content };
-            processor.NewBlocks.Push(step);
-            processor.Block = step;
+            container.Add(step);
+            processor.Open(step);
             return BlockState.Continue;
         }
 
-        return BlockState.None;
-    }
-
-    private static bool MatchTripleBacktick(string text, ref int offset)
-    {
-        if (offset >= text.Length || text[offset] != '`') return false;
-        int start = offset;
-        while (offset < text.Length && text[offset] == '`') offset++;
-        return offset - start >= 3;
+        return BlockState.Continue;
     }
 }
 
@@ -87,12 +69,9 @@ public class StepBlockRenderer : HtmlObjectRenderer<StepBlock>
     protected override void Write(HtmlRenderer renderer, StepBlock block)
     {
         renderer.Write("<ol class=\"steps\">");
-        foreach (var child in block.Cast<StepItemBlock>())
+        foreach (var step in block.Cast<StepItemBlock>())
         {
-            if (child is StepItemBlock step)
-            {
-                renderer.Write($"<li class=\"step-item\">{HtmlEncoder.Default.Encode(step.Content)}</li>");
-            }
+            renderer.Write($"<li class=\"step-item\">{HtmlEncoder.Default.Encode(step.Content)}</li>");
         }
         renderer.Write("</ol>");
     }

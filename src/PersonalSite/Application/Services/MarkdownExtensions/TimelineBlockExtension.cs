@@ -11,64 +11,46 @@ public class TimelineBlockExtension : IMarkdownExtension
 {
     public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new TimelineBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new TimelineBlockRenderer()); }
-    private static void OnDocumentProcessed(MarkdownDocument document) { }
 }
 
 public class TimelineBlockParser : BlockParser
 {
     public override BlockState TryOpen(BlockProcessor processor)
     {
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
+        var text = processor.Line.ToString();
+        var ticks = CustomBlockHelpers.MatchTripleBacktick(text, processor.Start);
+        if (ticks == 0) return BlockState.None;
 
-        if (!MatchTripleBacktick(slice, ref offset)) return BlockState.None;
-
-        var remaining = slice.ToString()[offset..].TrimStart();
+        var remaining = text[(processor.Start + ticks)..].TrimStart();
         if (!remaining.StartsWith("timeline", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
-        var timeline = new TimelineBlock(this);
-        processor.NewBlocks.Push(timeline);
-        return BlockState.Continue;
+        var block = new TimelineBlock(this);
+        processor.Open(block);
+        return BlockState.ContinueDiscard;
     }
 
     public override BlockState TryContinue(BlockProcessor processor, Block block)
     {
-        if (block is not TimelineBlock) return BlockState.None;
+        if (block is not TimelineBlock container) return BlockState.None;
+        var text = processor.Line.ToString();
+        var offset = processor.Start;
 
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
-        var text = slice.ToString();
-
-        if (offset < text.Length && text[offset] == '`')
-        {
-            int backtickCount = 0;
-            while (offset < text.Length && text[offset] == '`') { backtickCount++; offset++; }
-            if (backtickCount >= 3) return BlockState.BreakDiscard;
-        }
+        if (CustomBlockHelpers.MatchTripleBacktick(text, offset) >= 3)
+            return BlockState.BreakDiscard;
 
         var itemMatch = System.Text.RegularExpressions.Regex.Match(
-            text[offset..], @"^(.+?)\s*[-–—]\s*(.+)");
+            text[offset..], @"^(.+?)\s*[-–—]\s*(.+)$");
         if (itemMatch.Success)
         {
             var date = itemMatch.Groups[1].Value.Trim();
             var content = itemMatch.Groups[2].Value.Trim();
             var item = new TimelineItemBlock(this) { Date = date, Content = content };
-            processor.NewBlocks.Push(item);
-            processor.Block = item;
+            container.Add(item);
+            processor.Open(item);
             return BlockState.Continue;
         }
 
-        return BlockState.None;
-    }
-
-    private static bool MatchTripleBacktick(string text, ref int offset)
-    {
-        if (offset >= text.Length || text[offset] != '`') return false;
-        int start = offset;
-        while (offset < text.Length && text[offset] == '`') offset++;
-        return offset - start >= 3;
+        return BlockState.Continue;
     }
 }
 
@@ -89,15 +71,12 @@ public class TimelineBlockRenderer : HtmlObjectRenderer<TimelineBlock>
     protected override void Write(HtmlRenderer renderer, TimelineBlock block)
     {
         renderer.Write("<div class=\"timeline\">");
-        foreach (var child in block.Cast<TimelineItemBlock>())
+        foreach (var item in block.Cast<TimelineItemBlock>())
         {
-            if (child is TimelineItemBlock item)
-            {
-                renderer.Write("<div class=\"timeline-item\">");
-                renderer.Write($"<div class=\"timeline-date\">{HtmlEncoder.Default.Encode(item.Date)}</div>");
-                renderer.Write($"<div class=\"timeline-content\">{HtmlEncoder.Default.Encode(item.Content)}</div>");
-                renderer.Write("</div>");
-            }
+            renderer.Write("<div class=\"timeline-item\">");
+            renderer.Write($"<div class=\"timeline-date\">{HtmlEncoder.Default.Encode(item.Date)}</div>");
+            renderer.Write($"<div class=\"timeline-content\">{HtmlEncoder.Default.Encode(item.Content)}</div>");
+            renderer.Write("</div>");
         }
         renderer.Write("</div>");
     }

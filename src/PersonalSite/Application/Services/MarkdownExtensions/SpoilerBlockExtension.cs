@@ -11,20 +11,19 @@ public class SpoilerBlockExtension : IMarkdownExtension
 {
     public void Setup(MarkdownPipelineBuilder pipeline) { pipeline.BlockParsers.AddIfNotAlready(new SpoilerBlockParser()); }
     public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer) { renderer.ObjectRenderers.AddIfNotAlready(new SpoilerBlockRenderer()); }
-    private static void OnDocumentProcessed(MarkdownDocument document) { }
 }
 
 public class SpoilerBlockParser : BlockParser
 {
     public override BlockState TryOpen(BlockProcessor processor)
     {
-        var line = processor.Line;
-        var slice = line.Slice;
-        var offset = line.Start;
+        var slice = processor.Line;
+        var offset = processor.Start;
+        var text = slice.ToString();
+        var ticks = CustomBlockHelpers.MatchTripleBacktick(text, offset);
+        if (ticks == 0) return BlockState.None;
 
-        if (!MatchTripleBacktick(slice, ref offset)) return BlockState.None;
-
-        var remaining = slice.ToString()[offset..].TrimStart();
+        var remaining = text[(offset + ticks)..].TrimStart();
         if (!remaining.StartsWith("spoiler", StringComparison.OrdinalIgnoreCase)) return BlockState.None;
 
         var title = "Spoiler";
@@ -34,21 +33,22 @@ public class SpoilerBlockParser : BlockParser
             title = typePart.Trim('"').Trim('\'');
         }
 
-        var spoiler = new SpoilerBlock(this) { Title = title };
-        processor.NewBlocks.Push(spoiler);
-        return BlockState.Continue;
+        var block = new SpoilerBlock(this) { Title = title };
+        processor.Open(block);
+        return BlockState.ContinueDiscard;
     }
 
-    private static bool MatchTripleBacktick(string text, ref int offset)
+    public override BlockState TryContinue(BlockProcessor processor, Block block)
     {
-        if (offset >= text.Length || text[offset] != '`') return false;
-        int start = offset;
-        while (offset < text.Length && text[offset] == '`') offset++;
-        return offset - start >= 3;
+        if (block is not SpoilerBlock) return BlockState.None;
+        var text = processor.Line.ToString();
+        if (CustomBlockHelpers.MatchTripleBacktick(text, processor.Start) >= 3)
+            return BlockState.BreakDiscard;
+        return BlockState.Continue;
     }
 }
 
-public class SpoilerBlock : LeafBlock
+public class SpoilerBlock : ContainerBlock
 {
     public SpoilerBlock(BlockParser parser) : base(parser) { }
     public string Title { get; set; } = "Spoiler";
