@@ -3,7 +3,7 @@
 
 <PageTitle>آمار زنده سایت — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:16px">
     <h1 class="page-title">آمار سایت</h1>
     <span class="badge success"><span class="live-dot"></span>به‌روزرسانی خودکار هر ۳۰ ثانیه</span>
 </div>
@@ -28,7 +28,7 @@
 </div>
 
 <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;justify-content:space-between;margin-bottom:12px">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:12px">
         <span class="small" style="font-weight:500">بازدید ۷ روز اخیر</span>
         <span class="small secondary">مجموع: @last7.Sum(d => d.Visits).ToPersian()</span>
     </div>

@@ -225,3 +225,58 @@ body, .shell, .content, .spa-container { max-width: 100%; }
   height:min(92vh, calc(100dvh - 96px)); min-height:480px;
 }
 @media (max-width:640px){ .html-post-full .html-post-frame{ height:calc(100dvh - 72px); min-height:420px; } }
+
+/* ==========================================================================
+   Responsive bug fixes — mobile / tablet / desktop
+   ========================================================================== */
+
+/* Safe areas on both physical sides (padding-inline cannot split the values) */
+.container {
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+}
+@media (max-width: 480px) {
+    .container {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+}
+
+/* Decorative hero chips are absolutely positioned over the title/bio below
+   desktop and collide with it — keep them only where there is room. */
+@media (max-width: 1023px) {
+    .hero-floats { display: none !important; }
+}
+
+/* One TOC rail for every sub-desktop width, stuck under the real header.
+   (app.css hides it 641–768 and uses two different sticky offsets.) */
+@media (max-width: 768px) {
+    .toc-rail {
+        display: block !important;
+        top: calc(var(--header-h) + 1px);
+    }
+}
+
+/* Long unbroken user strings (URLs, Latin seeds) must never widen the page */
+.timeline p, .vtimeline-title, .vtimeline-company, .vtimeline-desc,
+.hero-bio-card, .hero-title-name, .page-title,
+.post-card-title, .post-card-summary, .carousel-card-title, .carousel-card-desc,
+.project-card-title, .project-card-desc {
+    overflow-wrap: anywhere;
+}
+
+/* GitHub CTA closes the project grid instead of leaving a lopsided cell */
+.project-card-cta { grid-column: 1 / -1; }
+
+/* Long desktop TOCs scroll inside the sidebar instead of running off-screen */
+.toc-sticky {
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* Phones: put carousel arrows under the track so cards get full width */
+@media (max-width: 640px) {
+    .carousel-inner { flex-direction: column; align-items: stretch; gap: 4px; }
+    .carousel-nav { display: flex; justify-content: center; }
+}
