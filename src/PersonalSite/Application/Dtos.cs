@@ -16,6 +16,8 @@ public record PublicStatsDto(
 
 public record DailyVisitPoint(DateOnly Date, int Visits);
 
+public record TopPostPoint(string Title, string Slug, int Views);
+
 public record BlogPostListItem(
     int Id,
     string Title,
@@ -70,7 +72,16 @@ public record ProjectItem(
     string IconName,
     string? RepoUrl,
     string? DemoUrl,
-    string Status);
+    string Status,
+    bool IsFeatured = false,
+    List<DiagramNode>? Diagram = null,
+    string? Problem = null,
+    string? Solution = null,
+    List<DecisionRow>? Decisions = null,
+    string? Result = null,
+    string? RelatedPostSlug = null);
+
+public record DecisionRow(string Decision, string Reason);
 
 public record ContactResult(bool Success, string Message, int RetryAfterSeconds = 0);
 

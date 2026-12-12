@@ -103,7 +103,7 @@ document.addEventListener('keydown', function (e) {
 function storedTheme() {
     var t;
     try { t = localStorage.getItem('theme'); } catch (e) { t = null; }
-    return (t === 'dark' || t === 'light') ? t : 'light';
+    return (t === 'dark' || t === 'light') ? t : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 }
 
 function applyTheme(t) {
@@ -338,8 +338,8 @@ function initPageScripts() {
         });
     }
 
-    // Blog search: debounced auto-submit + Esc-to-clear
-    if (document.getElementById('blog-search-form')) initBlogSearch();
+    // Blog search runs in Blazor (@oninput). No auto-submit here: it reloaded
+    // the page after each key press and took focus from the input.
 
     // Skills card cursor spotlight
     initSkillsSpotlight();
@@ -785,46 +785,9 @@ window.addEventListener('load', function () {
     }
 });
 
-// Blog search: debounced auto-submit + Esc-to-clear --------------------------------
-//
-// The form is a real GET form (works without JS too). This handler debounces input
-// and submits the form so we re-navigate with a new ?q= and let the page re-render.
-function initBlogSearch() {
-    var form = document.getElementById('blog-search-form');
-    var input = document.getElementById('blog-search-input');
-    if (!form || !input) return;
-
-    // Avoid double-binding if initBlogSearch fires again after enhanced nav.
-    if (form.dataset.searchBound === '1') return;
-    form.dataset.searchBound = '1';
-
-    var timer = null;
-    var lastSubmitted = input.value || '';
-
-    input.addEventListener('input', function () {
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(function () {
-            var v = (input.value || '').trim();
-            if (v === lastSubmitted) return;
-            lastSubmitted = v;
-            // Use requestSubmit so it fires Blazor's enhanced navigation when available.
-            if (typeof form.requestSubmit === 'function') form.requestSubmit();
-            else form.submit();
-        }, 280);
-    });
-
-    // Esc clears the input and submits.
-    input.addEventListener('keydown', function (e) {
-        if (e.key !== 'Escape') return;
-        if (!input.value) return;
-        input.value = '';
-        e.preventDefault();
-        if (timer) clearTimeout(timer);
-        lastSubmitted = '';
-        if (typeof form.requestSubmit === 'function') form.requestSubmit();
-        else form.submit();
-    });
-}
+// Blog search: handled in Blazor (@oninput, in place). The old JS auto-submit
+// reloaded the page after each key press and stole focus from the input.
+function initBlogSearch() { /* no-op: search is Blazor-driven now */ }
 
 // Mobile section rail expand/collapse + click-outside auto-close handled in
 // the dedicated block above (openRailSheet / closeRailSheet).
@@ -868,3 +831,41 @@ function removeProfileImageListener() {
         __profileImageHandler = null;
     }
 }
+
+// Command palette (Ctrl/⌘+K) + dialogs ---------------------------------------
+(function(){
+  var lastFocus=null;
+  function dlg(){return document.getElementById('cmdk');}
+  window.openCmdk=function(){var d=dlg(); if(!d) return; lastFocus=document.activeElement; if(!d.open) d.showModal(); var q=document.getElementById('cmdk-q'); if(q){q.focus(); q.select && q.select();}};
+  window.closeCmdk=function(){var d=dlg(); if(d&&d.open) d.close();};
+  document.addEventListener('click',function(e){
+    if(e.target.closest && e.target.closest('[data-cmdk-open]')) window.openCmdk();
+    var d=dlg(); if(d&&d.open&&e.target===d) window.closeCmdk();
+  });
+  document.addEventListener('keydown',function(e){
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault(); window.openCmdk();}
+    if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){
+      var s=document.getElementById('blog-search-input'); if(s){e.preventDefault(); s.focus();}
+    }
+  });
+  document.addEventListener('close',function(e){
+    if(e.target&&e.target.id==='cmdk'&&lastFocus&&lastFocus.focus) lastFocus.focus();
+  },true);
+})();
+
+// Reading progress (works for .prog inside main) ------------------------------
+function initReadingProgress2(){
+  var el=document.getElementById('reading-progress'); if(!el) return;
+  function upd(){
+    var h=document.documentElement;
+    var max=h.scrollHeight-h.clientHeight;
+    var pct=max>0? (h.scrollTop/max*100):0;
+    el.style.width=pct+'%';
+  }
+  window.removeEventListener('scroll',upd);
+  window.addEventListener('scroll',upd,{passive:true}); upd();
+}
+var _origInitPageScripts = typeof initPageScripts==='function' ? initPageScripts : null;
+if(_origInitPageScripts){ /* also run our progress init on navigations via observer below */ }
+document.addEventListener('Blazor enhanced navigation state update',function(){ setTimeout(initReadingProgress2,50); });
+window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); });

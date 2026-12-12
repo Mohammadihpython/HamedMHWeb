@@ -13,7 +13,18 @@ public class Project
     public string? DemoUrl { get; set; }
     public ProjectStatus Status { get; set; } = ProjectStatus.Active;
     public int Order { get; set; }
+    public bool IsFeatured { get; set; }
+    /// <summary>JSON array of {label,kind} architecture diagram nodes (2-4). Empty = no diagram.</summary>
+    public string DiagramNodes { get; set; } = "[]";
+    // Project detail fields (optional; hidden when empty)
+    public string? Problem { get; set; }
+    public string? Solution { get; set; }
+    public string? DecisionsJson { get; set; }
+    public string? Result { get; set; }
+    public string? RelatedPostSlug { get; set; }
 }
+
+public record DiagramNode(string Label, string Kind);
 
 public enum ProjectStatus
 {

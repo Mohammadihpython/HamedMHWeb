@@ -46,6 +46,7 @@ public interface IProjectService
 {
     Task<List<ProjectItem>> GetVisibleAsync(string? category = null, bool includeArchived = true, CancellationToken ct = default);
     Task<List<string>> GetCategoriesAsync(CancellationToken ct = default);
+    Task<ProjectItem?> GetBySlugAsync(string slug, CancellationToken ct = default);
 
     // categories admin
     Task<List<ProjectCategory>> GetAllCategoriesAsync(CancellationToken ct = default);
@@ -60,7 +61,7 @@ public interface IProjectService
 
 public interface IContactService
 {
-    Task<ContactResult> SubmitAsync(string name, string email, string message, CancellationToken ct = default);
+    Task<ContactResult> SubmitAsync(string name, string email, string message, string? subject = null, CancellationToken ct = default);
     Task<int> GetUnreadCountAsync(CancellationToken ct = default);
     Task<List<ContactMessage>> GetAllAsync(CancellationToken ct = default);
     Task SetReadAsync(int id, bool isRead, CancellationToken ct = default);

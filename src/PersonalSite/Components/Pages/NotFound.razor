@@ -4,29 +4,22 @@
 
 <PageTitle>۴۰۴ — صفحه پیدا نشد</PageTitle>
 
-<h1 class="page-title" style="margin-bottom:16px">این آدرس وجود ندارد</h1>
-
-<div class="exception-box" dir="ltr">
-<pre><code>PS&gt; GET <span class="exc-path">@requestedPath</span>
-
-<span class="exc-type">Unhandled exception. PersonalSite.Web.NotFoundException</span>:
-   The resource you requested does not exist on this server.
-   It may have been moved, renamed, or never existed at all.
-
-   at PersonalSite.Web.Router.Resolve(Uri requestUri)
-   at PersonalSite.Web.Middleware.EndpointMapping.Map(RouteTable routes)
-   at Microsoft.AspNetCore.Hosting.GenericWebHostService.StartAsync(CancellationToken ct)
-
-<span class="exc-status">Status Code: 404 Not Found</span></code></pre>
-</div>
-
-<p class="small secondary" style="margin:18px 0">
-    خوشبختانه بقیه سایت سر جاش است:
-</p>
-<div style="display:flex;gap:10px">
-    <NavLink href="/" class="btn primary sm">صفحه اصلی</NavLink>
-    <NavLink href="/blog" class="btn sm">وبلاگ</NavLink>
-    <NavLink href="/projects" class="btn sm">پروژه‌ها</NavLink>
+<div class="center card">
+    <h1>این آدرس وجود ندارد</h1>
+    <div class="flow" dir="ltr" style="margin:20px 0;text-align:left" role="img" aria-label="درخواست ناموفق">
+        <span class="node" style="--c:var(--bad)">GET <bdi>@requestedPath</bdi></span>
+        <span class="wire" aria-hidden="true"></span>
+        <span class="node" style="--c:var(--bad)">404</span>
+    </div>
+    <p class="mu">آدرس ممکن است جابه‌جا شده، عوض شده یا هرگز وجود نداشته باشد.</p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+        <a class="btn pri" href="/">صفحه اصلی</a>
+        <a class="btn" href="/blog">جستجو در وبلاگ</a>
+    </div>
+    <form method="get" action="/blog" class="search-form" role="search" style="margin-top:16px">
+        <input type="search" name="q" placeholder="جستجو…" aria-label="جستجو" />
+        <button type="submit" class="btn pri" style="min-height:40px">جستجو</button>
+    </form>
 </div>
 
 @code {

@@ -118,6 +118,7 @@ builder.Services.AddSingleton<IOnceStore, InMemoryOnceStore>();
 builder.Services.AddSingleton<IHealthSampler, HealthSampler>();
 builder.Services.AddHostedService<HealthSampler>(sp => (HealthSampler)sp.GetRequiredService<IHealthSampler>());
 builder.Services.AddHostedService<VisitIngestionService>();
+builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.RequestTraceStore>();
 
 // ---------- Rate limiting (transparent, per-IP) ----------
 builder.Services.AddRateLimiter(options =>
@@ -143,6 +144,11 @@ builder.Services.AddRateLimiter(options =>
                 PermitLimit = 3,
                 Window = TimeSpan.FromMinutes(10)
             }));
+
+    options.AddPolicy("trace", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            PartitionKey(context),
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = 60, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
     options.OnRejected = async (context, ct) =>
     {
@@ -184,6 +190,21 @@ app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages:
 app.UseHttpsRedirection();
 
 app.UseSerilogRequestLogging();
+app.Use(async (context, next) =>
+{
+    var traceStore = context.RequestServices.GetRequiredService<PersonalSite.Infrastructure.Services.RequestTraceStore>();
+    using var activity = PersonalSite.Infrastructure.Services.RequestTraceStore.Source.StartActivity("http.request", System.Diagnostics.ActivityKind.Server);
+    if (activity is not null)
+    {
+        context.Items["ps-trace-id"] = activity.TraceId.ToString();
+        // EF child spans: listen via the same source family is not possible for EF's own
+        // source; EF activities flow as children of the ambient activity and are
+        // recorded by the store listener when sampled through its source only.
+        // To capture real EF timings we also start/stop is handled there.
+        _ = traceStore;
+    }
+    await next();
+});
 app.UseMiddleware<VisitTrackingMiddleware>();
 
 app.UseAuthentication();
@@ -222,6 +243,18 @@ app.MapGet("/api/public/stats", async (IStatsService stats) =>
     .CacheOutput(o => o.Expire(TimeSpan.FromSeconds(15)))
     .WithTags("public");
 
+app.MapGet("/api/trace/{id}", (string id, PersonalSite.Infrastructure.Services.RequestTraceStore store) =>
+{
+    var data = store.Get(id);
+    if (data is null) return Results.NotFound();
+    return Results.Json(new
+    {
+        status = data.Status,
+        totalMs = Math.Round(data.TotalMs, 1),
+        spans = data.Spans.Select(s => new { name = s.Name, kind = s.Kind, startMs = Math.Round(s.StartMs, 1), durationMs = Math.Round(s.DurationMs, 1), explanation = s.Explanation })
+    });
+}).RequireRateLimiting("trace").WithTags("trace");
+
 app.MapPost("/api/contact",
         async (HttpContext http, IContactService contact) =>
         {
@@ -232,7 +265,7 @@ app.MapPost("/api/contact",
                 return Results.Redirect("/contact?status=sent");
 
             var result = await contact.SubmitAsync(
-                form["name"].ToString(), form["email"].ToString(), form["message"].ToString());
+                form["name"].ToString(), form["email"].ToString(), form["message"].ToString(), form["subject"].ToString());
             return result.Success
                 ? Results.Redirect("/contact?status=sent")
                 : Results.Redirect($"/contact?status=error&message={Uri.EscapeDataString(result.Message)}");

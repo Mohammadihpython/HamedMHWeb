@@ -1,58 +1,34 @@
-@page "/status"
+﻿@page "/status"
 @inject IHealthSampler Health
 @inject IStatsService Stats
 
 <PageTitle>وضعیت سایت — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:16px">
-    <h1 class="page-title">وضعیت سایت</h1>
-    <span class="badge success">آپ‌تایم ۲۴ ساعت اخیر: @Health.GetUptimePercent().ToString("0.##")٪</span>
+<div class="row" style="justify-content:space-between;margin-bottom:16px">
+    <h1>وضعیت سایت</h1>
+    <span class="badge success">آپ‌تایم ۲۴ ساعت اخیر: <bdi>@Health.GetUptimePercent().ToString("0.##")٪</bdi></span>
 </div>
+<p class="mu small" style="margin-bottom:16px">وضعیت فعلی از بررسی‌های زندهٔ سرور خوانده شده است. تاریخچهٔ روزانه در دیتابیس ذخیره نمی‌شود؛ نمودار ۶۰ روزه ساخته نشده است تا عددی جعلی نمایش داده نشود.</p>
 
 <div class="card" style="margin-bottom:16px">
     @foreach (var item in statusItems)
     {
         <div class="status-item">
-            <div>
-                <strong class="small">@item.Name</strong>
-                <p class="small muted" style="margin:0">@item.Description — @item.Details</p>
-            </div>
-            @if (item.Healthy)
-            {
-                <span class="badge success">سالم</span>
-            }
-            else
-            {
-                <span class="badge danger">مشکل</span>
-            }
+            <div><strong>@item.Name</strong><p class="small mu" style="margin:0">@item.Description — @item.Details</p></div>
+            @if (item.Healthy) { <span class="badge success"><span aria-hidden="true">●</span> سالم</span> }
+            else { <span class="badge danger">مشکل</span> }
         </div>
     }
 </div>
 
 <div class="card">
-    <div class="status-item">
-        <span class="small secondary">میانگین زمان پاسخ سرور (۳۰۰ درخواست اخیر)</span>
-        <strong>@Math.Round(Stats.GetAverageApiLatency()).ToPersian()ms</strong>
-    </div>
-    <div class="status-item">
-        <span class="small secondary">بازدید امروز</span>
-        <strong>@Stats.GetTodayVisitCount().ToPersian()</strong>
-    </div>
-    <div class="status-item">
-        <span class="small secondary">آپ‌تایم ۲۴ ساعت اخیر</span>
-        <strong>@Health.GetUptimePercent()٪</strong>
-    </div>
-    <div class="status-item">
-        <span class="small secondary">Health endpoint</span>
-        <a href="/health" class="small" style="color:var(--text-accent)">/health</a>
-    </div>
+    <div class="status-item"><span class="mu">میانگین زمان پاسخ سرور (۳۰۰ درخواست اخیر)</span><strong><bdi>@Math.Round(Stats.GetAverageApiLatency()).ToPersian()ms</bdi></strong></div>
+    <div class="status-item"><span class="mu">بازدید امروز</span><strong>@Stats.GetTodayVisitCount().ToPersian()</strong></div>
+    <div class="status-item"><span class="mu">آپ‌تایم ۲۴ ساعت اخیر</span><strong><bdi>@Health.GetUptimePercent()٪</bdi></strong></div>
+    <div class="status-item"><span class="mu">Health endpoint</span><a href="/health" class="tag"><bdi>/health</bdi></a></div>
 </div>
 
 @code {
     private List<ServerStatusItem> statusItems = [];
-
-    protected override async Task OnInitializedAsync()
-    {
-        statusItems = await Health.GetCurrentStatusAsync();
-    }
+    protected override async Task OnInitializedAsync() => statusItems = await Health.GetCurrentStatusAsync();
 }

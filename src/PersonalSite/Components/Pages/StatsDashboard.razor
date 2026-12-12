@@ -1,81 +1,68 @@
-@page "/stats"
+﻿@page "/stats"
 @inject IStatsService Stats
+@inject IBlogService Blog
 
 <PageTitle>آمار زنده سایت — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:16px">
-    <h1 class="page-title">آمار سایت</h1>
-    <span class="badge success"><span class="live-dot"></span>به‌روزرسانی خودکار هر ۳۰ ثانیه</span>
+<div class="row" style="justify-content:space-between;margin-bottom:16px">
+    <h1>آمار سایت</h1>
+    <span class="badge success"><span aria-hidden="true">●</span> به‌روزرسانی خودکار هر ۳۰ ثانیه</span>
 </div>
 
-<div class="stat-grid" style="margin-bottom:16px">
-    <div class="card" style="padding:16px">
-        <p class="small muted" style="margin:0 0 6px">آنلاین الان</p>
-        <p id="stat-online" style="font-size:22px;font-weight:500;margin:0">@summary.OnlineNow.ToPersian()</p>
-    </div>
-    <div class="card" style="padding:16px">
-        <p class="small muted" style="margin:0 0 6px">بازدید امروز</p>
-        <p id="stat-today" style="font-size:22px;font-weight:500;margin:0">@summary.TodayVisits.ToPersian()</p>
-    </div>
-    <div class="card" style="padding:16px">
-        <p class="small muted" style="margin:0 0 6px">پیام‌های این ماه</p>
-        <p id="stat-month-messages" style="font-size:22px;font-weight:500;margin:0">@summary.MonthMessages.ToPersian()</p>
-    </div>
-    <div class="card" style="padding:16px">
-        <p class="small muted" style="margin:0 0 6px">میانگین پاسخ سرور</p>
-        <p id="stat-api-ms" style="font-size:22px;font-weight:500;margin:0">@Math.Round(summary.AvgApiMilliseconds).ToPersian()ms</p>
-    </div>
+<div class="g c4" style="margin-bottom:16px">
+    <div class="card"><p class="mu small">آنلاین الان</p><p class="num" id="stat-online">@summary.OnlineNow.ToPersian()</p></div>
+    <div class="card"><p class="mu small">بازدید امروز</p><p class="num" id="stat-today">@summary.TodayVisits.ToPersian()</p></div>
+    <div class="card"><p class="mu small">پیام‌های این ماه</p><p class="num" id="stat-month-messages">@summary.MonthMessages.ToPersian()</p></div>
+    <div class="card"><p class="mu small">میانگین پاسخ سرور</p><p class="num"><span id="stat-api-ms">@Math.Round(summary.AvgApiMilliseconds).ToPersian()</span><span class="small mu">ms</span></p></div>
 </div>
 
 <div class="card" style="margin-bottom:16px">
-    <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;margin-bottom:12px">
-        <span class="small" style="font-weight:500">بازدید ۷ روز اخیر</span>
-        <span class="small secondary">مجموع: @last7.Sum(d => d.Visits).ToPersian()</span>
-    </div>
-    <div class="chart-bars">
-        @for (var i = 0; i < last7.Count; i++)
+    <div class="row" style="justify-content:space-between"><strong>بازدید ۳۰ روز اخیر</strong><span class="mu small">مجموع: @last30.Sum(d => d.Visits).ToPersian()</span></div>
+    <div class="bars" role="img" aria-label="نمودار بازدید ۳۰ روز اخیر">
+        @foreach (var point in last30)
         {
-            var point = last7[i];
-            var isToday = i == last7.Count - 1;
-            var heightPct = maxValue > 0 ? Math.Max(4, point.Visits * 100.0 / maxValue) : 4;
-            <div class="bar-col" title="@point.Date.ToString("MM/dd"): @point.Visits">
-                <span class="bar-value">@point.Visits.ToPersian()</span>
-                <div class="bar @(isToday ? "today" : null)" style="height:@heightPct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div>
-                <span class="bar-label">@DayLabel(point.Date)</span>
-            </div>
+            var h = maxValue > 0 ? Math.Max(3, point.Visits * 100.0 / maxValue) : 3;
+            <i style="--h:@h.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%" title="@point.Date.ToString("yyyy-MM-dd"): @point.Visits"></i>
         }
     </div>
 </div>
 
-<div class="two-col">
-    <div class="card">
-        <p class="small" style="font-weight:500;margin:0 0 10px">مجموع از ابتدا</p>
-        <div class="status-item"><span class="small secondary">کل بازدیدها</span><strong>@summary.TotalVisits.ToPersian()</strong></div>
-        <div class="status-item"><span class="small secondary">بازدیدکننده یکتا</span><strong>@summary.UniqueVisitors.ToPersian()</strong></div>
-        <div class="status-item"><span class="small secondary">کل پیام‌ها</span><strong>@summary.MessagesTotal.ToPersian()</strong></div>
+@if (topPosts.Count > 0)
+{
+    <div class="card" style="margin-bottom:16px">
+        <p style="font-weight:700;margin-bottom:10px">پربازدیدترین نوشته‌ها</p>
+        @foreach (var p in topPosts)
+        {
+            <div class="status-item"><a href="/blog/@p.Slug">@TextHelpers.CleanTitle(p.Title)</a><strong>@p.ViewCount.ToPersian() بازدید</strong></div>
+        }
     </div>
-    <div class="card" style="display:flex;gap:10px;align-items:center">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="var(--text-accent)" stroke-width="1.8"><path d="M7 17a5 5 0 1 1 .34-9.99A6.5 6.5 0 0 1 19.5 9.5 4.5 4.5 0 0 1 18 17z"/></svg>
-        <p class="small secondary" style="margin:0">
-            این اعداد مستقیماً از دیتابیس SQLite همین سایت خوانده می‌شوند؛ آدرس عمومی آن:
-            <a href="/api/public/stats" style="color:var(--text-accent)">/api/public/stats</a>
-        </p>
+}
+
+<div class="g c2">
+    <div class="card">
+        <p style="font-weight:700;margin-bottom:10px">مجموع از ابتدا</p>
+        <div class="status-item"><span class="mu">کل بازدیدها</span><strong>@summary.TotalVisits.ToPersian()</strong></div>
+        <div class="status-item"><span class="mu">بازدیدکننده یکتا</span><strong>@summary.UniqueVisitors.ToPersian()</strong></div>
+        <div class="status-item"><span class="mu">کل پیام‌ها</span><strong>@summary.MessagesTotal.ToPersian()</strong></div>
+    </div>
+    <div class="card">
+        <p class="mu small">این اعداد مستقیماً از دیتابیس همین سایت خوانده می‌شوند؛ آدرس عمومی آن: <a class="tag" href="/api/public/stats"><bdi>/api/public/stats</bdi></a></p>
+        <p class="mu small" style="margin-top:8px">داده‌ها تجمیعی‌اند و کوکی ردیابی استفاده نمی‌شود.</p>
     </div>
 </div>
 
 @code {
-    private Application.PublicStatsDto summary = new(0, 0, 0, 0, 0, 0, 0, 0, 100, DateTime.MinValue);
-    private List<DailyVisitPoint> last7 = [];
+    private PublicStatsDto summary = new(0, 0, 0, 0, 0, 0, 0, 0, 100, DateTime.MinValue);
+    private List<DailyVisitPoint> last30 = [];
+    private List<BlogPostListItem> topPosts = [];
     private int maxValue;
 
     protected override async Task OnInitializedAsync()
     {
         summary = await Stats.GetPublicStatsAsync();
-        last7 = await Stats.GetLast7DaysAsync();
-        maxValue = last7.Count > 0 ? last7.Max(d => d.Visits) : 0;
+        last30 = await Stats.GetLast30DaysAsync();
+        maxValue = last30.Count > 0 ? last30.Max(d => d.Visits) : 0;
+        var posts = await Blog.GetPublishedAsync();
+        topPosts = posts.OrderByDescending(p => p.ViewCount).Take(5).ToList();
     }
-
-    private static readonly string[] WeekdayLabels = ["ی", "د", "س", "چ", "پ", "ج", "ش"];
-
-    private static string DayLabel(DateOnly date) => WeekdayLabels[(int)date.DayOfWeek];
 }

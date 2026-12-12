@@ -1,0 +1,20 @@
+@if (Nodes is { Count: >= 2 })
+{
+    <div class="flow @(Vertical ? "vert long" : "")" dir="ltr" role="img" aria-label="@AriaLabel">
+        @for (int i = 0; i < Nodes.Count; i++)
+        {
+            var n = Nodes[i];
+            <span class="node" style="--c:@ColorFor(n.Kind)"><bdi>@n.Label</bdi></span>
+            @if (i < Nodes.Count - 1) { <span class="wire" aria-hidden="true"></span> }
+        }
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public List<DiagramNode> Nodes { get; set; } = [];
+    [Parameter] public bool Vertical { get; set; }
+    [Parameter] public string AriaLabel { get; set; } = "نمودار معماری";
+    public static string ColorFor(string kind) => kind switch
+    {
+        "data" => "var(--data)", "ui" => "var(--ui)", "ok" => "var(--ok)", _ => "var(--web)"
+    };
+}

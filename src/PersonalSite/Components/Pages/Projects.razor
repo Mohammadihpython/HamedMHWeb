@@ -1,130 +1,48 @@
-@page "/projects"
+﻿@page "/projects"
 @inject IProjectService ProjectSvc
 
 <PageTitle>پروژه‌ها — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-@if (categories.Count > 1)
-{
-    <nav class="project-rail" id="project-rail-nav" aria-label="دسته‌بندی پروژه‌ها">
-        <div class="project-rail-inner">
-            <div class="project-rail-track" role="listbox" aria-label="فیلتر دسته">
-                <a class="project-rail-pill @(string.IsNullOrEmpty(Category) ? "active" : "")"
-                   href="/projects"
-                   role="option"
-                   aria-selected="@(string.IsNullOrEmpty(Category) ? "true" : "false")">
-                    <span class="project-rail-text">همه</span>
-                </a>
-                @foreach (var cat in categories.Where(c => c != "all"))
-                {
-                    <a class="project-rail-pill @(Category == cat ? "active" : "")"
-                       href="@($"/projects?category={Uri.EscapeDataString(cat)}")"
-                       role="option"
-                       aria-selected="@(Category == cat ? "true" : "false")">
-                        <span class="project-rail-text">@LabelFor(cat)</span>
-                    </a>
-                }
-            </div>
-            <span class="project-rail-count">@visibleProjects.Count.ToPersian() پروژه</span>
-        </div>
-    </nav>
-}
+<h1>پروژه‌ها</h1>
 
-<h1 class="page-title" style="margin-bottom:20px">پروژه‌ها</h1>
-
-<div class="project-grid">
-    @if (visibleProjects.Count == 0)
-    {
-        <div class="card project-card" style="grid-column:1/-1;text-align:center;padding:48px 24px">
-            <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.2" style="margin:0 auto 12px;opacity:.35"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            <p style="font-weight:500;margin:0 0 6px">هنوز پروژه‌ای ثبت نشده</p>
-            <p class="small secondary" style="margin:0">پروژه‌ها از پنل مدیریت اضافه می‌شوند.</p>
-        </div>
-    }
-    @foreach (var p in visibleProjects)
-    {
-        <div class="card project-card">
-            <div class="project-card-glow" aria-hidden="true"></div>
-            <div class="project-card-shine" aria-hidden="true"></div>
-            <span class="project-card-arrow" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            </span>
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;position:relative;z-index:2">
-                <div class="project-card-icon">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
-                        @((MarkupString)IconPath(p.IconName))
-                    </svg>
-                </div>
-                @if (p.Status == "active")
-                {
-                    <span class="project-status project-status-active">
-                        <span class="project-status-dot" aria-hidden="true"></span>
-                        فعال
-                    </span>
-                }
-                else
-                {
-                    <span class="project-status project-status-archived">آرشیو</span>
-                }
-            </div>
-            <p class="project-card-title">@p.Title</p>
-            <p class="project-card-desc small secondary">@p.Description</p>
-            <div class="project-card-tags">
-                @foreach (var t in p.TechStack)
-                {
-                    <span class="tech-tag">@t</span>
-                }
-            </div>
-            @if (p.RepoUrl is not null || p.DemoUrl is not null)
-            {
-                <div class="project-links">
-                    @if (p.RepoUrl is not null)
-                    {
-                        <a href="@p.RepoUrl" target="_blank" rel="noopener">گیت‌هاب ↗</a>
-                    }
-                    @if (p.DemoUrl is not null)
-                    {
-                        <a href="@p.DemoUrl">دمو ↗</a>
-                    }
-                </div>
-            }
-        </div>
-    }
-
-    <a href="@SiteOptionsAccessor.Value.GitHubUrl" target="_blank" rel="noopener"
-       class="card project-card project-card-cta">
-        <div class="project-card-glow" aria-hidden="true"></div>
-        <div class="project-card-shine" aria-hidden="true"></div>
-        <div class="project-card-cta-inner">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg>
-            <span class="small">مشاهده در گیت‌هاب</span>
-        </div>
-    </a>
+<div class="row" role="tablist" aria-label="فیلتر وضعیت" style="margin:16px 0 20px">
+    <a class="chip @(StatusFilter == null ? "on" : "")" href="/projects" role="tab">همه</a>
+    <a class="chip @(StatusFilter == "active" ? "on" : "")" href="/projects?status=active" role="tab">فعال</a>
+    <a class="chip @(StatusFilter == "archived" ? "on" : "")" href="/projects?status=archived" role="tab">بایگانی</a>
+    <span class="mu small sp-end">@visible.Count.ToPersian() پروژه</span>
 </div>
 
+@if (visible.Count == 0)
+{
+    <div class="card center"><p style="font-weight:700">هنوز پروژه‌ای ثبت نشده</p><p class="mu small">پروژه‌ها از پنل مدیریت اضافه می‌شوند.</p></div>
+}
+else
+{
+    <div class="g c3">
+        @foreach (var p in visible) { <ProjectCard Project="p" /> }
+        @if (!string.IsNullOrWhiteSpace(SiteOptionsAccessor.Value.GitHubUrl))
+        {
+            <a class="card center" href="@SiteOptionsAccessor.Value.GitHubUrl" target="_blank" rel="noopener" style="display:grid;place-items:center">
+                <span>مشاهده همه در گیت‌هاب</span>
+            </a>
+        }
+    </div>
+}
+
 @code {
+    [SupplyParameterFromQuery(Name = "status")] public string? StatusFilter { get; set; }
     [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
 
-    private List<ProjectItem> visibleProjects = [];
-    private List<string> categories = [];
+    private List<ProjectItem> visible = [];
 
     protected override async Task OnInitializedAsync()
     {
-        visibleProjects = await ProjectSvc.GetVisibleAsync(Category);
-        categories = (await ProjectSvc.GetCategoriesAsync()).ToList();
+        var all = await ProjectSvc.GetVisibleAsync(Category);
+        visible = StatusFilter switch
+        {
+            "active" => all.Where(p => p.Status == "active").ToList(),
+            "archived" => all.Where(p => p.Status == "archived").ToList(),
+            _ => all
+        };
     }
-
-    private string LabelFor(string category) => category switch
-    {
-        "backend" => "بک‌اند",
-        "opensource" => "اوپن‌سورس",
-        _ => category
-    };
-
-    private static string IconPath(string name) => name switch
-    {
-        "server" => "<path d=\"M4 4h16v6H4zM4 14h16v6H4z\"/><path d=\"M8 7h.01M8 17h.01\"/>",
-        "shield" => "<path d=\"M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z\"/>",
-        "chart" => "<path d=\"M4 20V10M10 20V4M16 20v-7M21 20H3\"/>",
-        _ => "<path d=\"m8 8-4 4 4 4M16 8l4 4-4 4M13 5l-2 14\"/>"
-    };
 }

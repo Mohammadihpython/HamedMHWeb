@@ -9,6 +9,7 @@ public interface IStatsService
     Task<PublicStatsDto> GetPublicStatsAsync(CancellationToken ct = default);
 
     Task<List<DailyVisitPoint>> GetLast7DaysAsync(CancellationToken ct = default);
+    Task<List<DailyVisitPoint>> GetLast30DaysAsync(CancellationToken ct = default);
 
     void RecordApiLatency(double milliseconds);
 

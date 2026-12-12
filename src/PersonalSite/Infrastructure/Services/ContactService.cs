@@ -11,7 +11,7 @@ public class ContactService(SiteDbContext db) : IContactService
 {
     private const int MaxMessageLength = 4000;
 
-    public async Task<ContactResult> SubmitAsync(string name, string email, string message,
+    public async Task<ContactResult> SubmitAsync(string name, string email, string message, string? subject = null,
         CancellationToken ct = default)
     {
         // Server-side validation — never trust the client.
@@ -30,6 +30,7 @@ public class ContactService(SiteDbContext db) : IContactService
         {
             Name = name,
             Email = email,
+            Subject = string.IsNullOrWhiteSpace(subject) ? null : WebUtility.HtmlEncode(subject.Trim().Length > 150 ? subject.Trim()[..150] : subject.Trim()),
             Message = message,
             CreatedAt = DateTime.UtcNow,
             IsRead = false

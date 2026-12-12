@@ -1,0 +1,96 @@
+@inject IBlogService Blog
+@inject IProjectService Projects
+@inject NavigationManager Nav
+<dialog id="cmdk" class="cmdk" aria-label="جستجو و دستورها" @onclose="OnClosed">
+    <div class="field" style="margin-bottom:8px">
+        <label for="cmdk-q">جستجو یا دستور</label>
+        <input id="cmdk-q" class="cmdk-input" dir="auto" autocomplete="off" placeholder="پست، پروژه یا صفحه…" value="@query" @oninput="OnInput" @onkeydown="OnKey" />
+    </div>
+    <div id="cmdk-list" role="listbox" aria-label="نتایج">
+        @foreach (var item in Filtered())
+        {
+            <button type="button" class="opt @(item == Filtered().ElementAtOrDefault(sel) ? "sel" : "")" role="option" aria-selected="@(item == Filtered().ElementAtOrDefault(sel))" @onclick="() => Go(item)">
+                <span>@item.Label</span><span class="mu small">@item.Hint</span>
+            </button>
+        }
+        @if (Filtered().Count == 0)
+        {
+            <p class="mu small" style="padding:12px">چیزی پیدا نشد. عبارت کوتاه‌تری امتحان کنید. <button type="button" class="btn sm" @onclick="Clear">پاک کردن</button></p>
+        }
+    </div>
+    <p class="note">↑↓ انتخاب · Enter اجرا · Esc بستن</p>
+</dialog>
+@code {
+    private string query = "";
+    private int sel;
+    private List<BlogPostListItem> posts = [];
+    private List<ProjectItem> projects = [];
+    private ElementReference inputRef;
+    private bool loaded;
+
+    private record Cmd(string Label, string Hint, string Url, string Kind);
+    private static readonly Cmd[] Commands =
+    [
+        new("تغییر حالت روشن/تاریک", "دستور", "__theme", "cmd"),
+        new("خانه", "صفحه", "/", "page"),
+        new("پروژه‌ها", "صفحه", "/projects", "page"),
+        new("وبلاگ", "صفحه", "/blog", "page"),
+        new("تماس", "صفحه", "/contact", "page"),
+        new("وضعیت سایت", "صفحه", "/status", "page"),
+        new("آمار", "صفحه", "/stats", "page"),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        posts = await Blog.GetPublishedAsync();
+        projects = await Projects.GetVisibleAsync();
+    }
+
+    private List<Cmd> Filtered()
+    {
+        var q = TextHelpers.NormalizeSearch(query);
+        var list = new List<Cmd>();
+        foreach (var c in Commands)
+            if (q.Length == 0 || TextHelpers.NormalizeSearch(c.Label).Contains(q)) list.Add(c);
+        foreach (var p in posts)
+            if (q.Length == 0 || TextHelpers.NormalizeSearch(p.Title).Contains(q) || TextHelpers.NormalizeSearch(p.Summary).Contains(q))
+                list.Add(new Cmd(TextHelpers.CleanTitle(p.Title), "پست", $"/blog/{p.Slug}", "post"));
+        foreach (var p in projects)
+            if (q.Length == 0 || TextHelpers.NormalizeSearch(p.Title).Contains(q) || TextHelpers.NormalizeSearch(p.Description).Contains(q))
+                list.Add(new Cmd(TextHelpers.CleanTitle(p.Title), "پروژه", $"/projects/{p.Slug}", "project"));
+        return q.Length == 0 ? list.Take(8).ToList() : list.Take(10).ToList();
+    }
+
+    private void OnInput(ChangeEventArgs e) { query = e.Value?.ToString() ?? ""; sel = 0; }
+    private void Clear() { query = ""; sel = 0; }
+
+    private async Task OnKey(KeyboardEventArgs e)
+    {
+        var items = Filtered();
+        if (e.Key == "ArrowDown") { sel = Math.Min(items.Count - 1, sel + 1); }
+        else if (e.Key == "ArrowUp") { sel = Math.Max(0, sel - 1); }
+        else if (e.Key == "Enter" && items.Count > 0) { await Go(items[Math.Clamp(sel, 0, items.Count - 1)]); }
+    }
+
+    private async Task Go(Cmd item)
+    {
+        if (item.Url == "__theme")
+        {
+            await JsInvoke("toggleTheme");
+        }
+        else Nav.NavigateTo(item.Url);
+        await JsInvokeVoid("closeCmdk");
+    }
+
+    private void OnClosed() { query = ""; sel = 0; }
+
+    private async Task JsInvokeVoid(string fn)
+    {
+        try { await JSRuntime.InvokeVoidAsync(fn); } catch { }
+    }
+    private async Task JsInvoke(string fn)
+    {
+        try { await JSRuntime.InvokeVoidAsync(fn); } catch { }
+    }
+    [Inject] public IJSRuntime JSRuntime { get; set; } = default!;
+}

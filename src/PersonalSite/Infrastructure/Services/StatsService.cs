@@ -81,6 +81,25 @@ public class StatsService(
         return result;
     }
 
+    public async Task<List<DailyVisitPoint>> GetLast30DaysAsync(CancellationToken ct = default)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<Data.SiteDbContext>();
+        var cutoff = DateTime.UtcNow.Date.AddDays(-29);
+        var rows = await db.SiteVisits.AsNoTracking()
+            .Where(v => v.CreatedAt >= cutoff && v.IpHash != "")
+            .Select(v => new { v.CreatedAt, v.IpHash }).ToListAsync(ct);
+        var result = new List<DailyVisitPoint>(30);
+        for (var i = 29; i >= 0; i--)
+        {
+            var date = DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(-i));
+            var dayStart = date.ToDateTime(TimeOnly.MinValue);
+            var dayEnd = dayStart.AddDays(1);
+            result.Add(new DailyVisitPoint(date, rows.Where(r => r.CreatedAt >= dayStart && r.CreatedAt < dayEnd).Select(r => r.IpHash).Distinct().Count()));
+        }
+        return result;
+    }
+
     public void RecordApiLatency(double milliseconds) => _latencies.Add(milliseconds);
 
     public double GetAverageApiLatency() => _latencies.Average();

@@ -414,6 +414,9 @@ namespace PersonalSite.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Subject")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("IsRead", "CreatedAt");
@@ -485,6 +488,9 @@ namespace PersonalSite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DecisionsJson")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("DemoUrl")
                         .HasColumnType("TEXT");
 
@@ -492,18 +498,37 @@ namespace PersonalSite.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("DiagramNodes")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("IconName")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("IsFeatured")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Order")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Problem")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RelatedPostSlug")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("RepoUrl")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Result")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Slug")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Solution")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("Status")

@@ -1,4 +1,4 @@
-@page "/admin/projects"
+﻿@page "/admin/projects"
 @rendermode InteractiveServer
 @layout AdminLayout
 @attribute [Authorize(Roles = "Admin")]
@@ -54,6 +54,13 @@
                 <input type="url" @bind="editing.DemoUrl"/>
             </div>
         </div>
+        <div class="field"><label>نمودار معماری (JSON: [{"label":"API","kind":"web"}] — خالی = بدون نمودار از تکنولوژی‌ها ساخته می‌شود)</label><textarea rows="2" dir="ltr" @bind="editing.DiagramNodes"></textarea></div>
+        <div class="field"><label><input type="checkbox" @bind="editing.IsFeatured" /> پروژه منتخب (نمایش در خانه)</label></div>
+        <div class="field"><label>مسئله (صفحه جزئیات، اختیاری)</label><textarea rows="3" @bind="editing.Problem"></textarea></div>
+        <div class="field"><label>راه‌حل (اختیاری)</label><textarea rows="3" @bind="editing.Solution"></textarea></div>
+        <div class="field"><label>تصمیم‌های کلیدی (JSON: [{"Decision":"…","Reason":"…"}]، اختیاری)</label><textarea rows="2" dir="ltr" @bind="editing.DecisionsJson"></textarea></div>
+        <div class="field"><label>نتیجه (اختیاری، فقط خودتان بنویسید)</label><textarea rows="2" @bind="editing.Result"></textarea></div>
+        <div class="field"><label>Slug نوشته مرتبط (اختیاری)</label><input type="text" dir="ltr" @bind="editing.RelatedPostSlug"/></div>
         <div style="display:flex;gap:8px">
             <button type="button" class="btn primary sm" @onclick="SaveAsync">ذخیره</button>
             <button type="button" class="btn sm" @onclick="() => editing = null">انصراف</button>

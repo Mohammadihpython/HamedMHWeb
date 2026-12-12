@@ -1,4 +1,4 @@
-@using PersonalSite.Components.Visualizations
+﻿@using PersonalSite.Components.Visualizations
 @page "/blog/{slug}"
 @inject IBlogService Blog
 @inject NavigationManager Navigation
@@ -37,7 +37,7 @@
 }
 else
 {
-    <div class="reading-progress-track"><div id="reading-progress"></div></div>
+    
 
     <div class="article-meta">
         @if (post.Category is not null)
@@ -51,7 +51,7 @@ else
         }
         <span>@string.Join(" · ", post.Tags) &middot; @post.ReadTimeMinutes.ToPersian()&nbsp;دقیقه مطالعه</span>
     </div>
-    <h1 style="font-size:22px;font-weight:500;margin:0 0 10px;line-height:1.6">@post.Title</h1>
+    <h1 style="margin:8px 0 10px">@TextHelpers.CleanTitle(post.Title)</h1>
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
         @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
         {
@@ -235,8 +235,20 @@ else
         </a>
     }
 
+    <div class="row" style="margin-top:20px">
+        <button type="button" class="btn sm" id="copy-link-btn">کپی لینک</button>
+        @if (prevPost is not null) { <a class="btn sm" href="/blog/@prevPost.Slug">نوشته قبلی</a> }
+    </div>
+    @if (relatedPosts.Count > 0)
+    {
+        <h2>نوشته‌های مرتبط</h2>
+        <div class="g c2">@foreach (var r in relatedPosts) { <PostCard Post="r" /> }</div>
+    }
+    <script>document.querySelectorAll(".markdown-body pre").forEach(function(pre){var w=document.createElement("div");w.className="codewrap";pre.parentNode.insertBefore(w,pre);w.appendChild(pre);var btn=document.createElement("button");btn.type="button";btn.className="copybtn";btn.textContent="کپی";btn.addEventListener("click",function(){navigator.clipboard?.writeText(pre.innerText);btn.textContent="کپی شد";setTimeout(function(){btn.textContent="کپی";},2000);});w.appendChild(btn);});</script>
     <script>
         (function(){
+            var b=document.getElementById('copy-link-btn');
+            if(b) b.addEventListener('click',function(){ navigator.clipboard?.writeText(location.href); b.textContent='کپی شد'; setTimeout(function(){b.textContent='کپی لینک';},2000); });
             if(typeof mermaid==='undefined') return;
             var container = document.querySelector('.markdown-body');
             if(!container) return;
@@ -257,6 +269,8 @@ else
 
     private Domain.BlogPost? post;
     private Domain.BlogPost? nextPost;
+    private Domain.BlogPost? prevPost;
+    private List<BlogPostListItem> relatedPosts = [];
     private bool? myVote;
     private Domain.SiteSettings? siteSettings;
     private string? htmlSource;
@@ -269,6 +283,12 @@ else
         if (post is not null)
         {
             nextPost = await Blog.GetNextPublishedPostAsync(post);
+            try {
+                var all = await Blog.GetPublishedAsync();
+                prevPost = all.Where(x => x.PublishedAt < post.PublishedAt).OrderByDescending(x => x.PublishedAt).Select(x => new Domain.BlogPost{ Slug = x.Slug, Title = x.Title }).FirstOrDefault();
+                relatedPosts = all.Where(x => x.Id != post.Id && x.Tags.Intersect(post.Tags).Any()).Take(2).ToList();
+                if (relatedPosts.Count == 0) relatedPosts = all.Where(x => x.Id != post.Id).Take(2).ToList();
+            } catch { }
             var visitorId = HttpAccessor.HttpContext?.Request.Cookies["ps_vid"];
             var ipHash = PersonalSite.Infrastructure.Middleware.VisitTrackingMiddleware
                 .HashIp(HttpAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString(), Config);

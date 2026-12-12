@@ -18,13 +18,26 @@ public class ProjectService(SiteDbContext db) : IProjectService
         if (!string.IsNullOrWhiteSpace(category) && category != "all")
             query = query.Where(p => p.Category == category);
 
-        return await query
+        // SPEC bug 6: a project needs a title and a description to be public.
+        var projects = await query
+            .Where(p => p.Title != "" && p.Description != "" && p.Slug != "")
             .OrderBy(p => p.Order).ThenBy(p => p.Id)
-            .Select(p => new ProjectItem(
-                p.Id, p.Title, p.Slug, p.Description, p.TechStack, p.Category, p.IconName,
-                p.RepoUrl, p.DemoUrl, p.Status == ProjectStatus.Active ? "active" : "archived"))
             .ToListAsync(ct);
+        return projects.Select(ToItem).ToList();
     }
+
+    public async Task<ProjectItem?> GetBySlugAsync(string slug, CancellationToken ct = default)
+    {
+        var p = await db.Projects.AsNoTracking()
+            .FirstOrDefaultAsync(x => x.Slug == slug && x.Title != "" && x.Description != "", ct);
+        return p is null ? null : ToItem(p);
+    }
+
+    private static ProjectItem ToItem(Project p) => new(
+        p.Id, TextHelpers.CleanTitle(p.Title), p.Slug, p.Description, p.TechStack, p.Category, p.IconName,
+        p.RepoUrl, p.DemoUrl, p.Status == ProjectStatus.Active ? "active" : "archived",
+        p.IsFeatured, TextHelpers.InferDiagram(p), p.Problem, p.Solution,
+        TextHelpers.ParseDecisions(p.DecisionsJson), p.Result, p.RelatedPostSlug);
 
     public async Task<List<string>> GetCategoriesAsync(CancellationToken ct = default) =>
         await db.ProjectCategories.AsNoTracking()

@@ -3,313 +3,134 @@
 @inject IProjectService Projects
 @inject IStatsService Stats
 @inject IAboutMeService AboutMeService
+@inject IHealthSampler Health
 
 <PageTitle>@SiteOptionsAccessor.Value.Brand — @SiteOptionsAccessor.Value.Tagline</PageTitle>
 
-<div class="spa-container">
-
-<!-- ═══════════════════════════════════════════════════════════════ HERO ═══ -->
-<section id="hero" class="spa-hero">
-    <div class="hero-bg" aria-hidden="true">
-        <div class="hero-blob hero-blob-1"></div>
-        <div class="hero-blob hero-blob-2"></div>
-        <div class="hero-blob hero-blob-3"></div>
-        <div class="hero-ring hero-ring-1"></div>
-        <div class="hero-ring hero-ring-2"></div>
-    </div>
-
-    <!-- Floating skill chips scattered around hero -->
-    @if (aboutMe?.Skills?.Count > 0)
-    {
-        <div class="hero-floats" aria-hidden="true">
-            @{
-                var displaySkills = aboutMe.Skills.Take(8).ToList();
-            }
-            @for (int i = 0; i < displaySkills.Count; i++)
-            {
-                var hue = SkillHue(displaySkills[i]);
-                <div class="hero-float-chip pos-@i" style="--skill-hue:@hue">
-                    <span class="chip-dot"></span>
-                    <span class="chip-glow"></span>
-                    <span class="chip-shimmer"></span>
-                    @displaySkills[i]
-                </div>
-            }
-        </div>
-    }
-
-    <div class="hero-content">
+<section class="hero">
+    <div>
         @if (SiteOptionsAccessor.Value.AvailableForWork)
+        { <span class="live">در دسترس برای همکاری</span> }
+        <h1>@SiteOptionsAccessor.Value.OwnerName</h1>
+        <p class="mu" style="font-size:17px;max-width:46ch"><bdi>@SiteOptionsAccessor.Value.Tagline</bdi></p>
+        @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
+        { <p class="lead">@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p> }
+        <div class="row" style="margin-top:16px">
+            <a class="btn pri" href="/projects">پروژه‌ها</a>
+            <a class="btn" href="/blog">وبلاگ</a>
+        </div>
+    </div>
+    <RequestTrace />
+</section>
+
+@if (stats is not null)
+{
+    <a class="card strip" href="/status" style="margin-top:20px" aria-label="وضعیت سایت و آمار">
+        <span class="live">سایت سالم است</span>
+        <span class="mu">آپ‌تایم ۲۴ ساعت اخیر: <bdi>@stats.UptimePercent.ToPersian()٪</bdi></span>
+        <span class="mu">بازدید ۳۰ روز اخیر: <bdi>@last30.ToPersian()</bdi></span>
+        <span class="tag">مشاهده وضعیت و آمار ←</span>
+    </a>
+}
+
+@if (aboutMe?.Skills?.Count > 0)
+{
+    <h2>ابزارها بر اساس لایه</h2>
+    <div class="card">
+        @foreach (var layer in LayersInOrder())
         {
-            <div class="availability-badge">
-                <span class="availability-indicator">
-                    <span class="availability-dot"></span>
-                    <span class="availability-pulse"></span>
+            <div class="layer" style="--c:@LayerColor(layer.Kind)">
+                <b>@layer.Label</b>
+                <span class="row" style="flex:1">
+                    @foreach (var s in SkillsOf(layer.Kind)) { <span class="chip"><bdi>@s</bdi></span> }
                 </span>
-                در دسترس برای همکاری
+                <span class="mu small">@layer.Kind</span>
             </div>
         }
-
-        <div class="hero-text">
-            <h1 class="hero-title">
-                <span class="hero-title-name">@SiteOptionsAccessor.Value.OwnerName</span>
-                <span class="hero-title-tag">@SiteOptionsAccessor.Value.Tagline</span>
-            </h1>
-
-            @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
-            {
-                <div class="hero-bio-card">
-                    <p>@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p>
-                </div>
-            }
-        </div>
-
-        <div class="hero-cta">
-            <a href="#projects" class="btn primary hero-btn">
-                <span>پروژه‌ها</span>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-            </a>
-            <a href="#articles" class="btn hero-btn">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
-                <span>وبلاگ</span>
-            </a>
-        </div>
     </div>
-
-    <div class="hero-scroll-hint" aria-hidden="true">
-        <span>اسکرول کنید</span>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-    </div>
-</section>
-
-<!-- ═══════════════════════════════════════════════════════════ ABOUT ═══ -->
-<section id="about" class="spa-section spa-about">
-    <div class="section-header">
-        <h2 class="section-title">درباره من</h2>
-    </div>
-
-    @if (aboutMe?.Skills?.Count > 0)
-    {
-        <div class="card skills-card">
-            <div class="skills-card-head">
-                <strong class="small">مهارت‌ها</strong>
-                <span class="skills-card-count">
-                    <span class="skills-card-count-num">@aboutMe.Skills.Count.ToPersian()</span>
-                    <span class="skills-card-count-label">مهارت</span>
-                </span>
-            </div>
-            <div class="skills-grid">
-                @foreach (var skill in aboutMe.Skills)
-                {
-                    var hue = SkillHue(skill);
-                    <span class="skill-pill" style="--skill-hue:@hue">
-                        <span class="skill-pill-glow" aria-hidden="true"></span>
-                        <span class="skill-pill-shimmer" aria-hidden="true"></span>
-                        <span class="skill-pill-dot" aria-hidden="true"></span>
-                        <span class="skill-pill-text">@skill</span>
-                    </span>
-                }
-            </div>
-        </div>
-    }
-
-    @if (aboutMe?.WorkExperiences?.Count > 0)
-    {
-        <div class="vtimeline">
-            @foreach (var item in aboutMe.WorkExperiences)
-            {
-                <div class="vtimeline-item">
-                    <div class="vtimeline-marker">
-                        <div class="vtimeline-dot"></div>
-                        @if (item != aboutMe.WorkExperiences.Last())
-                        {
-                            <div class="vtimeline-line"></div>
-                        }
-                    </div>
-                    <div class="vtimeline-content">
-                        <span class="vtimeline-period">@item.Period</span>
-                        <h3 class="vtimeline-title">@item.Title</h3>
-                        @if (!string.IsNullOrEmpty(item.Company))
-                        {
-                            <span class="vtimeline-company">@item.Company</span>
-                        }
-                        <p class="vtimeline-desc">@item.Description</p>
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</section>
-
-<!-- ══════════════════════════════════════════════════════ PROJECTS ═══ -->
-@if (projects?.Count > 0)
-{
-    <section id="projects" class="spa-section spa-projects">
-        <div class="section-header">
-            <h2 class="section-title">پروژه‌ها</h2>
-            <NavLink href="/projects" class="section-link">
-                همه پروژه‌ها
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </NavLink>
-        </div>
-        <div class="carousel" role="region" aria-label="پروژه‌ها">
-            <div class="carousel-inner">
-                <div class="carousel-track">
-                    @foreach (var project in projects)
-                    {
-                        var cardHue = SkillHue(project.TechStack.FirstOrDefault() ?? "default");
-                        <div class="carousel-card carousel-card-skill" style="--skill-hue:@cardHue">
-                            <div class="carousel-card-glow" aria-hidden="true"></div>
-                            <div class="carousel-card-shimmer" aria-hidden="true"></div>
-                            <div class="carousel-card-dot" aria-hidden="true"></div>
-                            <div class="carousel-card-colorbar" style="background: hsl(var(--skill-hue) 70% 55%)" aria-hidden="true"></div>
-                            <div class="carousel-card-header">
-                                <div class="project-card-icon">
-                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                                </div>
-                                <span class="project-status @((project.Status == "Active") ? "project-status-active" : "project-status-archived")">
-                                    @if (project.Status == "Active")
-                                    {
-                                        <span class="project-status-dot"></span>
-                                    }
-                                    @(project.Status == "Active" ? "فعال" : "بایگانی")
-                                </span>
-                            </div>
-                            <h3 class="carousel-card-title">@project.Title</h3>
-                            <p class="carousel-card-desc">@project.Description</p>
-                            <div class="carousel-card-tags">
-                                @foreach (var tech in project.TechStack.Take(3))
-                                {
-                                    var hue = SkillHue(tech);
-                                    <span class="skill-chip-small" style="--skill-hue:@hue">@tech</span>
-                                }
-                                @if (project.TechStack.Count > 3)
-                                {
-                                    <span class="skill-chip-more-small">+@(project.TechStack.Count - 3)</span>
-                                }
-                            </div>
-                            <div class="carousel-card-footer">
-                                <NavLink href="@($"/projects/{project.Slug}")" class="btn sm">جزئیات</NavLink>
-                                @if (!string.IsNullOrEmpty(project.RepoUrl))
-                                {
-                                    <a href="@project.RepoUrl" target="_blank" rel="noopener" class="btn sm">
-                                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                                        کد
-                                    </a>
-                                }
-                            </div>
-                        </div>
-                    }
-                </div>
-                <div class="carousel-nav" role="group" aria-label="ناوبری اسلایدها">
-                    <button type="button" class="carousel-btn carousel-prev" aria-label="اسلاید قبلی" disabled>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                    </button>
-                    <button type="button" class="carousel-btn carousel-next" aria-label="اسلاید بعدی">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </section>
 }
 
-<!-- ═══════════════════════════════════════════════════════ ARTICLES ═══ -->
-@if (posts?.Count > 0)
+@if (aboutMe?.WorkExperiences?.Count > 0)
 {
-    <section id="articles" class="spa-section spa-articles">
-        <div class="section-header">
-            <h2 class="section-title">نوشته‌های اخیر</h2>
-            <NavLink href="/blog" class="section-link">
-                همه نوشته‌ها
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
-            </NavLink>
-        </div>
-        <div class="carousel" role="region" aria-label="نوشته‌ها">
-            <div class="carousel-inner">
-                <div class="carousel-track">
-                    @foreach (var post in posts)
-                    {
-                        var hue = SkillHue(post.CategoryName ?? "default");
-                        <div class="carousel-card carousel-card-skill" style="--skill-hue:@hue">
-                            <div class="carousel-card-glow" aria-hidden="true"></div>
-                            <div class="carousel-card-shimmer" aria-hidden="true"></div>
-                            <div class="carousel-card-dot" aria-hidden="true"></div>
-                            <div class="carousel-card-colorbar" style="background: hsl(var(--skill-hue) 70% 55%)" aria-hidden="true"></div>
-                            <div class="carousel-card-header">
-                                <div class="project-card-icon">
-                                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18M8 8h4M8 12h4"/></svg>
-                                </div>
-                                <span class="project-status">
-                                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                                    @post.ReadTimeMinutes.ToPersian() دقیقه
-                                </span>
-                            </div>
-                            <h3 class="carousel-card-title">@post.Title</h3>
-                            <p class="carousel-card-desc">@post.Summary</p>
-                            <div class="carousel-card-tags">
-                                @if (!string.IsNullOrEmpty(post.CategoryName))
-                                {
-                                    var tagHue = SkillHue(post.CategoryName);
-                                    <span class="skill-chip-small" style="--skill-hue:@tagHue">@post.CategoryName</span>
-                                }
-                                <span class="skill-chip-more-small">
-                                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                                    @post.ViewCount.ToPersian()
-                                </span>
-                            </div>
-                            <div class="carousel-card-footer">
-                                <NavLink href="@($"/blog/{post.Slug}")" class="btn sm">خواندن</NavLink>
-                            </div>
-                        </div>
-                    }
-                </div>
-                <div class="carousel-nav" role="group" aria-label="ناوبری اسلایدها">
-                    <button type="button" class="carousel-btn carousel-prev" aria-label="اسلاید قبلی" disabled>
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                    </button>
-                    <button type="button" class="carousel-btn carousel-next" aria-label="اسلاید بعدی">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                    </button>
-                </div>
+    <h2>مسیر شغلی</h2>
+    <div class="tl">
+        @foreach (var job in aboutMe.WorkExperiences)
+        {
+            <div class="job">
+                <span class="mu small"><bdi>@job.Period</bdi></span>
+                <h3>@job.Title @if (!string.IsNullOrEmpty(job.Company)) { <span class="mu">— @job.Company</span> }</h3>
+                @if (!string.IsNullOrEmpty(job.Location)) { <span class="mu small">@job.Location</span> }
+                <p class="mu">@job.Description</p>
             </div>
-        </div>
-    </section>
+        }
+    </div>
 }
 
-<!-- ═══════════════════════════════════════════════════════════ CTA ═══ -->
-<section class="spa-cta">
-    <div class="cta-content">
-        <h2>برای همکاری آماده‌ام</h2>
-        <p>اگر پروژه‌ای دارید یا می‌خواهید صحبت کنیم، خوشحال می‌شوم پیام دهید.</p>
-        <NavLink href="/contact" class="btn primary">تماس با من</NavLink>
+@if (featuredProjects.Count > 0)
+{
+    <h2>پروژه‌های منتخب</h2>
+    <div class="g c3">
+        @foreach (var p in featuredProjects) { <ProjectCard Project="p" /> }
     </div>
-</section>
+}
 
-</div>
+@if (latestPosts.Count > 0)
+{
+    <h2>آخرین نوشته‌ها</h2>
+    <div class="g c2">
+        @foreach (var p in latestPosts) { <PostCard Post="p" /> }
+    </div>
+}
+
+<section class="card" style="margin-top:48px">
+    <h2 style="margin-top:0">برای همکاری آماده‌ام</h2>
+    <p class="mu">اگر پروژه‌ای دارید یا می‌خواهید صحبت کنیم، خوشحال می‌شوم پیام دهید.</p>
+    <div class="row" style="margin-top:12px">
+        <a class="btn pri" href="/contact">تماس با من</a>
+        <form onsubmit="return subscribeNews(this)" class="row">
+            <span style="min-width:200px"><input class="inp" type="email" name="email" required placeholder="you@example.com" aria-label="ایمیل خبرنامه" autocomplete="email" dir="ltr" /></span>
+            <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)" aria-hidden="true" />
+            <button type="submit" class="btn">عضویت در خبرنامه</button>
+        </form>
+    </div>
+    <span class="news-msg small" role="status" aria-live="polite"></span>
+</section>
 
 @code {
-    private Application.PublicStatsDto? stats;
+    private PublicStatsDto? stats;
     private Domain.AboutMe? aboutMe;
-    private List<Application.BlogPostListItem>? posts;
-    private List<Application.ProjectItem>? projects;
+    private List<ProjectItem> featuredProjects = [];
+    private List<BlogPostListItem> latestPosts = [];
+    private int last30;
+
+    private static string LayerColor(string kind) => kind switch { "data" => "var(--data)", "ui" => "var(--ui)", _ => "var(--web)" };
+    private IEnumerable<(string Label, string Kind)> LayersInOrder()
+    {
+        var seen = new List<(string, string)>();
+        foreach (var s in aboutMe!.Skills)
+        {
+            var l = TextHelpers.LayerFor(s);
+            if (!seen.Contains(l)) seen.Add(l);
+        }
+        return seen;
+    }
+    private IEnumerable<string> SkillsOf(string kind) =>
+        aboutMe!.Skills.Where(s => TextHelpers.LayerFor(s).Kind == kind);
 
     protected override async Task OnInitializedAsync()
     {
         stats = await Stats.GetPublicStatsAsync();
         aboutMe = await AboutMeService.GetAsync();
-        posts = await Blog.GetPublishedAsync();
-        projects = await Projects.GetVisibleAsync();
-    }
-
-    private static int SkillHue(string skill)
-    {
-        unchecked
+        var allPosts = await Blog.GetPublishedAsync();
+        latestPosts = allPosts.Take(2).ToList();
+        var allProjects = await Projects.GetVisibleAsync();
+        featuredProjects = allProjects.Where(p => p.IsFeatured).Take(3).ToList();
+        if (featuredProjects.Count == 0) featuredProjects = allProjects.Take(3).ToList();
+        try
         {
-            int hash = 17;
-            foreach (var ch in skill)
-                hash = hash * 31 + char.ToLowerInvariant(ch);
-            return Math.Abs(hash) % 360;
+            var days = await Stats.GetLast30DaysAsync();
+            last30 = days.Sum(d => d.Visits);
         }
+        catch { last30 = 0; }
     }
 }

@@ -26,10 +26,26 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
         if (!string.IsNullOrWhiteSpace(search))
         {
             var term = search.Trim();
+            var norm = TextHelpers.NormalizeSearch(term);
+            // Fallback LIKE keeps the query index-friendly; normalisation is
+            // applied in memory below (FTS5 not assumed present on all hosts).
             query = query.Where(p =>
                 EF.Functions.Like(p.Title, $"%{term}%") ||
                 EF.Functions.Like(p.Summary, $"%{term}%") ||
                 EF.Functions.Like(p.ContentMarkdown, $"%{term}%"));
+            var pre = await query.OrderByDescending(p => p.PublishedAt).ToListAsync(ct);
+            return pre.Where(p => norm.Length == 0
+                    || TextHelpers.NormalizeSearch(p.Title).Contains(norm)
+                    || TextHelpers.NormalizeSearch(p.Summary).Contains(norm)
+                    || TextHelpers.NormalizeSearch(p.ContentMarkdown).Contains(norm)
+                    || TextHelpers.NormalizeSearch(term).Contains(TextHelpers.NormalizeSearch(p.Title)))
+                .Select(p => new BlogPostListItem(
+                    p.Id, TextHelpers.CleanTitle(p.Title), p.Slug,
+                    TextHelpers.ToPlainText(p.Summary, 220), p.ReadTimeMinutes, p.PublishedAt,
+                    p.CreatedAt, p.UpdatedAt, p.IsFeatured, p.Tags,
+                    p.CategoryId, p.Category?.Name, p.Category?.Slug, p.Category?.AccentColor, p.Category?.IconName,
+                    p.ViewCount, p.LikeCount, p.Comments.Count))
+                .ToList();
         }
 
         return await query
@@ -193,6 +209,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
     public async Task<BlogPost> SaveAsync(BlogPost post, CancellationToken ct = default)
     {
         // Server-side content pipeline: render once at save time.
+        post.Title = TextHelpers.CleanTitle(post.Title);
         post.Slug = SlugGenerator.EnsureSlug(post.Slug, post.Title);
         var isHtmlPost = !string.IsNullOrWhiteSpace(post.HtmlFilePath);
         post.Summary = string.IsNullOrWhiteSpace(post.Summary)

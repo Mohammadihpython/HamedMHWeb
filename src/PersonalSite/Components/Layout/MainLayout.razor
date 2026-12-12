@@ -1,87 +1,84 @@
 ﻿@inherits LayoutComponentBase
 @inject ISiteSettingsService SiteSettingsSvc
+@inject NavigationManager Nav
 
-<div class="shell">
-    <a href="#main-content" class="skip-link">پرش به محتوای اصلی</a>
-    <header class="topbar">
-        <div class="container topbar-inner">
-            <div style="display:flex;align-items:center;gap:8px">
-                @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
-                {
-                    <img src="@siteSettings.ProfileImageUrl" alt="@SiteOptionsAccessor.Value.OwnerName" class="topbar-avatar" />
-                }
-                <NavLink href="/" class="brand">@SiteOptionsAccessor.Value.Brand</NavLink>
-            </div>
-            <nav class="nav" aria-label="ناوبری اصلی">
-                <a href="/" class="nav-link">درباره من</a>
-                <NavLink href="/blog" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">وبلاگ</NavLink>
-                <NavLink href="/projects" class="nav-link" ActiveClass="active">پروژه‌ها</NavLink>
-                <NavLink href="/stats" class="nav-link" ActiveClass="active">آمار</NavLink>
-                <NavLink href="/contact" class="nav-link" ActiveClass="active">تماس</NavLink>
-            </nav>
-            <div style="display:flex;align-items:center;gap:8px">
-                <button type="button" class="icon-btn theme-toggle" title="تغییر حالت روشن/تاریک" aria-label="تغییر حالت روشن/تاریک" aria-pressed="false">
-                    <svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-                    <svg class="icon-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-                </button>
-                <button type="button" class="icon-btn nav-toggle" aria-label="باز کردن منو" aria-expanded="false" aria-controls="mobile-drawer" onclick="toggleMobileNav(this)">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
-                </button>
-            </div>
-        </div>
-        <nav id="mobile-drawer" class="mobile-drawer" aria-label="منوی موبایل">
-            <a href="/" class="nav-link">درباره من</a>
-            <NavLink href="/blog" class="nav-link" ActiveClass="active" Match="NavLinkMatch.Prefix">وبلاگ</NavLink>
-            <NavLink href="/projects" class="nav-link" ActiveClass="active">پروژه‌ها</NavLink>
-            <NavLink href="/stats" class="nav-link" ActiveClass="active">آمار</NavLink>
-            <NavLink href="/contact" class="nav-link" ActiveClass="active">تماس</NavLink>
+<a href="#main-content" class="skip-link">پرش به محتوای اصلی</a>
+<header class="site-h">
+    <div class="wrap">
+        <a class="brand" href="/" style="margin-inline-end:0">
+            @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
+            { <img class="av" src="@siteSettings.ProfileImageUrl" alt="" /> }
+            else { <span class="av" style="display:grid;place-items:center;background:var(--s2);font-weight:900" aria-hidden="true">@BrandInitial</span> }
+            <span>@SiteOptionsAccessor.Value.Brand</span>
+        </a>
+        <nav class="nav" aria-label="ناوبری اصلی">
+            <NavLink href="/" Match="NavLinkMatch.All">خانه</NavLink>
+            <NavLink href="/projects" Match="NavLinkMatch.Prefix">پروژه‌ها</NavLink>
+            <NavLink href="/blog" Match="NavLinkMatch.Prefix">وبلاگ</NavLink>
+            <NavLink href="/contact" Match="NavLinkMatch.Prefix">تماس</NavLink>
         </nav>
-    </header>
+        <span style="margin-inline-start:auto"></span>
+        <button type="button" class="ib" data-cmdk-open aria-label="جستجو" title="جستجو (Ctrl+K)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button type="button" class="ib theme-toggle" title="تغییر حالت روشن/تاریک" aria-label="تغییر حالت روشن/تاریک" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+    </div>
+</header>
 
-    <main id="main-content" class="container content" tabindex="-1">
+<main id="main-content" tabindex="-1" style="position:relative">
+    <div class="prog" id="reading-progress" aria-hidden="true"></div>
+    <div class="wrap">
         @Body
-    </main>
+    </div>
+</main>
 
-    <footer class="footer">
-        <div class="container footer-inner">
-            <div class="footer-col footer-news">
-                <strong class="small">خبرنامه</strong>
-                <p class="small muted">هر وقت مطلب جدید بنویسم، یک ایمیل ساده دریافت می‌کنید.</p>
-                <form onsubmit="return subscribeNews(this)">
-                    <input type="email" name="email" required placeholder="you@example.com" aria-label="ایمیل خبرنامه" autocomplete="email" inputmode="email" dir="ltr" />
-                    <!-- honeypot -->
-                    <input type="text" name="website" tabindex="-1" autocomplete="off"
-                           style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"
-                           aria-hidden="true"/>
-                    <button type="submit" class="btn sm primary">عضویت</button>
-                    <span class="news-msg small" role="status" aria-live="polite"></span>
-                </form>
-            </div>
-            <div class="footer-col">
-                <span class="small">ساخته‌شده با ASP.NET Core و Blazor — SQLite، بدون وابستگی خارجی</span>
-                <span class="footer-links small" aria-label="پیوندهای پایین صفحه">
-                    <a href="@siteSettings.GitHubUrl" target="_blank" rel="noopener">گیت‌هاب</a>
-                    <a href="@siteSettings.LinkedInUrl" target="_blank" rel="noopener">لینکدین</a>
-                    <a href="/rss.xml">RSS</a>
-                    <a href="/status">وضعیت سایت</a>
-                    <a href="/api/public/stats">API آمار</a>
-                </span>
-            </div>
+<nav class="tabs" aria-label="ناوبری موبایل">
+    <NavLink href="/" Match="NavLinkMatch.All"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>خانه</NavLink>
+    <NavLink href="/projects" Match="NavLinkMatch.Prefix"><svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>پروژه‌ها</NavLink>
+    <NavLink href="/blog" Match="NavLinkMatch.Prefix"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 0-2 2V5z"/><path d="M16 3v18"/></svg>وبلاگ</NavLink>
+    <NavLink href="/contact" Match="NavLinkMatch.Prefix"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 7L2 7"/></svg>تماس</NavLink>
+</nav>
+
+<footer>
+    <div class="wrap">
+        <div class="row" style="justify-content:space-between">
+            <span class="mu small">ساخته‌شده با ASP.NET Core و Blazor — SQLite، بدون وابستگی خارجی</span>
+            <span class="row small">
+                @if (!string.IsNullOrWhiteSpace(siteSettings.GitHubUrl)) { <a href="@siteSettings.GitHubUrl" target="_blank" rel="noopener">گیت‌هاب</a> }
+                @if (!string.IsNullOrWhiteSpace(siteSettings.LinkedInUrl)) { <a href="@siteSettings.LinkedInUrl" target="_blank" rel="noopener">لینکدین</a> }
+                <a href="/rss.xml">RSS</a>
+                <a href="/status">وضعیت سایت</a>
+                <a href="/stats">آمار</a>
+                <a href="/api/public/stats">API آمار</a>
+                <a href="/admin/login">ورود مدیریت</a>
+            </span>
         </div>
-    </footer>
-</div>
+        <div class="card" style="margin-top:16px">
+            <strong>خبرنامه</strong>
+            <p class="mu small">هر وقت مطلب جدید بنویسم، یک ایمیل ساده دریافت می‌کنید.</p>
+            <form onsubmit="return subscribeNews(this)" class="row" style="margin-top:10px">
+                <span style="flex:1;min-width:200px"><input class="inp" type="email" name="email" required placeholder="you@example.com" aria-label="ایمیل خبرنامه" autocomplete="email" inputmode="email" dir="ltr" /></span>
+                <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)" aria-hidden="true" />
+                <button type="submit" class="btn pri">عضویت</button>
+            </form>
+            <span class="news-msg small" role="status" aria-live="polite"></span>
+        </div>
+    </div>
+</footer>
 
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
-    <script>mermaid.initialize({ startOnLoad: false, theme: 'default' });</script>
+<CommandPalette />
 
 <div id="blazor-error-ui" data-nosnippet>
-    خطایی رخ داد.
+    خطایی رخ داد. اتصال به سرور قطع شد.
     <a href="." class="reload">بارگذاری مجدد</a>
     <button type="button" class="dismiss" aria-label="بستن پیام خطا">✕</button>
 </div>
 
 @code {
     private Domain.SiteSettings siteSettings = new();
+    private string BrandInitial => string.IsNullOrWhiteSpace(SiteOptionsAccessor.Value.Brand) ? "?" : SiteOptionsAccessor.Value.Brand.Trim()[..1];
 
     protected override async Task OnInitializedAsync()
     {

@@ -6,32 +6,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <base href="/" />
     <ResourcePreloader />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["css/visualizations.css"]" />
     <link rel="stylesheet" href="@Assets["PersonalSite.styles.css"]" />
     <link rel="stylesheet" href="@Assets["css/redesign.css"]" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" id="hljs-light" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" id="hljs-dark" disabled />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" /></noscript>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
     <link rel="alternate" type="application/rss+xml" title="@SiteOptionsAccessor.Value.Brand" href="/rss.xml" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101113" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F5FB" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1B33" />
     <meta name="color-scheme" content="light dark" />
     <ImportMap />
     <HeadOutlet />
     <script>
-        // Theme: always defaults to LIGHT unless the user explicitly picked dark.
-        // Stored in localStorage so the choice survives navigation and new tabs.
+        // Theme follows system preference; saved choice wins. Set before paint (no flash).
         (function () {
             var t;
             try { t = localStorage.getItem('theme'); } catch (e) { t = null; }
-            if (t !== 'dark' && t !== 'light') t = 'light';
+            if (t !== 'dark' && t !== 'light') {
+                t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            }
             document.documentElement.setAttribute('data-theme', t);
         })();
     </script>

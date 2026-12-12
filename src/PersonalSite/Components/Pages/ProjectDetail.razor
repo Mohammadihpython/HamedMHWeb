@@ -1,0 +1,71 @@
+﻿@page "/projects/{slug}"
+@inject IProjectService ProjectSvc
+@inject IBlogService Blog
+
+<PageTitle>@(project?.Title ?? "پروژه پیدا نشد") — @SiteOptionsAccessor.Value.Brand</PageTitle>
+
+@if (project is null)
+{
+    <h1>پروژه پیدا نشد</h1>
+    <p class="mu">ممکن است حذف شده باشد.</p>
+    <a class="btn pri" href="/projects">بازگشت به پروژه‌ها</a>
+}
+else
+{
+    <div class="meta" style="margin-bottom:12px">
+        @if (project.Status == "active") { <span class="chip ok" style="border:1px solid var(--ok)">● فعال</span> }
+        else { <span class="chip">بایگانی</span> }
+        @foreach (var t in project.TechStack) { <span class="chip"><bdi>@t</bdi></span> }
+    </div>
+    <h1>@TextHelpers.CleanTitle(project.Title)</h1>
+    <p class="lead">@TextHelpers.ToPlainText(project.Description)</p>
+
+    @if (project.Diagram is { Count: >= 2 })
+    {
+        <h2>معماری</h2>
+        <div class="card"><ArchDiagram Nodes="project.Diagram" Vertical="true" AriaLabel="@($"معماری {project.Title}")" /></div>
+        <div class="meta" style="margin-top:8px"><span style="color:var(--web)">■ وب</span><span style="color:var(--data)">■ داده</span><span style="color:var(--ui)">■ زبان / نمایش</span><span style="color:var(--ok)">■ سالم</span></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(project.Problem))
+    { <h2>مسئله</h2><div class="card"><p>@project.Problem</p></div> }
+    @if (!string.IsNullOrWhiteSpace(project.Solution))
+    { <h2>راه‌حل</h2><div class="card"><p>@project.Solution</p></div> }
+    @if (project.Decisions is { Count: > 0 })
+    {
+        <h2>تصمیم‌های کلیدی</h2>
+        <div class="card scroll"><table><thead><tr><th>تصمیم</th><th>دلیل</th></tr></thead><tbody>
+            @foreach (var d in project.Decisions) { <tr><td>@d.Decision</td><td class="mu">@d.Reason</td></tr> }
+        </tbody></table></div>
+    }
+    @if (!string.IsNullOrWhiteSpace(project.Result))
+    { <h2>نتیجه</h2><div class="card"><p>@project.Result</p></div> }
+
+    <div class="row" style="margin-top:24px">
+        @if (!string.IsNullOrWhiteSpace(project.RepoUrl)) { <a class="btn pri" href="@project.RepoUrl" target="_blank" rel="noopener">کد در گیت‌هاب</a> }
+        @if (!string.IsNullOrWhiteSpace(project.DemoUrl)) { <a class="btn" href="@project.DemoUrl" target="_blank" rel="noopener">دموی زنده</a> }
+        <a class="btn" href="/projects">همه پروژه‌ها</a>
+    </div>
+
+    @if (related is not null)
+    {
+        <h2>نوشته مرتبط</h2>
+        <PostCard Post="related" />
+    }
+}
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    private ProjectItem? project;
+    private BlogPostListItem? related;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        project = await ProjectSvc.GetBySlugAsync(Slug);
+        related = null;
+        if (project is not null && !string.IsNullOrWhiteSpace(project.RelatedPostSlug))
+        {
+            var posts = await Blog.GetPublishedAsync();
+            related = posts.FirstOrDefault(p => p.Slug == project.RelatedPostSlug);
+        }
+    }
+}

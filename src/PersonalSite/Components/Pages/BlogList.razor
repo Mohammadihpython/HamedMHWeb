@@ -1,231 +1,162 @@
-@page "/blog"
-@rendermode InteractiveServer
+﻿@page "/blog"
 @inject IBlogService Blog
-@inject NavigationManager Navigation
 
-<PageTitle>@PageTitleText — @SiteOptionsAccessor.Value.Brand</PageTitle>
+<PageTitle>@(string.IsNullOrWhiteSpace(Query) ? "وبلاگ" : $"جستجو: {Query}") — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-@if (string.IsNullOrWhiteSpace(Query))
+<h1>@(string.IsNullOrWhiteSpace(Query) ? "وبلاگ" : "نتایج جستجو")</h1>
+
+<form method="get" action="/blog" class="search-form" role="search" id="blog-search-form" style="margin:16px 0" @onsubmit="OnSearchSubmit">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="blog-search-input" type="search" name="q" value="@searchText" @oninput="OnSearchInput" autocomplete="off" placeholder="جستجو در پست‌ها…" aria-label="جستجو" />
+    @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category" /> }
+    <button type="submit" class="btn pri" style="min-height:40px">جستجو</button>
+    @if (!string.IsNullOrWhiteSpace(searchText))
+    { <button type="button" class="btn" @onclick="ClearSearch" aria-label="پاک کردن جستجو">✕</button> }
+</form>
+
+@if (!string.IsNullOrWhiteSpace(searchText))
 {
-    <div class="list-toolbar">
-        <h1 class="page-title">وبلاگ</h1>
-        <form method="get" action="/blog" class="search-form" role="search" id="blog-search-form">
-            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="blog-search-input" type="search" name="q" value="@searchValue" autocomplete="off"
-                   placeholder="جستجو در پست‌ها…" aria-label="جستجو"/>
-            @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category"/> }
-            <button type="submit" class="search-submit" aria-label="جستجو">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            </button>
-        </form>
+    <p class="mu">@posts.Count.ToPersian() نتیجه برای «@searchText»</p>
+}
+
+@if (tagCounts.Count > 0)
+{
+    <div class="row" role="list" aria-label="برچسب‌ها" style="margin-bottom:20px">
+        <a class="chip @(string.IsNullOrEmpty(Tag) ? "on" : "")" href="@Href(null, Category)">همه</a>
+        @foreach (var (tag, count) in tagCounts)
+        {
+            <a class="chip @(Tag == tag ? "on" : "")" href="@Href(tag, Category)"><bdi>@tag</bdi> · @count.ToPersian()</a>
+        }
+    </div>
+}
+
+@if (posts.Count == 0)
+{
+    <div class="card center">
+        <p style="font-weight:700">@(string.IsNullOrWhiteSpace(searchText) ? "هنوز پستی منتشر نشده" : "چیزی پیدا نشد. عبارت کوتاه‌تری امتحان کنید.")</p>
+        @if (!string.IsNullOrWhiteSpace(searchText))
+        { <button type="button" class="btn pri" @onclick="ClearSearch" style="margin-top:12px">پاک کردن جستجو</button> }
     </div>
 }
 else
 {
-    <div class="search-hero">
-        <h1 class="page-title">نتایج جستجو</h1>
-        <form method="get" action="/blog" class="search-form search-form-hero" role="search" id="blog-search-form">
-            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input id="blog-search-input" type="search" name="q" value="@searchValue" autocomplete="off"
-                   placeholder="جستجو در پست‌ها…" aria-label="جستجو" autofocus/>
-            @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category"/> }
-            <a href="/blog" class="search-clear" aria-label="پاک کردن جستجو" title="پاک کردن">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-            </a>
-        </form>
-        <p class="search-summary">
-            <strong>@posts.Count.ToPersian()</strong> نتیجه برای «<span class="search-summary-query">@Query</span>»
-        </p>
-    </div>
-}
-
-@if (!string.IsNullOrWhiteSpace(Query))
-{
-    @if (activeCategoryName is not null)
+    @if (string.IsNullOrWhiteSpace(searchText) && string.IsNullOrWhiteSpace(Tag) && posts.Count > 0 && firstCode is not null)
     {
-        <div class="search-active-filters">
-            <span class="search-active-chip">دسته: @activeCategoryName</span>
-            <a href="@ClearFiltersHref" class="search-active-clear">حذف فیلترها</a>
+        <a class="card" href="/blog/@posts[0].Slug" style="display:block;margin-bottom:20px">
+            <div class="meta"><span class="tag">تازه‌ترین نوشته</span><span><bdi>@posts[0].ReadTimeMinutes.ToPersian()</bdi> دقیقه</span></div>
+            <h3 style="margin:8px 0">@TextHelpers.CleanTitle(posts[0].Title)</h3>
+            <p class="mu excerpt">@TextHelpers.ToPlainText(posts[0].Summary, 220)</p>
+            <div class="code" dir="ltr">@firstCode</div>
+        </a>
+    }
+    @foreach (var group in posts.GroupBy(p => TextHelpers.PersianYear(p.PublishedAt)).OrderByDescending(g => g.Key))
+    {
+        @if (string.IsNullOrWhiteSpace(searchText) && group.Key > 0)
+        { <h2>@group.Key.ToPersian()</h2> }
+        <div class="g c2">
+            @foreach (var post in group) { <PostCard Post="post" /> }
         </div>
     }
-}
-else
-{
-    @if (categories.Count > 0)
+    @if (popular.Count > 0)
     {
-        <div class="blog-category-row" role="tablist" aria-label="دسته‌بندی">
-            <NavLink href="@CategoryHref(null)" class="@(CategoryChipClass(null))" Match="NavLinkMatch.All" role="tab">
-                <span class="blog-category-row-dot" aria-hidden="true"></span>
-                همه
-            </NavLink>
-            @foreach (var c in categories)
+        <h2>پربازدیدترین‌ها</h2>
+        <div class="g c3">
+            @foreach (var p in popular)
             {
-                var catStyle = $"--cat-accent:{c.AccentColor ?? "var(--text-accent)"}";
-                <NavLink href="@CategoryHref(c.Slug)" class="@(CategoryChipClass(c.Slug))" role="tab" style="@catStyle">
-                    <span class="blog-category-row-dot" aria-hidden="true"></span>
-                    @c.Name
-                </NavLink>
+                <a class="card" href="/blog/@p.Slug"><h3>@TextHelpers.CleanTitle(p.Title)</h3><p class="mu small">@p.ViewCount.ToPersian() بازدید</p></a>
             }
         </div>
     }
 }
 
-@if (posts.Count == 0)
-{
-    <div class="search-empty">
-        <div class="search-empty-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.5">
-                <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
-            </svg>
-        </div>
-        <p class="search-empty-title">
-            @(string.IsNullOrWhiteSpace(Query) ? "هنوز پستی منتشر نشده" : "نتیجه‌ای پیدا نشد")
-        </p>
-        <p class="search-empty-text">
-            @(string.IsNullOrWhiteSpace(Query)
-                ? "اولین نوشته به‌زودی اینجا قرار می‌گیره. اگه می‌خوای باخبر بشی، عضو خبرنامه شو."
-                : "عبارت دیگری امتحان کن یا فیلتر دسته را تغییر بده.")
-        </p>
-        @if (string.IsNullOrWhiteSpace(Query))
-        {
-            <form method="post" action="/api/newsletter" style="display:flex;gap:8px;justify-content:center;margin-top:16px">
-                <input type="email" name="email" placeholder="ایمیل شما" style="max-width:180px;padding:6px 10px;border-radius:6px;border:1px solid var(--border);font-size:13px" />
-                <button type="submit" class="btn sm primary" style="white-space:nowrap">اطلاع بده</button>
-            </form>
-        }
-        else
-        {
-            <a href="/blog" class="btn sm" style="margin-top:14px">بازگشت به همه پست‌ها</a>
-        }
-    </div>
-}
-else
-{
-    <div class="post-list">
-        @foreach (var post in posts)
-        {
-            <a href="@($"/blog/{post.Slug}")" class="post-card-search">
-                <div class="post-card-glow" aria-hidden="true"></div>
-                <div class="post-card-shine" aria-hidden="true"></div>
-                <span class="post-card-arrow" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-                </span>
-                <p class="post-card-meta">
-                    @if (post.CategorySlug is not null && post.CategoryName is not null)
-                    {
-                        var catChipStyle = $"--cat-accent:{post.CategoryAccent ?? "var(--text-accent)"}";
-                        <span class="blog-category-chip" style="@catChipStyle">
-                            <span class="blog-category-chip-dot" aria-hidden="true"></span>
-                            @post.CategoryName
-                        </span>
-                    }
-                    @if (post.Tags.Any())
-                    {
-                        <span>· @string.Join(" · ", post.Tags.Take(2))</span>
-                    }
-                    @if (post.IsFeatured)
-                    {
-                        <span class="post-card-featured">· ویژه</span>
-                    }
-                    <span>· @post.ReadTimeMinutes.ToPersian() دقیقه</span>
-                </p>
-                <p class="post-card-title">@Highlight(post.Title, Query)</p>
-                <p class="post-card-summary small secondary">@Highlight(post.Summary, Query)</p>
-            </a>
-        }
-    </div>
-}
-
 @code {
     [SupplyParameterFromQuery(Name = "category")] public string? Category { get; set; }
     [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+    [SupplyParameterFromQuery(Name = "tag")] public string? Tag { get; set; }
 
     private List<BlogPostListItem> posts = [];
-    private List<BlogCategory> categories = [];
-    private string lastQuery = "";
-    private string lastCategory = "";
-    private string searchValue = "";
-    private string? activeCategoryName;
+    private List<BlogPostListItem> all = [];
+    private List<(string Tag, int Count)> tagCounts = [];
+    private List<BlogPostListItem> popular = [];
+    private string? firstCode;
+    private string lastKey = "";
+    private string searchText = "";
+    private System.Threading.CancellationTokenSource? searchCts;
 
-    private string PageTitleText =>
-        string.IsNullOrWhiteSpace(Query) ? "وبلاگ" : $"جستجو: {Query}";
-
-    protected override async Task OnInitializedAsync()
+    private string Href(string? tag, string? cat)
     {
-        categories = await Blog.GetCategoriesAsync();
-        lastQuery = Query ?? "";
-        lastCategory = Category ?? "";
-        searchValue = lastQuery;
-        activeCategoryName = !string.IsNullOrEmpty(Category)
-            ? categories.FirstOrDefault(c => c.Slug == Category)?.Name
-            : null;
-        posts = await Blog.GetPublishedAsync(
-            tag: null,
-            category: string.IsNullOrEmpty(lastCategory) ? null : lastCategory,
-            search: string.IsNullOrEmpty(lastQuery) ? null : lastQuery);
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Query)) parts.Add($"q={Uri.EscapeDataString(Query)}");
+        if (!string.IsNullOrEmpty(cat)) parts.Add($"category={Uri.EscapeDataString(cat)}");
+        if (!string.IsNullOrEmpty(tag)) parts.Add($"tag={Uri.EscapeDataString(tag)}");
+        return "/blog" + (parts.Count > 0 ? "?" + string.Join("&", parts) : "");
     }
 
+    protected override async Task OnInitializedAsync() => await Load();
     protected override async Task OnParametersSetAsync()
     {
-        var currentQuery = Query ?? "";
-        var currentCategory = Category ?? "";
-
-        // Only re-fetch when the URL-driven inputs actually change.
-        if (currentQuery == lastQuery && currentCategory == lastCategory)
-            return;
-
-        lastQuery = currentQuery;
-        lastCategory = currentCategory;
-        searchValue = currentQuery;
-        activeCategoryName = !string.IsNullOrEmpty(currentCategory)
-            ? categories.FirstOrDefault(c => c.Slug == currentCategory)?.Name
-            : null;
-
-        posts = await Blog.GetPublishedAsync(
-            tag: null,
-            category: string.IsNullOrEmpty(currentCategory) ? null : currentCategory,
-            search: string.IsNullOrEmpty(currentQuery) ? null : currentQuery);
+        var k = $"{Query}|{Category}|{Tag}";
+        if (k == lastKey) return;
+        await Load();
     }
 
-    private static MarkupString Highlight(string text, string? query)
+    private async Task Load()
     {
-        if (string.IsNullOrWhiteSpace(query)) return new MarkupString(text);
-        var escaped = text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
-        var q = System.Net.WebUtility.HtmlEncode(query);
-        var regex = new System.Text.RegularExpressions.Regex(
-            System.Text.RegularExpressions.Regex.Escape(q),
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        var highlighted = regex.Replace(escaped, m =>
-            $"<mark style=\"background:var(--bg-accent);color:var(--text-accent);padding:0 2px;border-radius:3px\">{m.Value}</mark>");
-        return new MarkupString(highlighted);
-    }
-
-    private string CategoryHref(string? slug)
-    {
-        var q = BuildNavQuery(Query, slug);
-        return string.IsNullOrEmpty(q) ? "/blog" : "/blog?" + q;
-    }
-
-    private string CategoryChipClass(string? slug) =>
-        string.Equals(Category, slug, StringComparison.Ordinal) || (string.IsNullOrEmpty(Category) && string.IsNullOrEmpty(slug))
-            ? "blog-category-chip blog-category-chip-active"
-            : "blog-category-chip";
-
-    private string ClearFiltersHref
-    {
-        get
+        lastKey = $"{Query}|{Category}|{Tag}";
+        searchText = Query ?? "";
+        all = await Blog.GetPublishedAsync();
+        tagCounts = all.SelectMany(p => p.Tags).GroupBy(t => t).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList();
+        popular = all.OrderByDescending(p => p.ViewCount).Take(3).ToList();
+        posts = await Blog.GetPublishedAsync(tag: Tag, category: Category, search: string.IsNullOrWhiteSpace(searchText) ? null : searchText);
+        firstCode = null;
+        if (posts.Count > 0)
         {
-            var parts = new List<string>();
-            if (!string.IsNullOrWhiteSpace(Query)) parts.Add($"q={Uri.EscapeDataString(Query)}");
-            return parts.Count == 0 ? "/blog" : "/blog?" + string.Join("&", parts);
+            try
+            {
+                var full = await Blog.GetPublishedBySlugAsync(posts[0].Slug);
+                var md = full?.ContentMarkdown ?? "";
+                var start = md.IndexOf("```", StringComparison.Ordinal);
+                if (start >= 0)
+                {
+                    var rest = md[(start + 3)..];
+                    var nl = rest.IndexOf('\n');
+                    if (nl >= 0) rest = rest[(nl + 1)..];
+                    var end = rest.IndexOf("```", StringComparison.Ordinal);
+                    var code = end >= 0 ? rest[..end] : rest;
+                    var lines = code.Split('\n').Take(8);
+                    firstCode = string.Join("\n", lines);
+                    if (string.IsNullOrWhiteSpace(firstCode)) firstCode = null;
+                }
+            }
+            catch { firstCode = null; }
         }
     }
 
-    private static string BuildNavQuery(string? q, string? category)
+    // In-place async search: typing only refreshes the list. No navigation,
+    // no page reload, so the input keeps focus and the caret stays put.
+    private async Task OnSearchInput(ChangeEventArgs e)
     {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(q)) parts.Add($"q={Uri.EscapeDataString(q)}");
-        if (!string.IsNullOrWhiteSpace(category)) parts.Add($"category={Uri.EscapeDataString(category)}");
-        return string.Join("&", parts);
+        searchText = e.Value?.ToString() ?? "";
+        searchCts?.Cancel();
+        searchCts = new System.Threading.CancellationTokenSource();
+        var token = searchCts.Token;
+        try { await Task.Delay(300, token); }
+        catch (TaskCanceledException) { return; }
+        if (token.IsCancellationRequested) return;
+        await RunSearchAsync();
+    }
+
+    private async Task OnSearchSubmit() => await RunSearchAsync();
+
+    private async Task ClearSearch()
+    {
+        searchText = "";
+        await RunSearchAsync();
+    }
+
+    private async Task RunSearchAsync()
+    {
+        posts = await Blog.GetPublishedAsync(tag: Tag, category: Category, search: string.IsNullOrWhiteSpace(searchText) ? null : searchText);
+        StateHasChanged();
     }
 }
