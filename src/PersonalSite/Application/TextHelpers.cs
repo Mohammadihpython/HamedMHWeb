@@ -26,13 +26,43 @@ public static class TextHelpers
     public static string Excerpt(BlogPostListItem p) =>
         !string.IsNullOrWhiteSpace(p.Summary) ? ToPlainText(p.Summary, 220) : string.Empty;
 
-    public static (string Label, string Kind) LayerFor(string skill) => skill.Trim().ToLowerInvariant() switch
+    /// <summary>Skill text may carry an explicit layer: "C#|ui". Plain names keep the guess.</summary>
+    public static (string Name, string? Kind) SplitSkill(string? skill)
     {
-        "c#" or "fsharp" or "f#" or "vb.net" or "razor" or "blazor" => ("زبان", "ui"),
-        "asp.net core" or "asp.net" or ".net" or "dotnet" or "html" or "css" or "javascript" or "typescript" or "react" or "vue" => ("وب", "web"),
-        "ef core" or "entity framework" or "postgresql" or "postgres" or "sqlite" or "sql server" or "mysql" or "redis" or "mongodb" => ("داده", "data"),
-        _ => ("وب", "web")
+        var raw = (skill ?? string.Empty).Trim();
+        var bar = raw.LastIndexOf('|');
+        if (bar > 0)
+        {
+            var kind = raw[(bar + 1)..].Trim().ToLowerInvariant();
+            if (kind is "ui" or "web" or "data") return (raw[..bar].Trim(), kind);
+        }
+        return (raw, null);
+    }
+
+    public static string SkillName(string? skill) => SplitSkill(skill).Name;
+
+    public static string JoinSkill(string name, string? kind) =>
+        string.IsNullOrWhiteSpace(kind) ? name.Trim() : $"{name.Trim()}|{kind}";
+
+    public static string LayerLabel(string kind) => kind switch
+    {
+        "ui" => "زبان",
+        "data" => "داده",
+        _ => "وب"
     };
+
+    public static (string Label, string Kind) LayerFor(string skill)
+    {
+        var (name, explicitKind) = SplitSkill(skill);
+        if (explicitKind is not null) return (LayerLabel(explicitKind), explicitKind);
+        return name.ToLowerInvariant() switch
+        {
+            "c#" or "fsharp" or "f#" or "vb.net" or "razor" or "blazor" => ("زبان", "ui"),
+            "asp.net core" or "asp.net" or ".net" or "dotnet" or "html" or "css" or "javascript" or "typescript" or "react" or "vue" => ("وب", "web"),
+            "ef core" or "entity framework" or "postgresql" or "postgres" or "sqlite" or "sql server" or "mysql" or "redis" or "mongodb" => ("داده", "data"),
+            _ => ("وب", "web")
+        };
+    }
 
     public static List<DiagramNode> ParseDiagram(string? json)
     {

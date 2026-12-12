@@ -1,9 +1,19 @@
 ﻿@page "/blog"
 @inject IBlogService Blog
+@inject ResumeStore Resume
 
 <PageTitle>@(string.IsNullOrWhiteSpace(Query) ? "وبلاگ" : $"جستجو: {Query}") — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
-<h1>@(string.IsNullOrWhiteSpace(Query) ? "وبلاگ" : "نتایج جستجو")</h1>
+<div class="row" style="justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+    <h1 style="margin:0">@(string.IsNullOrWhiteSpace(Query) ? "وبلاگ" : "نتایج جستجو")</h1>
+    @if (Resume.Url is { } resumeUrl)
+    {
+        <a class="btn" href="@resumeUrl" download aria-label="دانلود رزومه">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-inline-end:6px"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+            دانلود رزومه
+        </a>
+    }
+</div>
 
 <form method="get" action="/blog" class="search-form" role="search" id="blog-search-form" style="margin:16px 0" @onsubmit="OnSearchSubmit">
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>

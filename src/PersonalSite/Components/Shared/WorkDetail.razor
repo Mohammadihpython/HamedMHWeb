@@ -1,0 +1,13 @@
+@* Technical detail for one career item. The admin uploads an HTML file; the
+   button opens it in a new tab, served by /career-detail/{index}. *@
+@if (!string.IsNullOrWhiteSpace(Item.DetailHtml))
+{
+    <a class="btn sm" href="/career-detail/@Index" target="_blank" rel="noopener">
+        جزییات فنی و توضیحات
+    </a>
+}
+
+@code {
+    [Parameter, EditorRequired] public Domain.WorkExperience Item { get; set; } = default!;
+    [Parameter] public int Index { get; set; }
+}

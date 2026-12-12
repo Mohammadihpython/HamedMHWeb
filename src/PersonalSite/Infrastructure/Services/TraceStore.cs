@@ -21,9 +21,11 @@ public sealed class RequestTraceStore
     {
         _listener = new ActivityListener
         {
-            ShouldListenTo = s => s.Name == "PersonalSite.Requests"
-                || s.Name == "Microsoft.EntityFrameworkCore.Database.Command",
+            // EF Core 10 does not create ActivitySource spans for every provider,
+            // so database timings are recorded by TraceDbInterceptor instead.
+            ShouldListenTo = s => s.Name == "PersonalSite.Requests",
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
+            SampleUsingParentId = (ref ActivityCreationOptions<string> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStarted = _ => { },
             ActivityStopped = OnStopped
         };
@@ -33,44 +35,44 @@ public sealed class RequestTraceStore
     public sealed record SpanData(string Name, string Kind, double StartMs, double DurationMs, string Explanation);
     public sealed record TraceData(string Status, double TotalMs, List<SpanData> Spans);
 
+    /// <summary>Offset of a child activity from the start of its root request.</summary>
+    private static double OffsetFromRoot(Activity activity, Activity? root)
+    {
+        var start = root?.StartTimeUtc ?? activity.Parent?.StartTimeUtc;
+        if (start is null) return 0;
+        return Math.Max(0, (activity.StartTimeUtc - start.Value).TotalMilliseconds);
+    }
+
     private void OnStopped(Activity activity)
     {
-        // Only keep the root request activity (and its sampled children are
-        // kept via the root's own start/duration; EF activities created by
-        // the DbContext's own source are recorded when they stop under us).
-        if (activity.OperationName != "http.request")
-        {
-            // EF child: attach to parent trace if root already known, else buffer by trace id.
-            try
-            {
-                var (name, kind, expl) = Classify(activity);
-                var tid = activity.TraceId.ToString();
-                lock (_pendingLock)
-                {
-                    if (!_pending.TryGetValue(tid, out var list)) { list = []; _pending[tid] = list; }
-                    list.Add(new SpanData(name, kind, 0, Math.Max(0.1, activity.Duration.TotalMilliseconds), expl));
-                }
-                AttachChild(tid, new SpanData(name, kind, 0, Math.Max(0.1, activity.Duration.TotalMilliseconds), expl));
-            }
-            catch { }
-            return;
-        }
         try
         {
-            var spans = new List<SpanData>();
-            var rootStart = activity.StartTimeUtc;
-            EnumerateSpan(activity, rootStart, spans);
-            var total = activity.Duration.TotalMilliseconds;
-            var id = activity.TraceId.ToString();
-            if (_pending.TryRemove(id, out var childSpans))
+            if (activity.OperationName == "http.request")
             {
-                foreach (var cs in childSpans) spans.Add(cs with { StartMs = Math.Max(0, total / 2) });
-                // NOTE: EF child start offsets are not available after the fact;
-                // duration is real, horizontal offset is approximate. Never invent SQL.
+                var spans = new List<SpanData>();
+                EnumerateSpan(activity, activity.StartTimeUtc, spans);
+                var total = activity.Duration.TotalMilliseconds;
+                var id = activity.TraceId.ToString();
+                if (_pending.TryRemove(id, out var childSpans))
+                {
+                    // Child start offsets were measured when the child ran, so
+                    // they are real (not guesses).
+                    foreach (var cs in childSpans) spans.Add(cs);
+                }
+                if (_dbTotals.TryRemove(id, out var db))
+                    spans.Add(DbSpan(db));
+                _store[id] = (DateTime.UtcNow.AddMinutes(5),
+                    new TraceData("ok", total, spans.OrderBy(s => s.StartMs).Take(40).ToList()));
+                _count = _store.Count;
+                Prune();
+                return;
             }
-            _store[id] = (DateTime.UtcNow.AddMinutes(5), new TraceData("ok", total, spans.OrderBy(s => s.StartMs).Take(40).ToList()));
-            _count = _store.Count;
-            Prune();
+
+            // Child span of a request we traced: keep the real start offset.
+            var startMs = OffsetFromRoot(activity, activity.Parent);
+            var (name, kind, expl) = Classify(activity);
+            RecordChild(activity.TraceId.ToString(), new SpanData(
+                name, kind, startMs, Math.Max(0.1, activity.Duration.TotalMilliseconds), expl));
         }
         catch { /* tracing must never break a request */ }
     }
@@ -81,8 +83,6 @@ public sealed class RequestTraceStore
         spans.Add(new SpanData(name, kind,
             Math.Max(0, (a.StartTimeUtc - rootStart).TotalMilliseconds),
             Math.Max(0.1, a.Duration.TotalMilliseconds), expl));
-        // Activity has no children list; EF spans arrive as separate stopped
-        // activities and are attached by TraceParent listener below via store.
     }
 
     internal static (string Name, string Kind, string Explanation) Classify(Activity a)
@@ -122,13 +122,67 @@ public sealed class RequestTraceStore
         return null;
     }
 
-    /// <summary>Attach a finished EF child span to its root trace (called by listener for non-root activities).</summary>
-    public void AttachChild(string traceId, SpanData span)
+    /// <summary>Record a finished child span for the current request trace.</summary>
+    public void RecordChild(string? traceId, SpanData? span)
     {
-        if (!_store.TryGetValue(traceId, out var entry)) return;
-        var spans = entry.Data.Spans;
-        if (spans.Count >= 40) return;
-        spans.Add(span);
-        spans.Sort((x, y) => x.StartMs.CompareTo(y.StartMs));
+        if (span is null || string.IsNullOrEmpty(traceId)) return;
+        lock (_pendingLock)
+        {
+            // Already-finished trace (for example the Blazor circuit after a
+            // prerender): append directly.
+            if (_store.TryGetValue(traceId, out var entry))
+            {
+                AddToTrace(entry.Data, span);
+                return;
+            }
+            if (!_pending.TryGetValue(traceId, out var list)) { list = []; _pending[traceId] = list; }
+            if (list.Count < 40) list.Add(span);
+        }
+    }
+
+    private static void AddToTrace(TraceData data, SpanData span)
+    {
+        if (data.Spans.Count >= 40) return;
+        data.Spans.Add(span);
+        data.Spans.Sort((x, y) => x.StartMs.CompareTo(y.StartMs));
+    }
+
+    // Sum of all database commands per trace: the panel shows one row per layer.
+    private readonly ConcurrentDictionary<string, (double StartMs, double TotalMs, int Count)> _dbTotals = new();
+
+    private static SpanData DbSpan((double StartMs, double TotalMs, int Count) t) => new(
+        t.Count > 1 ? $"خواندن داده از دیتابیس ({t.Count} کوئری)" : "خواندن داده از دیتابیس",
+        "data", t.StartMs, Math.Max(0.1, t.TotalMs),
+        "کوئری‌های SQLite خوانده شد. متن کوئری نمایش داده نمی‌شود.");
+
+    /// <summary>Database command finished: add its real duration to the one data-layer row.</summary>
+    public void RecordDatabase(double durationMs, string? traceId = null)
+    {
+        var activity = Activity.Current;
+        traceId ??= activity?.TraceId.ToString();
+        if (string.IsNullOrEmpty(traceId)) return;
+
+        var duration = Math.Max(0.1, durationMs);
+        var startMs = activity?.Parent is { } parent
+            ? Math.Max(0, (DateTime.UtcNow - parent.StartTimeUtc).TotalMilliseconds - durationMs)
+            : 0;
+
+        var total = _dbTotals.AddOrUpdate(traceId,
+            _ => (startMs, duration, 1),
+            (_, old) => (Math.Min(old.StartMs, startMs), old.TotalMs + duration, old.Count + 1));
+
+        // Trace already stored (for example a later Blazor circuit call):
+        // replace the aggregate row in place.
+        if (_store.TryGetValue(traceId, out var entry))
+        {
+            lock (_pendingLock)
+            {
+                var span = DbSpan(total);
+                var idx = entry.Data.Spans.FindIndex(s => s.Name.StartsWith("خواندن داده از دیتابیس", StringComparison.Ordinal));
+                if (idx >= 0) entry.Data.Spans[idx] = span;
+                else entry.Data.Spans.Add(span);
+                entry.Data.Spans.Sort((x, y) => x.StartMs.CompareTo(y.StartMs));
+            }
+        }
     }
 }

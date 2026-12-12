@@ -24,13 +24,19 @@ else
             <h3 class="small" style="font-weight:500;margin:0">مهارت‌ها</h3>
             <button type="button" class="btn sm" @onclick="AddSkill">افزودن مهارت</button>
         </div>
-        @if (aboutMe.Skills?.Count > 0)
+        @if (skillRows.Count > 0)
         {
-            @for (var i = 0; i < aboutMe.Skills.Count; i++)
+            @for (var i = 0; i < skillRows.Count; i++)
             {
                 var index = i;
-                <div style="display:flex;gap:8px;margin-bottom:8px">
-                    <input type="text" @bind="aboutMe.Skills[index]" placeholder="نام مهارت"/>
+                <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+                    <input type="text" @bind="skillRows[index].Name" placeholder="نام مهارت"/>
+                    <select @bind="skillRows[index].Kind" style="min-width:120px" aria-label="لایه مهارت">
+                        <option value="">لایه خودکار</option>
+                        <option value="ui">زبان</option>
+                        <option value="web">وب</option>
+                        <option value="data">داده</option>
+                    </select>
                     <button type="button" class="btn sm danger" @onclick="() => RemoveSkill(index)">حذف</button>
                 </div>
             }
@@ -70,6 +76,17 @@ else
                         <label>توضیحات</label>
                         <textarea rows="2" @bind="experience.Description"></textarea>
                     </div>
+                    <div class="field">
+                        <label>جزییات فنی و توضیحات (فایل HTML)</label>
+                        <InputFile OnChange="e => UploadDetailAsync(e, experience)" accept=".html,.htm,text/html" />
+                        @if (!string.IsNullOrWhiteSpace(experience.DetailHtml))
+                        {
+                            <div class="row small" style="align-items:center;gap:10px;margin-top:6px">
+                                <span class="mu">فایل بارگذاری شد: <bdi>@experience.DetailHtml.Length.ToString("N0")</bdi> کاراکتر</span>
+                                <button type="button" class="btn sm danger" @onclick="() => experience.DetailHtml = null">حذف فایل</button>
+                            </div>
+                        }
+                    </div>
                 </div>
             }
         }
@@ -103,12 +120,24 @@ else
 
 @code {
     private Domain.AboutMe? aboutMe;
+    private List<SkillRow> skillRows = [];
     private string? message;
     private bool isSuccess;
+
+    private sealed class SkillRow
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Kind { get; set; } = string.Empty;
+    }
 
     protected override async Task OnInitializedAsync()
     {
         aboutMe = await AboutMeService.GetAsync();
+        skillRows = aboutMe?.Skills?.Select(s =>
+        {
+            var (name, kind) = TextHelpers.SplitSkill(s);
+            return new SkillRow { Name = name, Kind = kind ?? string.Empty };
+        }).ToList() ?? [];
         if (aboutMe is null)
         {
             aboutMe = new Domain.AboutMe
@@ -120,14 +149,43 @@ else
         }
     }
 
+    private async Task UploadDetailAsync(InputFileChangeEventArgs e, Domain.WorkExperience experience)
+    {
+        var file = e.File;
+        if (file is null) return;
+        const int maxBytes = 512 * 1024;
+        if (file.Size > maxBytes)
+        {
+            message = "حجم فایل باید کمتر از ۵۱۲ کیلوبایت باشد.";
+            isSuccess = false;
+            return;
+        }
+        try
+        {
+            using var stream = file.OpenReadStream(maxBytes);
+            using var reader = new StreamReader(stream);
+            experience.DetailHtml = await reader.ReadToEndAsync();
+            // Save right away so the public page shows the file without an
+            // extra click on the save button.
+            await SaveAsync();
+            isSuccess = true;
+            message = "فایل HTML بارگذاری و ذخیره شد. حالا در صفحهٔ اصلی، زیر همان تجربهٔ کاری دیده می‌شود.";
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در خواندن فایل: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
     private void AddSkill()
     {
-        aboutMe?.Skills?.Add("");
+        skillRows.Add(new SkillRow());
     }
 
     private void RemoveSkill(int index)
     {
-        aboutMe?.Skills?.RemoveAt(index);
+        if (index >= 0 && index < skillRows.Count) skillRows.RemoveAt(index);
     }
 
     private void AddWorkExperience()
@@ -153,6 +211,10 @@ else
     private async Task SaveAsync()
     {
         if (aboutMe is null) return;
+        aboutMe.Skills = skillRows
+            .Where(r => !string.IsNullOrWhiteSpace(r.Name))
+            .Select(r => TextHelpers.JoinSkill(r.Name, string.IsNullOrWhiteSpace(r.Kind) ? null : r.Kind))
+            .ToList();
         
         try
         {

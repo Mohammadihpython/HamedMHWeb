@@ -1,0 +1,81 @@
+@page "/admin/resume"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject ResumeStore Resume
+
+<PageTitle>رزومه — پنل مدیریت</PageTitle>
+
+<div class="admin-head"><h2>فایل رزومه</h2></div>
+
+<div class="card" style="margin-bottom:18px">
+    <h3 style="margin-top:0">فایل فعلی</h3>
+    @if (current is { } file)
+    {
+        <p class="mu small">
+            <bdi>@file.FileName</bdi> — <bdi>@((file.SizeBytes / 1024.0).ToString("0.#"))</bdi> کیلوبایت —
+            آخرین تغییر: <bdi>@file.UpdatedUtc.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</bdi>
+        </p>
+        <div class="row">
+            <a class="btn pri" href="@Url" download>دانلود رزومه</a>
+            <button type="button" class="btn danger" @onclick="DeleteAsync">حذف فایل</button>
+        </div>
+    }
+    else
+    {
+        <p class="mu">هنوز فایلی بارگذاری نشده است. تا زمانی که فایل نباشد، لینک دانلود در سایت نمایش داده نمی‌شود.</p>
+    }
+</div>
+
+<div class="card">
+    <h3 style="margin-top:0">بارگذاری فایل جدید</h3>
+    <p class="mu small">فقط PDF، DOC یا DOCX. حجم پیشنهادی کمتر از ۱۰ مگابایت. فایل قبلی جایگزین می‌شود.</p>
+    <InputFile OnChange="UploadAsync" accept=".pdf,.doc,.docx,application/pdf" />
+    @if (!string.IsNullOrWhiteSpace(message))
+    {
+        <div class="alert @(isSuccess ? "success" : "error")" style="margin-top:12px">@message</div>
+    }
+</div>
+
+@code {
+    private (string FileName, long SizeBytes, DateTime UpdatedUtc)? current;
+    private string? message;
+    private bool isSuccess;
+    private string? Url => Resume.Url;
+
+    protected override void OnInitialized() => current = Resume.Get();
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file is null) return;
+        const int maxBytes = 12 * 1024 * 1024;
+        if (file.Size > maxBytes)
+        {
+            message = "حجم فایل باید کمتر از ۱۲ مگابایت باشد.";
+            isSuccess = false;
+            return;
+        }
+        try
+        {
+            await using var stream = file.OpenReadStream(maxBytes);
+            await Resume.SaveAsync(stream, file.Name);
+            current = Resume.Get();
+            message = "فایل رزومه ذخیره شد. لینک دانلود در وبلاگ و منوی سایت نمایش داده می‌شود.";
+            isSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در ذخیره فایل: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
+    private void DeleteAsync()
+    {
+        Resume.Delete();
+        current = null;
+        message = "فایل رزومه حذف شد.";
+        isSuccess = true;
+    }
+}

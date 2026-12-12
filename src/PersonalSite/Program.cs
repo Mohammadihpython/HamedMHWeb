@@ -58,8 +58,12 @@ var sqlitePath = Path.Combine(builder.Environment.ContentRootPath, "App_Data");
 Directory.CreateDirectory(sqlitePath);
 
 // ---------- Data ----------
-builder.Services.AddDbContext<SiteDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("Sqlite")));
+builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.RequestTraceStore>();
+builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.ResumeStore>();
+builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.TraceDbInterceptor>();
+builder.Services.AddDbContext<SiteDbContext>((sp, options) =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("Sqlite"))
+        .AddInterceptors(sp.GetRequiredService<PersonalSite.Infrastructure.Services.TraceDbInterceptor>()));
 
 // ---------- Identity (single-admin cookie auth) ----------
 builder.Services
@@ -118,7 +122,6 @@ builder.Services.AddSingleton<IOnceStore, InMemoryOnceStore>();
 builder.Services.AddSingleton<IHealthSampler, HealthSampler>();
 builder.Services.AddHostedService<HealthSampler>(sp => (HealthSampler)sp.GetRequiredService<IHealthSampler>());
 builder.Services.AddHostedService<VisitIngestionService>();
-builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.RequestTraceStore>();
 
 // ---------- Rate limiting (transparent, per-IP) ----------
 builder.Services.AddRateLimiter(options =>
@@ -205,6 +208,26 @@ app.Use(async (context, next) =>
     }
     await next();
 });
+
+// Route matching span (starts before, ends right after UseRouting).
+app.Use(async (context, next) =>
+{
+    context.Items["ps-routing-span"] = PersonalSite.Infrastructure.Services.RequestTraceStore.Source
+        .StartActivity("routing", System.Diagnostics.ActivityKind.Internal);
+    await next();
+});
+app.UseRouting();
+
+// Page processing span: everything the endpoint runs to build the response.
+app.Use(async (context, next) =>
+{
+    if (context.Items.Remove("ps-routing-span", out var routing) && routing is System.Diagnostics.Activity routingSpan)
+        routingSpan.Dispose();
+    using var pageSpan = PersonalSite.Infrastructure.Services.RequestTraceStore.Source
+        .StartActivity("render", System.Diagnostics.ActivityKind.Internal);
+    await next();
+});
+
 app.UseMiddleware<VisitTrackingMiddleware>();
 
 app.UseAuthentication();
@@ -242,6 +265,20 @@ app.MapGet("/api/public/stats", async (IStatsService stats) =>
     })
     .CacheOutput(o => o.Expire(TimeSpan.FromSeconds(15)))
     .WithTags("public");
+
+// Career item technical detail, uploaded as an HTML file in the admin panel.
+app.MapGet("/career-detail/{index:int}", async (int index, HttpContext http, IAboutMeService about) =>
+{
+    var me = await about.GetAsync();
+    if (me is null || index < 0 || index >= me.WorkExperiences.Count)
+        return Results.NotFound();
+    var html = me.WorkExperiences[index].DetailHtml;
+    if (string.IsNullOrWhiteSpace(html))
+        return Results.NotFound();
+    // Scripts stay off: the file is shown in its own tab, same origin.
+    http.Response.Headers["Content-Security-Policy"] = "sandbox; script-src 'none'";
+    return Results.Content(html, "text/html; charset=utf-8");
+});
 
 app.MapGet("/api/trace/{id}", (string id, PersonalSite.Infrastructure.Services.RequestTraceStore store) =>
 {

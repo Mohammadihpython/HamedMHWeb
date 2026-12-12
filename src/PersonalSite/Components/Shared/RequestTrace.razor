@@ -1,4 +1,6 @@
-﻿@inject IHttpContextAccessor HttpAccessor
+@inject IHttpContextAccessor HttpAccessor
+@inject PersistentComponentState AppState
+@implements IDisposable
 @if (!string.IsNullOrEmpty(TraceId))
 {
     <section class="card trace-panel" id="trace-panel" data-trace-id="@TraceId" aria-label="ردیابی زندهٔ درخواست" hidden>
@@ -7,40 +9,36 @@
         <p class="explain" id="trace-explain">برای دیدن توضیح هر مرحله، روی آن بزنید.</p>
         <p class="note" style="text-align:start;margin-top:8px">زمان‌های واقعی سرور؛ متن کوئری نمایش داده نمی‌شود.</p>
     </section>
-    <script>
-      (function(){
-        var id=document.querySelector('#trace-panel')?.getAttribute('data-trace-id'); if(!id) return;
-        function kindColor(k){return k==='data'?'var(--data)':k==='ui'?'var(--ui)':k==='ok'?'var(--ok)':'var(--web)';}
-        fetch('/api/trace/'+id,{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(d){
-          if(!d||!d.spans||!d.spans.length) return;
-          var panel=document.getElementById('trace-panel'), rows=document.getElementById('trace-rows'), ex=document.getElementById('trace-explain');
-          document.getElementById('trace-total').textContent=Math.round(d.totalMs)+' ms';
-          var total=Math.max(1,d.totalMs);
-          d.spans.forEach(function(s){
-            var b=document.createElement('button'); b.type='button'; b.className='span trace-row'; b.setAttribute('aria-pressed','false');
-            var x=(s.startMs/total*100), w=Math.max(1.5,s.durationMs/total*100);
-            b.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="tr"><i style="--c:'+kindColor(s.kind)+';--x:'+x+'%;--w:'+w+'%"></i></span><span></span>';
-            b.children[0].textContent=s.name; b.children[2].textContent=Math.round(s.durationMs)+'ms';
-            b.addEventListener('click',function(){
-              document.querySelectorAll('.trace-row').forEach(function(r){r.setAttribute('aria-pressed','false');});
-              b.setAttribute('aria-pressed','true'); ex.textContent=s.explanation||'';
-            });
-            rows.appendChild(b);
-          });
-          panel.hidden=false;
-        }).catch(function(){});
-      })();
-    </script>
 }
 @code {
     private string? TraceId;
+    private PersistingComponentStateSubscription _sub;
+
     protected override void OnInitialized()
     {
+        // Keep the id that the prerender found. The interactive render has no
+        // HttpContext, so without this the panel would vanish after the circuit
+        // connects (or look up the wrong, unfinished trace).
+        if (AppState.TryTakeFromJson<string>("ps-trace-id", out var saved) && !string.IsNullOrEmpty(saved))
+        {
+            TraceId = saved;
+            return;
+        }
+
         var ctx = HttpAccessor.HttpContext;
         var act = System.Diagnostics.Activity.Current;
         if (ctx is not null && ctx.Items.TryGetValue("ps-trace-id", out var v) && v is string s && !string.IsNullOrEmpty(s))
             TraceId = s;
         else
             TraceId = act?.TraceId.ToString() ?? ctx?.TraceIdentifier;
+
+        if (!string.IsNullOrEmpty(TraceId))
+            _sub = AppState.RegisterOnPersisting(() =>
+            {
+                AppState.PersistAsJson("ps-trace-id", TraceId);
+                return Task.CompletedTask;
+            });
     }
+
+    public void Dispose() => _sub.Dispose();
 }

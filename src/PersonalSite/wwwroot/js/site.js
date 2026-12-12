@@ -484,9 +484,13 @@ function initTocScrollSpy() {
 
     // Active numeric badge updater
     function setActivePill(activeId) {
-        if (!tocMobile) return;
+        // Re-resolve live (Blazor may have replaced prerendered nodes).
+        var liveRail = document.getElementById('toc-mobile');
+        if (!liveRail) return;
+        var liveTrack = document.getElementById('toc-mobile-track');
+        var livePills = liveRail.querySelectorAll('.toc-rail-pill');
         var currentPill = null;
-        railPills.forEach(function (p) {
+        livePills.forEach(function (p) {
             var id = p.getAttribute('data-toc-id');
             var match = id === activeId;
             p.classList.toggle('active', match);
@@ -494,13 +498,13 @@ function initTocScrollSpy() {
             if (match) currentPill = p;
         });
         // Scroll the active pill into view inside the horizontal track
-        if (currentPill && railTrack) {
+        if (currentPill && liveTrack) {
             try {
-                var trackRect = railTrack.getBoundingClientRect();
+                var trackRect = liveTrack.getBoundingClientRect();
                 var pillRect = currentPill.getBoundingClientRect();
                 var delta = (pillRect.left + pillRect.width / 2) - (trackRect.left + trackRect.width / 2);
                 if (Math.abs(delta) > 4) {
-                    railTrack.scrollBy({ left: delta, behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' });
+                    liveTrack.scrollBy({ left: delta, behavior: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' });
                 }
             } catch (e) { /* ignore */ }
         }
@@ -544,11 +548,23 @@ function initTocScrollSpy() {
     // A heading is "active" once its top has crossed a threshold near the top
     // of the viewport (must match the CSS scroll-margin-top on h2/h3).
     var activeId = null;
-    var VIEW_THRESHOLD = 100; // px from top of viewport
+    // Threshold must sit BELOW the sticky header + scroll-margin (100px): a
+    // heading scrolled to its margin counts as current, so after a TOC click
+    // the clicked heading (not the previous one) is highlighted.
+    var VIEW_THRESHOLD = 160; // px from top of viewport
     function updateActive() {
         var scrollY = window.scrollY || window.pageYOffset;
         var current = null;
-
+        // Re-resolve live (Blazor interactive re-render replaces nodes).
+        var liveDesktop = document.getElementById('toc-desktop');
+        var liveMobile = document.getElementById('toc-mobile');
+        var liveHeadings = [];
+        var seenH = {};
+        document.querySelectorAll('.markdown-body h2, .markdown-body h3').forEach(function (h) {
+            if (h.id && !seenH[h.id]) { seenH[h.id] = true; liveHeadings.push(h); }
+        });
+        if (liveHeadings.length === 0) liveHeadings = headings;
+        headings = liveHeadings;
         for (var i = 0; i < headings.length; i++) {
             var rect = headings[i].getBoundingClientRect();
             // Heading is "past" the threshold once rect.top <= VIEW_THRESHOLD.
@@ -573,14 +589,13 @@ function initTocScrollSpy() {
 
         if (current !== activeId) {
             activeId = current;
-            // Update desktop sidebar links
-            desktopLinks.forEach(function (link) {
+            // Update desktop sidebar links (live query: nodes may be replaced)
+            document.querySelectorAll('#toc-desktop a[data-target]').forEach(function (link) {
                 link.classList.toggle('active', link.getAttribute('data-target') === current);
             });
-            // Update mobile section-rail pill + sheet links
-            mobileLinks.forEach(function (link) {
-                var id = link.getAttribute('data-toc-id');
-                link.classList.toggle('active', id === current);
+            // Update mobile rail pills + sheet links (live query)
+            document.querySelectorAll('#toc-mobile a[data-toc-id]').forEach(function (link) {
+                link.classList.toggle('active', link.getAttribute('data-toc-id') === current);
             });
             setActivePill(current);
             updateCounter(current);
@@ -869,3 +884,49 @@ var _origInitPageScripts = typeof initPageScripts==='function' ? initPageScripts
 if(_origInitPageScripts){ /* also run our progress init on navigations via observer below */ }
 document.addEventListener('Blazor enhanced navigation state update',function(){ setTimeout(initReadingProgress2,50); });
 window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); });
+
+// Trace panel: fill once, survive Blazor re-renders -----------------------------
+(function(){
+  var cache={}, loading={};
+  function kindColor(k){return k==='data'?'var(--data)':k==='ui'?'var(--ui)':k==='ok'?'var(--ok)':'var(--web)';}
+  function render(panel,rows,d){
+    var total=Math.max(1,d.totalMs);
+    var el=document.getElementById('trace-total');
+    if(el) el.textContent=Math.round(d.totalMs)+' ms';
+    rows.innerHTML='';
+    d.spans.forEach(function(s){
+      var b=document.createElement('button');
+      b.type='button'; b.className='span trace-row'; b.setAttribute('aria-pressed','false');
+      var x=(s.startMs/total*100), w=Math.max(1.5,s.durationMs/total*100);
+      b.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="tr"><i style="--c:'+kindColor(s.kind)+';--x:'+x+'%;--w:'+w+'%"></i></span><span></span>';
+      b.children[0].textContent=s.name; b.children[2].textContent=Math.round(s.durationMs)+'ms';
+      b.addEventListener('click',function(){
+        document.querySelectorAll('.trace-row').forEach(function(r){r.setAttribute('aria-pressed','false');});
+        b.setAttribute('aria-pressed','true');
+        var ex=document.getElementById('trace-explain'); if(ex) ex.textContent=s.explanation||'';
+      });
+      rows.appendChild(b);
+    });
+    panel.hidden=false;
+  }
+  function fill(){
+    var panel=document.getElementById('trace-panel'); if(!panel) return;
+    var rows=document.getElementById('trace-rows'); if(!rows) return;
+    var id=panel.getAttribute('data-trace-id'); if(!id) return;
+    if(cache[id]){ if(!rows.children.length) render(panel,rows,cache[id]); else panel.hidden=false; return; }
+    if(loading[id]) return;
+    loading[id]=true;
+    fetch('/api/trace/'+encodeURIComponent(id),{cache:'no-store'})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){
+        if(!d||!d.spans||!d.spans.length){ loading[id]=false; return; }
+        cache[id]=d;
+        render(panel,rows,d);
+      })
+      .catch(function(){ loading[id]=false; });
+  }
+  var tries=0;
+  function tick(){ fill(); if(++tries<60) setTimeout(tick,500); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',tick);
+  else tick();
+})();

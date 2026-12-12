@@ -42,9 +42,8 @@
             <div class="layer" style="--c:@LayerColor(layer.Kind)">
                 <b>@layer.Label</b>
                 <span class="row" style="flex:1">
-                    @foreach (var s in SkillsOf(layer.Kind)) { <span class="chip"><bdi>@s</bdi></span> }
+                    @foreach (var s in SkillsOf(layer.Kind)) { <span class="chip"><bdi>@TextHelpers.SkillName(s)</bdi></span> }
                 </span>
-                <span class="mu small">@layer.Kind</span>
             </div>
         }
     </div>
@@ -61,6 +60,7 @@
                 <h3>@job.Title @if (!string.IsNullOrEmpty(job.Company)) { <span class="mu">— @job.Company</span> }</h3>
                 @if (!string.IsNullOrEmpty(job.Location)) { <span class="mu small">@job.Location</span> }
                 <p class="mu">@job.Description</p>
+                <WorkDetail Item="job" Index="@aboutMe.WorkExperiences.IndexOf(job)" />
             </div>
         }
     </div>

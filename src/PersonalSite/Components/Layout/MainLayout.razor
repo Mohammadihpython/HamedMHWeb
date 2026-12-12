@@ -1,5 +1,6 @@
 ﻿@inherits LayoutComponentBase
 @inject ISiteSettingsService SiteSettingsSvc
+@inject ResumeStore Resume
 @inject NavigationManager Nav
 
 <a href="#main-content" class="skip-link">پرش به محتوای اصلی</a>
@@ -15,6 +16,8 @@
             <NavLink href="/" Match="NavLinkMatch.All">خانه</NavLink>
             <NavLink href="/projects" Match="NavLinkMatch.Prefix">پروژه‌ها</NavLink>
             <NavLink href="/blog" Match="NavLinkMatch.Prefix">وبلاگ</NavLink>
+            @if (Resume.Url is { } resumeUrl)
+            { <a href="@resumeUrl" download>دانلود رزومه</a> }
             <NavLink href="/contact" Match="NavLinkMatch.Prefix">تماس</NavLink>
         </nav>
         <span style="margin-inline-start:auto"></span>
@@ -48,6 +51,8 @@
             <span class="row small">
                 @if (!string.IsNullOrWhiteSpace(siteSettings.GitHubUrl)) { <a href="@siteSettings.GitHubUrl" target="_blank" rel="noopener">گیت‌هاب</a> }
                 @if (!string.IsNullOrWhiteSpace(siteSettings.LinkedInUrl)) { <a href="@siteSettings.LinkedInUrl" target="_blank" rel="noopener">لینکدین</a> }
+                @if (Resume.Url is { } resumeFooterUrl)
+                { <a href="@resumeFooterUrl" download>دانلود رزومه</a> }
                 <a href="/rss.xml">RSS</a>
                 <a href="/status">وضعیت سایت</a>
                 <a href="/stats">آمار</a>

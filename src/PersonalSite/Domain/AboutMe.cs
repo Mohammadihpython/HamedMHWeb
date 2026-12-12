@@ -18,4 +18,6 @@ public class WorkExperience
     public string Description { get; set; } = string.Empty;
     public string? Company { get; set; }
     public string? Location { get; set; }
+    /// <summary>Raw HTML uploaded by the admin; rendered in a sandboxed frame.</summary>
+    public string? DetailHtml { get; set; }
 }

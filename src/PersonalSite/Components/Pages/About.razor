@@ -16,7 +16,7 @@
             if (skills.Count == 0) continue;
             var label = kind == "ui" ? "زبان" : kind == "data" ? "داده" : "وب";
             var color = kind == "web" ? "var(--web)" : kind == "data" ? "var(--data)" : "var(--ui)";
-            <div class="layer" style="--c:@color"><b>@label</b><span class="row" style="flex:1">@foreach (var s in skills) { <span class="chip"><bdi>@s</bdi></span> }</span></div>
+            <div class="layer" style="--c:@color"><b>@label</b><span class="row" style="flex:1">@foreach (var s in skills) { <span class="chip"><bdi>@TextHelpers.SkillName(s)</bdi></span> }</span></div>
         }
     </div>
 }
@@ -27,7 +27,7 @@
     <div class="tl">
         @foreach (var item in aboutMe.WorkExperiences)
         {
-            <div class="job"><span class="mu small"><bdi>@item.Period</bdi></span><h3>@item.Title @if (!string.IsNullOrEmpty(item.Company)) { <span class="mu">— @item.Company</span> }</h3><p class="mu">@item.Description</p></div>
+            <div class="job"><span class="mu small"><bdi>@item.Period</bdi></span><h3>@item.Title @if (!string.IsNullOrEmpty(item.Company)) { <span class="mu">— @item.Company</span> }</h3><p class="mu">@item.Description</p><WorkDetail Item="item" Index="@aboutMe.WorkExperiences.IndexOf(item)" /></div>
         }
     </div>
 }

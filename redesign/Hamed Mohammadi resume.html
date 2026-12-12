@@ -1,0 +1,915 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Hamed Mohammadi resume</title>
+<meta name="claude:search" content="Interactive bilingual (Persian and English) resume of a backend developer working with .NET, Go and Python. Explore the systems he built on a filterable map, drag a slider to see an N+1 query fix, and open a command palette to jump around. Also called a portfolio or CV page.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=JetBrains+Mono:wght@400;500&family=Vazirmatn:wght@400;500;700;800&display=swap">
+<style>
+/* Layout concept: a resume that behaves like a backend. A request card at the top, a filterable map of
+   the systems built (tags = data stores), a query-count slider, then the classic sections. */
+:root {
+  --bg: #eef2f5;
+  --surface: #ffffff;
+  --surface-2: #e4eaef;
+  --ink: #101e29;
+  --ink-2: #4a5b69;
+  --line: #cfd8df;
+  --accent: #0a6b8c;
+  --accent-ink: #ffffff;
+  --accent-soft: #d6ebf3;
+  --ok: #1f7a4d;
+  --warn: #9a6200;
+  --font-display: "Bricolage Grotesque", "Vazirmatn", system-ui, sans-serif;
+  --font-body: "Vazirmatn", "Bricolage Grotesque", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0c1820; --surface: #13242e; --surface-2: #1b303c; --ink: #e6eef3; --ink-2: #9db0bd;
+    --line: #27414f; --accent: #5cc3e0; --accent-ink: #06222d; --accent-soft: #163a48;
+    --ok: #5fcf97; --warn: #e3a64a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0c1820; --surface: #13242e; --surface-2: #1b303c; --ink: #e6eef3; --ink-2: #9db0bd;
+  --line: #27414f; --accent: #5cc3e0; --accent-ink: #06222d; --accent-soft: #163a48;
+  --ok: #5fcf97; --warn: #e3a64a; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body {
+  background: var(--bg); color: var(--ink); font: 400 16px/1.7 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px; overflow-x: hidden;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.wrap { max-width: 1120px; margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 3px; }
+code, .mono { font-family: var(--font-mono); font-size: .86em; }
+code { background: var(--surface-2); padding: .05em .4em; border-radius: 4px; direction: ltr; unicode-bidi: isolate; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.eyebrow { font: 500 .75rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+
+/* top bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding-inline: max(16px, env(safe-area-inset-left, 0px)); }
+.bar-in { max-width: 1120px; margin-inline: auto; display: flex; align-items: center; gap: 8px; min-height: 56px; }
+.brand { font: 800 1rem var(--font-display); margin-inline-end: auto; white-space: nowrap; }
+.brand i { font-style: normal; color: var(--accent); }
+.nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav a { color: var(--ink-2); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-size: .88rem; white-space: nowrap; }
+.nav a:hover { background: var(--surface-2); color: var(--ink); }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 6px 12px; font-size: .85rem; line-height: 1.4; display: inline-flex; gap: 8px; align-items: center; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+kbd { font: 500 .72rem var(--font-mono); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; color: var(--ink-2); }
+@media (max-width: 760px) { .nav, #btnK { display: none; } }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 40px; padding-block: 56px 40px; align-items: start; }
+@media (max-width: 860px) { .hero { grid-template-columns: minmax(0, 1fr); padding-block: 32px 24px; gap: 28px; } }
+.hero h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); font-weight: 800; letter-spacing: -0.03em; }
+.hero .role { margin-top: 12px; font: 500 1.1rem var(--font-display); color: var(--accent); }
+.hero .about { margin-top: 20px; max-width: 60ch; color: var(--ink-2); font-size: 1.02rem; }
+.contact { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 5px 14px; font-size: .86rem; text-decoration: none; color: var(--ink); min-width: 0; }
+a.chip:hover, button.chip:hover { border-color: var(--accent); }
+.chip .mono { direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.facts { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--ink-2); font-size: .88rem; }
+
+.req { background: #0d1b24; color: #d7e6ee; border-radius: 12px; border: 1px solid var(--line); overflow: hidden; direction: ltr; text-align: left; box-shadow: 0 1px 0 var(--line); }
+.req-h { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid #1f3947; font: 500 .8rem var(--font-mono); color: #8fb0c0; flex-wrap: wrap; }
+.req-h b { color: #7ee0a8; font-weight: 500; }
+.req pre { margin: 0; padding: 14px 16px 18px; font: 400 .82rem/1.75 var(--font-mono); overflow-x: auto; white-space: pre; }
+.req .k { color: #7fc8e3; } .req .s { color: #f0c987; } .req .n { color: #b5e08a; }
+.caret { display: inline-block; width: .55em; height: 1em; background: #7fc8e3; vertical-align: -2px; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* numbers */
+.nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.num { padding: 22px 16px; border-inline-end: 1px solid var(--line); min-width: 0; }
+.num:last-child { border-inline-end: 0; }
+.num b { display: block; font: 800 clamp(1.8rem, 4vw, 2.7rem)/1 var(--font-display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.num span { display: block; margin-top: 8px; font-size: .82rem; color: var(--ink-2); line-height: 1.5; }
+@media (max-width: 860px) { .nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } .num { border-bottom: 1px solid var(--line); } .num:nth-child(2n) { border-inline-end: 0; } .num:last-child { grid-column: 1 / -1; border-bottom: 0; border-inline-end: 0; } }
+
+section { padding-block: 64px 8px; }
+.sec-h { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; max-width: 70ch; }
+.sec-h p { color: var(--ink-2); }
+
+/* explorer */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; align-items: center; }
+.filters .lbl { font: 500 .72rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-inline-end: 4px; }
+.tg { border: 1px solid var(--line); background: var(--surface); padding: 4px 12px; border-radius: 6px; font: 500 .8rem var(--font-mono); display: inline-flex; align-items: center; gap: 7px; }
+.tg[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, var(--ink-2)); display: inline-block; flex: none; }
+.t-sql { --c: #3b82c4; } .t-mongo { --c: #3f9e5a; } .t-redis { --c: #d0503f; } .t-rabbit { --c: #d98a1e; } .t-ci { --c: #8a6bd1; }
+.explorer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 20px; align-items: start; }
+@media (max-width: 980px) { .explorer { grid-template-columns: minmax(0, 1fr); } }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.mod { text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; transition: opacity .2s, border-color .2s, transform .2s; }
+.mod:hover { border-color: var(--accent); transform: translateY(-2px); }
+.mod[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.mod.dim { opacity: .28; }
+.mod h3 { font-size: .98rem; }
+.mod p { font-size: .84rem; color: var(--ink-2); line-height: 1.6; }
+.mod .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+.own { display: inline-flex; gap: 3px; align-items: center; }
+.own i { width: 14px; height: 5px; border-radius: 2px; background: var(--line); display: block; }
+.own i.on { background: var(--accent); }
+.mini-tags { display: inline-flex; gap: 5px; }
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 22px; position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow-y: auto; min-width: 0; }
+.detail .close { display: none; }
+.detail h3 { font-size: 1.35rem; font-weight: 800; margin-block: 8px 4px; }
+.detail .own-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink-2); font-size: .85rem; }
+.detail h4 { font: 500 .72rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin: 20px 0 6px; }
+.detail ul { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.detail .dec { border-inline-start: 3px solid var(--accent); padding: 4px 12px; background: var(--accent-soft); border-radius: 0 6px 6px 0; font-size: .9rem; }
+[dir="rtl"] .detail .dec { border-radius: 6px 0 0 6px; }
+.kpis { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.kpi { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; font-size: .8rem; color: var(--ink-2); }
+.kpi b { font: 800 1.1rem var(--font-display); color: var(--ink); margin-inline-end: 6px; font-variant-numeric: tabular-nums; }
+.ev { display: flex; flex-direction: column; gap: 4px; }
+.ev code { font-size: .76rem; overflow-wrap: anywhere; display: block; }
+@media (max-width: 980px) {
+  .detail { position: fixed; inset: auto 0 0 0; top: auto; max-height: 82vh; z-index: 40; border-radius: 16px 16px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom, 0px)); padding-inline: max(20px, env(safe-area-inset-left, 0px)); box-shadow: 0 -20px 50px rgba(0,0,0,.35); }
+  .detail[hidden] { display: none; }
+  .detail .close { display: inline-flex; position: absolute; inset-block-start: 12px; inset-inline-end: 14px; }
+}
+.scrim { position: fixed; inset: 0; background: rgba(5, 14, 20, .55); z-index: 35; }
+@media (min-width: 981px) { .scrim { display: none !important; } }
+.empty-d { color: var(--ink-2); font-size: .95rem; }
+
+/* n+1 */
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 32px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px; }
+@media (max-width: 860px) { .lab { grid-template-columns: minmax(0, 1fr); padding: 20px; } }
+.lab label { font: 500 .8rem var(--font-mono); color: var(--ink-2); display: flex; justify-content: space-between; margin-bottom: 8px; }
+.lab input[type=range] { width: 100%; accent-color: var(--accent); }
+.bars { display: flex; flex-direction: column; gap: 18px; direction: ltr; }
+.bar-row .cap { display: flex; justify-content: space-between; font: 500 .8rem var(--font-mono); margin-bottom: 6px; color: var(--ink-2); }
+.bar-row .cap b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.track { height: 26px; background: var(--surface-2); border-radius: 6px; overflow: hidden; }
+.fill { height: 100%; width: 0; border-radius: 6px; transition: width .25s ease; }
+.fill.old { background: var(--warn); } .fill.new { background: var(--ok); min-width: 3px; }
+.note { margin-top: 18px; font-size: .84rem; color: var(--ink-2); }
+.steps { margin: 18px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: .88rem; }
+.steps li { display: flex; gap: 10px; align-items: baseline; }
+.steps li::before { content: ""; width: 8px; height: 8px; background: var(--ok); border-radius: 2px; flex: none; transform: translateY(-1px); }
+
+/* timeline */
+.job { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; padding-block: 28px; border-top: 1px solid var(--line); }
+.job:first-of-type { border-top: 0; padding-top: 0; }
+@media (max-width: 760px) { .job { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+.job .when { font: 500 .85rem var(--font-mono); color: var(--accent); }
+.job .where { font-size: .88rem; color: var(--ink-2); margin-top: 4px; }
+.job h3 { font-size: 1.2rem; margin-bottom: 10px; }
+.job ul { margin: 0; padding-inline-start: 1.2em; display: flex; flex-direction: column; gap: 7px; }
+.job .hon { margin-top: 12px; font-size: .86rem; color: var(--ink-2); border: 1px dashed var(--line); border-radius: 8px; padding: 8px 12px; }
+
+/* bugs + practices */
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; min-width: 0; }
+.card h3 { margin-bottom: 8px; }
+.card p { font-size: .9rem; color: var(--ink-2); }
+.bug { display: grid; gap: 4px; font-size: .9rem; }
+.bug dt { font: 500 .7rem var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); margin-top: 8px; }
+.bug dt:first-of-type { margin-top: 0; }
+.bug dd { margin: 0; }
+
+/* skills / projects */
+.skills { display: grid; gap: 14px; }
+.skill-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 600px) { .skill-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.skill-row > b { font: 500 .78rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); padding-top: 6px; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; direction: ltr; }
+[dir="rtl"] .pills { justify-content: flex-end; }
+.pill { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 3px 11px; font: 500 .82rem var(--font-mono); }
+.pill.core { border-color: var(--accent); background: var(--accent-soft); }
+.proj h3 { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.proj .lang { font: 500 .75rem var(--font-mono); color: var(--accent); }
+.proj ul { margin: 10px 0 0; padding-inline-start: 1.1em; font-size: .88rem; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.proj a { font-size: .82rem; display: inline-block; margin-top: 12px; }
+
+footer { margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; color: var(--ink-2); font-size: .85rem; }
+
+/* palette */
+.pal { position: fixed; inset: 0; z-index: 60; background: rgba(5, 14, 20, .6); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; }
+.pal-box { width: min(560px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+.pal input { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink); font: 400 1rem var(--font-body); padding: 16px 18px; outline: none; }
+.pal ul { list-style: none; margin: 0; padding: 6px; max-height: 50vh; overflow-y: auto; }
+.pal li button { width: 100%; text-align: start; background: transparent; border: 0; padding: 9px 12px; border-radius: 6px; display: flex; justify-content: space-between; gap: 12px; }
+.pal li button[aria-selected="true"] { background: var(--accent-soft); }
+.pal li small { color: var(--ink-2); font: 500 .72rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.pal .none { padding: 16px; color: var(--ink-2); }
+.sheet textarea { width: 100%; height: 40vh; background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 12px; font: 400 .82rem/1.6 var(--font-mono); direction: ltr; }
+.toast { position: fixed; inset-inline: 0; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); margin-inline: auto; width: max-content; max-width: calc(100% - 32px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 8px; font-size: .88rem; z-index: 80; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+</style>
+
+<div class="bar"><div class="bar-in">
+  <div class="brand">hamed<i>.</i>mohammadi</div>
+  <nav class="nav" id="nav"></nav>
+  <button class="btn" id="btnK" type="button"><span id="lblK"></span> <kbd>Ctrl K</kbd></button>
+  <button class="btn" id="btnLang" type="button" aria-label="Language"></button>
+  <button class="btn" id="btnTheme" type="button" aria-label="Theme"></button>
+</div></div>
+
+<main class="wrap" id="app"></main>
+<div id="layer"></div>
+
+<script>
+"use strict";
+/* ---------- DATA (edit here) ---------- */
+const P = {
+  name: { fa: "حامد محمدی", en: "Hamed Mohammadi" },
+  role: { fa: "توسعه‌دهندهٔ بک‌اند · ‎.NET، گولنگ، پایتون", en: "Backend Developer · .NET, Go, Python" },
+  about: {
+    fa: "توسعه‌دهندهٔ بک‌اند با ریشه در Golang و Python که از خرداد ۱۴۰۲ در هانا سیستم کار می‌کند و اکنون سیستم‌های production روی `.NET 10` می‌سازد. در بازهٔ تحلیل‌شدهٔ حدود سه‌ونیم ماه روی پلتفرم BPMS، ۵۰۳ کامیت (۲۹٫۳٪ مخزن) و ۷۳ مایگریشن نوشتم و ماژول‌های مهمان و کنترل گیت، آیین‌نامه، تاریخچهٔ کاربر روی MongoDB، تشخیص چهره و گزارش تردد را از صفر تا انتها تحویل دادم. به idempotency، درستی کش، تست و استقرار بدون downtime اهمیت می‌دهم.",
+    en: "Backend developer with Golang and Python roots, at Hana System since June 2023 and now building production systems on `.NET 10`. In the analysed three-and-a-half-month window on the BPMS platform I made 503 commits (29.3% of the repository), wrote 73 migrations, and delivered guest and gate access, policy documents, user history on MongoDB, face recognition and attendance reporting end to end. I care about idempotency, cache correctness, tests and zero-downtime delivery."
+  },
+  email: "mohammadih87@yahoo.com",
+  phone: "09933642792",
+  city: { fa: "کرج، ایران", en: "Karaj, Iran" },
+  military: { fa: "نظام وظیفه: انجام شده", en: "Military service: completed" },
+  links: [
+    ["GitHub", "https://github.com/Mohammadihpython"],
+    ["LinkedIn", "https://www.linkedin.com/in/hamed-mohammadi80/"],
+    ["LeetCode", "https://leetcode.com/u/Hamed_mh/"]
+  ]
+};
+
+const NUMS = [
+  [503, { fa: "کامیت، ۲۹٫۳٪ از ۱٬۷۱۵ کامیت مخزن", en: "commits, 29.3% of the repo's 1,715" }],
+  [73, { fa: "مایگریشن از ۱۹۱ (۳۸٫۲٪)", en: "migrations of 191 (38.2%)" }],
+  [118, { fa: "فایل تست لمس‌شده", en: "test files touched" }],
+  [57.8, { fa: "٪ کامیت‌های تست پروژه", en: "% of the project's test commits", dec: 1 }],
+  [43, { fa: "کنترلر در تاریخچهٔ من", en: "controllers in my history" }]
+];
+
+const TAGS = { sql: "SQL Server", mongo: "MongoDB", redis: "Redis", rabbit: "RabbitMQ", ci: "CI/CD" };
+const LVL = {
+  4: { fa: "مالکیت کامل", en: "Full ownership" },
+  3: { fa: "نویسندهٔ اصلی", en: "Main author" },
+  2: { fa: "هم‌نویسنده", en: "Co-author" },
+  1: { fa: "مشارکت", en: "Contributor" }
+};
+
+const MODS = [
+ { id: "guest", lvl: 4, tags: ["sql"],
+   t: { fa: "مهمان و کنترل دسترسی گیت", en: "Guest & gate access control" },
+   one: { fa: "مهمان به‌عنوان aggregate مستقل با تصمیم مکان‌محور چهارلایه", en: "Guest as its own aggregate with four-level, location-based decisions" },
+   problem: { fa: "مهمان کارمند نیست و نباید از مسیر دسترسی کارمندان عبور کند. تغییر آدرس گیت هم نباید تردد گذشته را عوض کند.", en: "A guest is not an employee and must not pass through the staff access model. Moving a gate must not rewrite past passages." },
+   built: { fa: [
+     "سه موجودیت `Guest`، `GuestGateAccess` و `GuestPassageLog`.",
+     "یک نقطهٔ تصمیم‌گیری `Guest.Evaluate` با enum صریح `GuestAccessDecision`.",
+     "grant در سطح سازمان، زون، واحد و فضا؛ یک grant زون همهٔ دستگاه‌های زیرمجموعه را پوشش می‌دهد.",
+     "snapshot نام مهمان، میزبان و گیت. مهمان سازمان دیگر در مسیر گیت `access=false` می‌گیرد و در CRUD `ResourceNotFoundException`، تا شناسه‌ها قابل enumerate نباشند."],
+     en: [
+     "Three entities: `Guest`, `GuestGateAccess`, `GuestPassageLog`.",
+     "One decision point, `Guest.Evaluate`, with an explicit `GuestAccessDecision` enum.",
+     "Grants at organization, zone, unit and space level; one zone grant covers every device beneath it.",
+     "Snapshots of guest, host and gate names. A guest from another tenant gets `access=false` on the gate path and `ResourceNotFoundException` on CRUD, so IDs cannot be enumerated."] },
+   decision: { fa: "افزودن Guest به `AppUser` (آلودگی مدل مجوز) و فهرست صریح DeviceId (شکستن با جابه‌جایی دستگاه) را کنار گذاشتم.", en: "Rejected adding Guest to `AppUser` (pollutes the permission model) and explicit DeviceId lists (break when devices move)." },
+   nums: [[3, { fa: "موجودیت", en: "entities" }], [6, { fa: "endpoint", en: "endpoints" }], [16, { fa: "تست", en: "tests" }]],
+   own: { fa: "تنها نویسندهٔ سرویس، کنترلر و موجودیت", en: "Sole author of service, controller and entity" },
+   ev: ["src/BPMS.Domain/Entities/Guest.cs", "src/BPMS.Application/Services/GuestService.cs", "docs/guest/spec.md"] },
+
+ { id: "regulation", lvl: 4, tags: ["sql"],
+   t: { fa: "آیین‌نامه و اسناد انتظامی", en: "Regulations & policy documents" },
+   one: { fa: "نسخه‌بندی، انتشار اتمیک و مخاطب‌شناسی", en: "Versioning, atomic publishing and audience targeting" },
+   problem: { fa: "انتشار نیمه‌کاره یا دو انتشار هم‌زمان نباید نسخهٔ متناقض بسازد.", en: "A half-finished publish or two simultaneous publishes must never produce a contradictory version." },
+   built: { fa: [
+     "`PolicyDocument` و `PolicyDocumentVersion` با `VersionNumber` و وضعیت Draft/Published.",
+     "انتشار اتمیک با `PublishInsideTransactionAsync` و `RowVersion` برای کنترل هم‌زمانی.",
+     "اعتبارسنجی فایل پیوست با پسوند مجاز و magic bytes؛ `Code` تغییرناپذیر.",
+     "جداسازی API مدیریتی از کارتابل کاربر (`MyRegulationController`)."],
+     en: [
+     "`PolicyDocument` and `PolicyDocumentVersion` with `VersionNumber` and a Draft/Published status.",
+     "Atomic publish via `PublishInsideTransactionAsync` plus `RowVersion` concurrency control.",
+     "Attachments validated by extension whitelist and magic bytes; immutable `Code`.",
+     "Admin API kept separate from the user inbox (`MyRegulationController`)."] },
+   decision: { fa: "publish بدون transaction یا قفل application-level را رد کردم؛ در multi-instance شکننده‌اند.", en: "Rejected publishing without a transaction and application-level locks; both are fragile across instances." },
+   nums: [[8, { fa: "endpoint", en: "endpoints" }], [21, { fa: "تست", en: "tests" }], [4, { fa: "ایندکس", en: "indexes" }]],
+   own: { fa: "تنها نویسندهٔ سرویس و هر دو کنترلر", en: "Sole author of the service and both controllers" },
+   ev: ["src/BPMS.Application/Services/RegulationService.cs", "src/BPMS.Infrastructure/Data/Configurations/RegulationConfiguration.cs"] },
+
+ { id: "history", lvl: 4, tags: ["mongo", "rabbit"],
+   t: { fa: "تاریخچهٔ تغییرات کاربر", en: "User change history" },
+   one: { fa: "یک سند Mongo به‌ازای هر تغییر فیلد، idempotent در برابر redelivery", en: "One Mongo document per field change, idempotent under redelivery" },
+   problem: { fa: "نمایش «چه کسی، چه فیلدی را، کِی، از چه به چه تغییر داد» بدون سنگین‌کردن دیتابیس اصلی و بدون رکورد تکراری از صف.", en: "Show who changed which field, when, from what to what, without loading the main database and without duplicates from the queue." },
+   built: { fa: [
+     "پنج ایندکس: `(UserId, OccurredAt)`، `(EventType, OccurredAt)`، `(OccurredAt)`، `(OrganizationId, OccurredAt)` و یکتای `EventId`.",
+     "نوشتن با `BulkWriteAsync(IsOrdered: false)` و upsert روی `EventId` = شناسهٔ رویداد + شمارهٔ تغییر.",
+     "ترتیب قطعی `OccurredAt DESC, _id DESC` قبل از paging."],
+     en: [
+     "Five indexes: `(UserId, OccurredAt)`, `(EventType, OccurredAt)`, `(OccurredAt)`, `(OrganizationId, OccurredAt)` and a unique `EventId`.",
+     "Writes use `BulkWriteAsync(IsOrdered: false)` with an upsert on `EventId` = event id + change number.",
+     "Deterministic `OccurredAt DESC, _id DESC` order before paging."] },
+   decision: { fa: "جدول audit در SQL (نوشتن پرحجم، join سنگین) و لاگ متنی (غیرقابل query) را کنار گذاشتم.", en: "Rejected an SQL audit table (heavy writes, heavy joins) and plain text logs (not queryable)." },
+   nums: [[5, { fa: "ایندکس", en: "indexes" }], [2, { fa: "endpoint", en: "endpoints" }], [16, { fa: "تست", en: "tests" }]],
+   own: { fa: "تنها نویسندهٔ سرویس، repository، کنترلر و spec", en: "Sole author of service, repository, controller and spec" },
+   ev: ["src/BPMS.Infrastructure/Repository/Mongo/UserHistoryRepository.cs", "docs/userhistory/spec.md"] },
+
+ { id: "attendance", lvl: 3, tags: ["sql"],
+   t: { fa: "حضور و غیاب و گزارش تردد", en: "Attendance & device reports" },
+   one: { fa: "پیش‌محاسبهٔ روزانه از لاگ خام دستگاه، با روز محلی سازمان", en: "Daily precomputation from raw device logs, in the organization's local day" },
+   problem: { fa: "گزارش روی `AttendanceRawLogs` بزرگ کند و غیرقابل‌پیش‌بینی بود.", en: "Reporting over the large `AttendanceRawLogs` table was slow and unpredictable." },
+   built: { fa: [
+     "Job پس‌زمینه که `DailyAttendance` را از لاگ خام می‌سازد؛ idempotent با `SourceRawLogId` و بدون بازنویسی `CorrectedTime` دستی.",
+     "بازهٔ نیم‌باز روز محلی `[LocalToUtc(day), LocalToUtc(day+1))`.",
+     "پنج ایندکس ترکیبی روی لاگ خام و یکتای `(UserId, Date, OrganizationId)`.",
+     "گزارش دستگاه با گروه‌بندی روز و کاربر."],
+     en: [
+     "Background job builds `DailyAttendance` from raw logs; idempotent via `SourceRawLogId`, never overwrites a manual `CorrectedTime`.",
+     "Half-open local-day range `[LocalToUtc(day), LocalToUtc(day+1))`.",
+     "Five composite indexes on raw logs and a unique `(UserId, Date, OrganizationId)`.",
+     "Device report grouped by day and user."] },
+   decision: { fa: "محدودیت را خودم در XML comment نوشتم: job فعلی با time zone پیش‌فرض کار می‌کند و برای zone متفاوت حلقهٔ per-zone لازم است.", en: "I documented the limit in the service itself: the job runs on the default time zone and needs a per-zone loop for other zones." },
+   nums: [[11, { fa: "endpoint", en: "endpoints" }], [5, { fa: "ایندکس خام", en: "raw-log indexes" }], [4, { fa: "فایل تست", en: "test files" }]],
+   own: { fa: "مالک aggregation، job و گزارش دستگاه؛ ۴ از ۶ کامیت روی `DailyAttendanceService`", en: "Owner of aggregation, job and device report; 4 of 6 commits on `DailyAttendanceService`" },
+   ev: ["src/BPMS.Application/Services/DailyAttendanceAggregationService.cs", "src/BPMS.Application/Services/DeviceAttendanceReportService.cs"] },
+
+ { id: "face", lvl: 4, tags: ["redis", "sql"],
+   t: { fa: "تشخیص چهره", en: "Face recognition" },
+   one: { fa: "ایندکس چهرهٔ نسخه‌دار در حافظهٔ محلی، بدون round-trip در identify", en: "Versioned face index in local memory, no round-trip on identify" },
+   problem: { fa: "شناسایی سریع در دستگاه، بدون اتکای هر جست‌وجو به DB یا Redis و بدون reload هم‌زمان چند instance.", en: "Fast identification on a device without every search hitting the DB or Redis, and without several instances reloading at once." },
+   built: { fa: [
+     "DB منبع حقیقت؛ Redis snapshot نسخه‌دار: `data:{revision}` نوشته می‌شود و بعد `active` flip می‌شود، پس خواننده هرگز index نیمه‌کاره نمی‌بیند.",
+     "جست‌وجو روی snapshot محلی immutable.",
+     "single-flight با `SemaphoreSlim` و قفل توزیع‌شده برای rebuild؛ fallback به SQL وقتی Redis در دسترس نیست."],
+     en: [
+     "DB is the source of truth; Redis holds a versioned snapshot: `data:{revision}` is written first, then `active` flips, so readers never see a half-built index.",
+     "Search runs on an immutable local snapshot.",
+     "Single-flight with `SemaphoreSlim` plus a distributed lock for rebuilds; SQL fallback when Redis is down."] },
+   decision: { fa: "جست‌وجوی مستقیم در DB (بار بالا) و index مشترک در Redis (round-trip هر identify) را رد کردم.", en: "Rejected direct DB search (load) and a shared Redis index (a round-trip per identify)." },
+   nums: [[7, { fa: "endpoint", en: "endpoints" }], [2, { fa: "کنترلر", en: "controllers" }], [1, { fa: "موجودیت", en: "entity" }]],
+   own: { fa: "تنها نویسندهٔ سرویس، index، repository و کنترلرها", en: "Sole author of service, index, repository and controllers" },
+   ev: ["src/BPMS.Infrastructure/FaceRecognition/RedisFaceIndex.cs", "src/BPMS.Application/Services/FaceRecognitionService.cs"] },
+
+ { id: "gp", lvl: 3, tags: ["redis", "sql", "rabbit"],
+   t: { fa: "Group Policy و کش توزیع‌شده", en: "Group Policy & distributed cache" },
+   one: { fa: "کش سه‌لایهٔ Redis با قفل توزیع‌شده و خودترمیمی", en: "Three-layer Redis cache with distributed locking and self-healing" },
+   problem: { fa: "پرسش‌هایی مثل «همهٔ اعضای دپارتمان X» نباید برای هر شرط یک CTE بازگشتی اجرا کنند.", en: "Questions like \"all members of department X\" must not run a recursive CTE per condition." },
+   built: { fa: [
+     "snapshot کاربر با TTL حدود ۳۰ دقیقه و jitter؛ SETهای عضویت با TTL شش ساعت؛ negative cache سی‌ثانیه‌ای.",
+     "index `gp:idx:{userId}` برای حذف عضویت‌های کهنه هنگام جابه‌جایی.",
+     "قفل per-user (wait ۵ ثانیه، lease ۱۰ ثانیه) با double-check، و warmup با concurrency برابر ۴.",
+     "انتشار `GroupPolicyCacheRefreshEvent` پس از هر تغییر نقش یا سازمان."],
+     en: [
+     "User snapshot with ~30 min TTL plus jitter; membership SETs with a 6 h TTL; 30 s negative cache.",
+     "`gp:idx:{userId}` index to remove stale memberships when someone moves.",
+     "Per-user lock (5 s wait, 10 s lease) with double-check, and warmup at concurrency 4.",
+     "`GroupPolicyCacheRefreshEvent` published after every role or organization change."] },
+   decision: { fa: "فقط TTL یعنی کهنگی تا شش ساعت؛ flush کامل کش هم بار ناگهانی روی DB می‌آورد. پس خودترمیمی در مسیر خواندن.", en: "TTL alone leaves up to six hours of staleness and a full flush spikes DB load, so reads self-heal instead." },
+   nums: [[32, { fa: "از ۴۰ کامیت engine", en: "of 40 engine commits" }], [12, { fa: "endpoint", en: "endpoints" }], [11, { fa: "موجودیت", en: "entities" }]],
+   own: { fa: "۸۰٪ کامیت‌های `GroupPolicyEvaluationEngine`؛ هم‌نویسنده با تیم", en: "80% of `GroupPolicyEvaluationEngine` commits; co-authored with the team" },
+   ev: ["src/BPMS.Application/Services/GroupPolicyEvaluationEngine.cs", "src/BPMS.Infrastructure/Cache/UserOrgSnapshotCacheService.cs"] },
+
+ { id: "meal", lvl: 4, tags: ["sql", "rabbit"],
+   t: { fa: "رزرو غذا و صورت‌حساب", en: "Meal reservation & invoicing" },
+   one: { fa: "لغو و تحویل per-item با بازمحاسبهٔ صورت‌حساب", en: "Per-item cancel and delivery with invoice recalculation" },
+   problem: { fa: "لغو یک قلم غذا نباید کل رزرو یا صورت‌حساب را خراب کند.", en: "Cancelling one dish must not break the whole reservation or invoice." },
+   built: { fa: [
+     "مدل `MealPlan → Day → Meal → Category → Item` و `Reservation → ReservationItem`.",
+     "وضعیت خطی `ReservationItemStatus` و `RecalculateTotals` فقط روی خطوط فعال.",
+     "مهلت لغوِ جدا برای کارمند و مهمان.",
+     "حذف جدول `MealPlanDay`: واحد رزرو مستقیم از `MealPlan` می‌آید و مهاجرت داده انجام شد.",
+     "حذف دسته یا غذا در چند حالت با گزارش خروجی؛ فقط رزرو فعال مانع حذف است.",
+     "کاتالوگ غذای مشترک زیر شرکت مادر و `PATCH` افزایشی برنامهٔ روزانه.",
+     "رفع باگ شمارش تحویل رزروهای لغوشده و بازنویسی merge گراف وعده‌ها (۹۴ خط تست)."],
+     en: [
+     "Model `MealPlan → Day → Meal → Category → Item` and `Reservation → ReservationItem`.",
+     "Line-level `ReservationItemStatus` and `RecalculateTotals` over active lines only.",
+     "Separate cancel deadlines for staff and guests.",
+     "Dropped the `MealPlanDay` table: the reservation unit now comes straight from `MealPlan`, with a data migration.",
+     "Multi-mode delete of categories and items with an outcome report; only active reservations block a delete.",
+     "A shared food catalog under the parent company and an incremental `PATCH` for the daily plan.",
+     "Fixed the pending-delivery count that included cancelled reservations; rewrote the meal-graph merge (94 test lines)."] },
+   decision: { fa: "وضعیت در سطح کل رزرو (لغو همه یا هیچ) را رد کردم.", en: "Rejected reservation-level status (all-or-nothing cancel)." },
+   nums: [[45, { fa: "از ۵۶ کامیت سرویس", en: "of 56 service commits" }], [42, { fa: "endpoint", en: "endpoints" }], [27, { fa: "نقطهٔ AsNoTracking", en: "AsNoTracking sites" }]],
+   own: { fa: "طراحی کامل مدل و جریان‌ها؛ ۸۰٪ کامیت‌های `MealPlanService`", en: "Designed the whole model and flows; 80% of `MealPlanService` commits" },
+   ev: ["src/BPMS.Application/Services/MealPlanService.cs", "src/BPMS.Infrastructure/Repository/MealPlanRepository.cs"] },
+
+ { id: "org", lvl: 3, tags: ["sql"],
+   t: { fa: "سازمان، شعبه و Data Access", en: "Organization, branches & data access" },
+   one: { fa: "سلسله‌مراتب شرکت تا فضا با محدودهٔ دسترسی قابل‌حسابرسی", en: "Company-to-space hierarchy with auditable data scope" },
+   problem: { fa: "مدیریت شرکت، شعبه، زون، واحد و فضا و محدودهٔ دادهٔ هر کاربر.", en: "Managing company, branch, zone, unit and space, plus each user's data scope." },
+   built: { fa: [
+     "endpoint «درخت قابل‌دسترس» بر اساس Data Access.",
+     "همگام‌سازی مدیران با batch existence check و یک `SaveChanges`.",
+     "soft-delete آبشاری زون، واحد و فضا و پاک‌سازی `SpaceId` و `BranchId` کاربران.",
+     "`HasAccess` فقط از ردیف صریح مجوز؛ نبود ردیف یعنی `false` (۱۸۷ خط تست)."],
+     en: [
+     "An \"accessible tree\" endpoint driven by data access.",
+     "Manager sync with a batch existence check and a single `SaveChanges`.",
+     "Cascading soft-delete of zones, units and spaces, with cleanup of users' `SpaceId` and `BranchId`.",
+     "`HasAccess` comes only from an explicit permission row; no row means `false` (187 test lines)."] },
+   decision: { fa: "حذف god-admin از منطق منو و بازطراحی مدل مجوز.", en: "Removed the god-admin from menu logic and redesigned the permission model." },
+   nums: [[70, { fa: "از ۱۲۷ کامیت سرویس", en: "of 127 service commits" }], [43, { fa: "endpoint در یک کنترلر", en: "endpoints, one controller" }], [11, { fa: "موجودیت", en: "entities" }]],
+   own: { fa: "۵۵٪ کامیت‌های `OrganizationUnitService`؛ ۷۶٪ `ManagerSyncOrchestrator`", en: "55% of `OrganizationUnitService` commits; 76% of `ManagerSyncOrchestrator`" },
+   ev: ["src/BPMS.Application/Services/OrganizationUnitService.cs", "src/BPMS.Application/Services/ManagerSyncOrchestrator.cs"] },
+
+ { id: "time", lvl: 4, tags: [],
+   t: { fa: "سرویس زمان و منطقهٔ زمانی", en: "Time & time zone service" },
+   one: { fa: "ذخیرهٔ UTC، تبدیل بر اساس zone سازمان، DST و تقویم شمسی", en: "UTC storage, per-organization zones, DST and the Persian calendar" },
+   problem: { fa: "`DateTime.Now` و helperهای ایران‌محور در کد پراکنده بودند و مرز روز و DST را خراب می‌کردند.", en: "`DateTime.Now` and Iran-only helpers were scattered and broke at day boundaries and DST." },
+   built: { fa: [
+     "`ITimeService`: `UtcNow`، `Today(tz)`، `LocalToUtc`، `ToLocalDate`، parse و format.",
+     "cache `ConcurrentDictionary<string, TimeZoneInfo>` و تزریق `TimeProvider` برای تست‌پذیری.",
+     "DST gap با پله‌های ۱۵ دقیقه‌ای و انتخاب offset استاندارد برای زمان مبهم.",
+     "مهاجرت مصرف‌کننده‌ها از `DateHelper.UtcToIranTime`."],
+     en: [
+     "`ITimeService`: `UtcNow`, `Today(tz)`, `LocalToUtc`, `ToLocalDate`, parse and format.",
+     "`ConcurrentDictionary<string, TimeZoneInfo>` cache and an injected `TimeProvider` for testability.",
+     "DST gaps stepped in 15-minute increments; standard offset chosen for ambiguous times.",
+     "Migrated callers off `DateHelper.UtcToIranTime`."] },
+   decision: { fa: "ادامهٔ helperهای استاتیک را رد کردم؛ تست‌ناپذیر و ناسازگار با چند zone.", en: "Rejected keeping static helpers: untestable and inconsistent across zones." },
+   nums: [[1, { fa: "سرویس singleton", en: "singleton service" }]],
+   own: { fa: "تنها نویسندهٔ `TimeService`، `ITimeService` و مستند", en: "Sole author of `TimeService`, `ITimeService` and the doc" },
+   ev: ["src/BPMS.Application/Services/Time/TimeService.cs", "docs/TIME_SERVICE.md"] },
+
+ { id: "cicd", lvl: 4, tags: ["ci", "sql", "mongo"],
+   t: { fa: "CI/CD بلو-گرین روی IIS", en: "Blue-green CI/CD on IIS" },
+   one: { fa: "استقرار بدون downtime با بکاپ، smoke test و rollback خودکار", en: "Zero-downtime deploys with backups, smoke tests and automatic rollback" },
+   problem: { fa: "استقرار روی IIS بدون قطعی و با بازگشت خودکار در صورت شکست.", en: "Deploy to IIS with no downtime and automatic rollback on failure." },
+   built: { fa: [
+     "شش مرحله: build، package، pre-deploy، deploy-idle، verify، switch.",
+     "`efbundle.exe` برای مایگریشن، checksum SHA256 برای package.",
+     "بکاپ SQL Server و MongoDB با retention پیش از deploy.",
+     "deploy روی slot بیکار، smoke test، سوئیچ ترافیک و rollback خودکار؛ حذف build تکراری هر stage."],
+     en: [
+     "Six stages: build, package, pre-deploy, deploy-idle, verify, switch.",
+     "`efbundle.exe` for migrations and a SHA256 checksum for the package.",
+     "SQL Server and MongoDB backups with retention before every deploy.",
+     "Deploy to the idle slot, smoke test, switch traffic, roll back automatically; removed the duplicate build in each stage."] },
+   decision: { fa: "زمان پایپ‌لاین هنوز اندازه‌گیری نشده؛ عدد را ادعا نمی‌کنم.", en: "Pipeline time is not yet measured, so I claim no number." },
+   nums: [[6, { fa: "stage", en: "stages" }], [15, { fa: "job", en: "jobs" }], [14, { fa: "اسکریپت", en: "scripts" }]],
+   own: { fa: "تنها نویسندهٔ `.gitlab-ci.yml` و نویسندهٔ اصلی اسکریپت‌ها", en: "Sole author of `.gitlab-ci.yml`, main author of the scripts" },
+   ev: [".gitlab-ci.yml", "scripts/deploy-idle.ps1", "scripts/switch-traffic.ps1"] },
+
+ { id: "msg", lvl: 2, tags: ["rabbit"],
+   t: { fa: "پیام‌رسانی و Observability", en: "Messaging & observability" },
+   one: { fa: "۲۷ consumer روی MassTransit، با trace و متریک", en: "27 MassTransit consumers with traces and metrics" },
+   problem: { fa: "پردازش async رویدادها و رصد سلامت و latency.", en: "Asynchronous event handling plus health and latency visibility." },
+   built: { fa: [
+     "۱۱ consumer متمایز را لمس کردم؛ retry نمایی ۵ تلاش (۱ تا ۳۰ ثانیه).",
+     "`TelemetryConsumeFilter<T>`، ۲۲ ابزار متریک، OpenTelemetry، Prometheus و Serilog.",
+     "بازطراحی `ErrorHandlingMiddleware`: پاسخ ساختاریافته با `traceId` و کد ۴۹۹ برای لغو سمت کلاینت."],
+     en: [
+     "Touched 11 distinct consumers; exponential retry, 5 attempts (1 to 30 s).",
+     "`TelemetryConsumeFilter<T>`, 22 custom metrics, OpenTelemetry, Prometheus and Serilog.",
+     "Redesigned `ErrorHandlingMiddleware`: structured response with `traceId`, status 499 for client cancellation."] },
+   decision: { fa: "زیرساخت اصلی کار تیم است؛ سهم من تکمیل، خطا و متریک بوده.", en: "The core infrastructure is the team's; my share is extensions, errors and metrics." },
+   nums: [[27, { fa: "consumer ثبت‌شده", en: "registered consumers" }], [11, { fa: "consumer لمس‌شده", en: "touched" }]],
+   own: { fa: "هم‌نویسنده؛ ۱۷ تغییر فایل در `Messaging`", en: "Co-author; 17 file changes in `Messaging`" },
+   ev: ["src/BPMS.Infrastructure/Observability/TelemetryConsumeFilter.cs", "src/BPMS.Api/Middlewares/ErrorHandlingMiddleware.cs"] },
+
+ { id: "dataaccess", lvl: 4, tags: ["sql", "redis", "rabbit"],
+   t: { fa: "سیستم Data Access", en: "Data access management" },
+   one: { fa: "پاسخ واحد به «این کاربر چه دیتایی را می‌بیند؟» با سازمان به‌عنوان هاب مجوز", en: "One answer to \"what data can this user see?\", with the organization as the authorization hub" },
+   problem: { fa: "هر ماژول (EHR، انبار، مالی) منطق دسترسی خودش را داشت. باید یک منبع حقیقت برای محدودهٔ دادهٔ هر کاربر وجود می‌داشت.", en: "Every module (EHR, inventory, finance) carried its own access logic. There had to be one source of truth for each user's data scope." },
+   built: { fa: [
+     "طراحی `IDataAccessManagementService` با `GetAuthorizedOrganizationsAsync` و `HasAccessAsync` به‌عنوان تنها نقطهٔ پرسش مجوز.",
+     "مدل `Module` و `AccessPolicy` (کاربر، ماژول، سازمان، انقضا، دلیل) با ایندکس‌های `(UserId, ModuleId)` و `(IsActive, ExpiresAt)`.",
+     "middleware که فهرست سازمان‌های مجاز را به repository تزریق می‌کند تا فیلتر در خود SQL اعمال شود.",
+     "کش Redis با TTL ۱۵ دقیقه، invalidation با رویداد تغییر سازمان و لاگ audit.",
+     "`HasAccess` فقط از ردیف صریح مجوز؛ نبود ردیف یعنی `false`."],
+     en: [
+     "Designed `IDataAccessManagementService` with `GetAuthorizedOrganizationsAsync` and `HasAccessAsync` as the single authorization query point.",
+     "`Module` and `AccessPolicy` models (user, module, organization, expiry, reason) with `(UserId, ModuleId)` and `(IsActive, ExpiresAt)` indexes.",
+     "Middleware that injects the authorized organization list into repositories so the filter runs in SQL itself.",
+     "Redis cache with a 15-minute TTL, event-driven invalidation on organization changes, and audit logging.",
+     "`HasAccess` comes only from an explicit permission row; no row means `false`."] },
+   decision: { fa: "یک ماژول جدید فقط یک ردیف `Module` می‌خواهد و منطق مجوز دوباره نوشته نمی‌شود.", en: "A new module needs only a `Module` row; authorization logic is never rewritten." },
+   nums: [[2, { fa: "متد اصلی سرویس", en: "core service methods" }], [15, { fa: "دقیقه TTL کش", en: "minute cache TTL" }], [187, { fa: "خط تست HasAccess", en: "HasAccess test lines" }]],
+   own: { fa: "طراح و پیاده‌ساز کامل", en: "Designed and built end to end" },
+   ev: ["src/BPMS.Application/Services/DataAccessService.cs", "src/BPMS.Application/Services/UserOrganizationPermissionService.cs"] },
+
+ { id: "letters", lvl: 4, tags: ["sql"],
+   t: { fa: "سیستم نامه‌نگاری", en: "Correspondence (letters)" },
+   one: { fa: "نامه با درخت شاخه‌ها، ارجاع، پاسخ و مخاطب‌شناسی هر پیام", en: "Letters with a branch tree, forwarding, replies and per-message audiences" },
+   problem: { fa: "ارجاع و پاسخ نباید پیام‌ها را به افراد ناخواسته نشان دهد و هر ارجاع باید تاریخچهٔ اصلی را فقط‌خواندنی نگه دارد.", en: "Forwards and replies must not expose messages to the wrong people, and each forward must keep the original history read-only." },
+   built: { fa: [
+     "چرخهٔ حیات نامه با ۷ وضعیت و مسیر تایید اختیاری (`RequiresReview`)؛ ارسال، پیش‌نویس، بایگانی و ۶ نوع نامه.",
+     "درخت شاخه‌ها: `Original`، `Send` و `Forward` با `ParentBranchId`.",
+     "ارجاع با `SnapshotMessageIds` تا گیرنده تاریخچه را فقط‌خواندنی ببیند؛ حالت‌های `SingleMessage` و `AllVisibleMessages`.",
+     "سیستم `Audience`: کاربر فقط پیام‌هایی را می‌بیند که userId او در مخاطبان ثبت شده؛ پاسخ خصوصی و پاسخ همگانی جدا.",
+     "گیرنده‌ها با الگوی Strategy: کاربر، سمت، دپارتمان و GroupPolicy."],
+     en: [
+     "Letter lifecycle with 7 statuses and an optional review path (`RequiresReview`); send, draft, archive and 6 letter types.",
+     "Branch tree: `Original`, `Send` and `Forward`, linked by `ParentBranchId`.",
+     "Forwarding with `SnapshotMessageIds` so the recipient sees history read-only; `SingleMessage` and `AllVisibleMessages` modes.",
+     "`Audience` system: a user sees only messages whose audience includes their userId; private reply and reply-all are separate.",
+     "Recipients resolved by a Strategy pattern: user, position, department and GroupPolicy."] },
+   decision: { fa: "هر ارجاع یک conversation و شاخهٔ جدا می‌سازد، پس ارجاع‌دهنده و گیرنده‌ها از هم جدا می‌مانند.", en: "Each forward creates its own conversation and branch, so the forwarder and recipients stay isolated." },
+   nums: [[7, { fa: "وضعیت نامه", en: "letter statuses" }], [6, { fa: "نوع نامه", en: "letter types" }], [4, { fa: "استراتژی گیرنده", en: "recipient strategies" }]],
+   own: { fa: "طراح کامل جریان نامه، شاخه‌ها و مخاطبان", en: "Designed the whole letter flow, branches and audiences" },
+   ev: ["docs/letters/letter-workflow.md"] },
+
+ { id: "wf", lvl: 4, tags: ["sql", "mongo", "rabbit"],
+   t: { fa: "موتور گردش‌کار، فرم و منو", en: "Workflow engine, forms & menus" },
+   one: { fa: "اجرای snapshot-based و event-driven از ثبت فرم تا تسک", en: "Snapshot-based, event-driven execution from form submit to task" },
+   problem: { fa: "به‌روزرسانی یک گردش‌کار نباید نمونه‌های در حال اجرا را تغییر دهد و تسک باید به کاربر درست برسد، با هر استراتژی انتساب.", en: "Updating a workflow must not change running instances, and each task must reach the right user whatever the assignment strategy." },
+   built: { fa: [
+     "`FormSubmissionOrchestrator`: ساخت `WorkFlowInstance` با snapshot کامل مرحله‌ها، دسترسی فیلدها و ددلاین هر مرحله.",
+     "نسخه‌بندی: هر به‌روزرسانی `VersionNumber + 1` می‌سازد و نمونه‌های قبلی با قوانین قدیمی ادامه می‌دهند.",
+     "`WorkFlowActionService` با انتقال‌های `OnSubmit`، `OnSuccess`، `OnFail` و بازگشت؛ رویداد `WorkFlowTaskActionEvent` و consumer برای ساخت تسک.",
+     "`WorkFlowAssignmentManager`: انتساب به کاربر، سمت، دپارتمان و GroupPolicy با fallback.",
+     "`GetPendingTaskCandidates` با `OPENJSON`، `EXISTS` و شاخهٔ جدا برای GroupPolicy روی `UserCandidatesJson`.",
+     "منوی پویا متصل به فرم، فرم‌های ثابت و seeder."],
+     en: [
+     "`FormSubmissionOrchestrator`: builds a `WorkFlowInstance` with a full snapshot of stages, field policy and per-stage deadlines.",
+     "Versioning: every update creates `VersionNumber + 1`; running instances keep their old rules.",
+     "`WorkFlowActionService` with `OnSubmit`, `OnSuccess`, `OnFail` and return transitions; a `WorkFlowTaskActionEvent` and consumer create the tasks.",
+     "`WorkFlowAssignmentManager`: assignment to user, position, department and GroupPolicy, with fallback.",
+     "`GetPendingTaskCandidates` using `OPENJSON`, `EXISTS` and a separate GroupPolicy branch over `UserCandidatesJson`.",
+     "Dynamic menus tied to forms, fixed forms and the seeder."] },
+   decision: { fa: "اجرا از snapshot نمونه، نه تعریف زنده، تا موتور stateless بماند.", en: "Execution reads the instance snapshot, not the live definition, which keeps the engine stateless." },
+   nums: [[4, { fa: "استراتژی انتساب", en: "assignment strategies" }], [4, { fa: "نوع انتقال", en: "transition types" }]],
+   own: { fa: "طراح کامل موتور، فرم و منو", en: "Designed the engine, forms and menus" },
+   ev: ["src/BPMS.Application/Services/AssignmentManager.cs", "src/BPMS.Infrastructure/Repository/UnitOfWorkTaskRepository.cs"] },
+
+ { id: "wheel", lvl: 4, tags: ["redis", "rabbit", "sql"],
+   t: { fa: "چرخ زمان سلسله‌مراتبی", en: "Hierarchical timing wheel" },
+   one: { fa: "زمان‌بندی ددلاین تسک‌ها تا ۳۰ روز با دقت ۱ ثانیه", en: "Task deadline scheduling up to 30 days at 1-second precision" },
+   problem: { fa: "ددلاین هزاران تسک باید دقیق فعال شود، بدون یک تایمر برای هر تسک و بدون اسکن مداوم دیتابیس.", en: "Thousands of task deadlines must fire on time, without one timer per task and without constantly scanning the database." },
+   built: { fa: [
+     "چهار چرخ: ثانیه (۶۰)، دقیقه (۶۰)، ساعت (۲۴) و روز (۳۰) با cascade به چرخ پایین‌تر.",
+     "`JobFetcherService` هر ۵ دقیقه jobهای یک ساعت آینده را از SQL می‌خواند؛ فقط همان‌ها در RAM می‌مانند.",
+     "`JobSchedulerService`: ثبت اتمیک در Redis با `SET NX` و TTL تا موعد، سپس انتشار `JobSchedulerTriggeredEvent` با MassTransit.",
+     "لغو job با کش لغو و پاک‌سازی دوره‌ای؛ جلوگیری از هم‌پوشانی تیک‌ها.",
+     "خاموشی تمیز: `IAsyncDisposable` و رد `Schedule` هنگام shutdown."],
+     en: [
+     "Four wheels: second (60), minute (60), hour (24) and day (30), cascading down to the finer wheel.",
+     "`JobFetcherService` reads the next hour's jobs from SQL every 5 minutes; only those stay in RAM.",
+     "`JobSchedulerService`: atomic Redis registration with `SET NX` and a TTL up to the deadline, then a `JobSchedulerTriggeredEvent` published through MassTransit.",
+     "Job cancellation through a cancel cache with periodic cleanup; overlapping ticks are guarded.",
+     "Clean shutdown: `IAsyncDisposable` and `Schedule` rejected while stopping."] },
+   decision: { fa: "Redis منبع حقیقت jobهاست و چرخ فقط در RAM است؛ بازسازی پس از restart از همان‌جا. این را به‌عنوان ریسک شناخته‌شده ثبت کردم.", en: "Redis is the source of truth for jobs and the wheel lives in RAM only, so it rebuilds from Redis after a restart. I recorded this as a known risk." },
+   nums: [[4, { fa: "چرخ", en: "wheels" }], [30, { fa: "روز پوشش", en: "days covered" }], [1, { fa: "ثانیه دقت", en: "second precision" }]],
+   own: { fa: "طراح و نویسندهٔ چرخ، scheduler و fetcher", en: "Designed and wrote the wheel, scheduler and fetcher" },
+   ev: ["src/BPMS.Infrastructure/Scheduler/HierarchicalTimingWheel.cs", "src/BPMS.Infrastructure/Scheduler/JobSchedulerService.cs"] },
+
+ { id: "shutdown", lvl: 4, tags: ["redis", "rabbit"],
+   t: { fa: "خاموشی تمیز (Graceful Shutdown)", en: "Graceful shutdown" },
+   one: { fa: "خاموشی قابل‌پیش‌بینی برای سرویس‌های پس‌زمینه، SSE و HTTP", en: "Predictable shutdown for background services, SSE and HTTP" },
+   problem: { fa: "هنگام خاموشی، jobها task faulted می‌شدند، streamهای SSE تا timeout باز می‌ماندند و کار جدید هنوز پذیرفته می‌شد.", en: "On shutdown, jobs ended as faulted tasks, SSE streams stayed open until the timeout, and new work was still accepted." },
+   built: { fa: [
+     "طرح کامل و فازبندی‌شده با inventory واقعی کد، ریسک‌ها و Definition of Done.",
+     "`IShutdownState` مشترک و `ShutdownOptions` typed؛ `HostOptions` با رفتار `Ignore` و توقف به ترتیب معکوس.",
+     "`GracefulBackgroundService` به‌عنوان base؛ پنج Hosted Service به آن مهاجرت کردند.",
+     "بستن SSE با `ApplicationStopping` و ارسال `event: server-shutdown`.",
+     "`/healthz/live` و `/healthz/ready` که هنگام خاموشی ۵۰۳ می‌دهد؛ تنظیمات Kestrel."],
+     en: [
+     "Full phased plan based on a real inventory of the code, with risks and a Definition of Done.",
+     "Shared `IShutdownState` and typed `ShutdownOptions`; `HostOptions` set to `Ignore` with reverse-order stop.",
+     "`GracefulBackgroundService` as a base class; five hosted services migrated to it.",
+     "SSE streams closed on `ApplicationStopping` with an `event: server-shutdown`.",
+     "`/healthz/live` and `/healthz/ready`, which returns 503 while stopping; Kestrel settings."] },
+   decision: { fa: "`BackgroundServiceExceptionBehavior.Ignore`: خطای یک سرویس نباید process را در حال خاموشی بیندازد.", en: "`BackgroundServiceExceptionBehavior.Ignore`: one service's error must not crash a process that is already stopping." },
+   nums: [[5, { fa: "سرویس مهاجرت‌شده", en: "services migrated" }], [1218, { fa: "تست سبز", en: "tests green" }], [2, { fa: "health endpoint", en: "health endpoints" }]],
+   own: { fa: "طراح و پیاده‌ساز کامل", en: "Designed and implemented end to end" },
+   ev: ["docs/graceful-shutdown/GRACEFUL_SHUTDOWN_PLAN.md", "src/BPMS.Infrastructure/Hosting/GracefulBackgroundService.cs"] }
+];
+
+const BUGS = [
+  { t: { fa: "«کاربران تصادفی» در Group Policy", en: "\"Random users\" in Group Policy" },
+    cause: { fa: "SETهای عضویت فقط `SetAdd` می‌شدند؛ کاربری که دپارتمان را ترک می‌کرد برای همیشه می‌ماند.", en: "Membership SETs only ever used `SetAdd`; a user who left a department stayed in it forever." },
+    fix: { fa: "index هر کاربر، حذف عضویت کهنه، self-heal در خواندن، TTL شش‌ساعته و event برای invalidate.", en: "Per-user index, stale removal, self-heal on read, a 6 h TTL and an invalidation event." } },
+  { t: { fa: "کهنگی کش پس از تخصیص نقش", en: "Stale cache after role assignment" },
+    cause: { fa: "`AssignUserToFixedRoleAsync` رویداد refresh را publish نمی‌کرد؛ UI تا ۳۰ دقیقه قدیمی می‌ماند.", en: "`AssignUserToFixedRoleAsync` never published the refresh event, so the UI stayed stale for up to 30 minutes." },
+    fix: { fa: "publish پس از commit در همان متد.", en: "Publish after commit inside the same method." } },
+  { t: { fa: "درج تکراری در کشف مجوز", en: "Duplicate inserts in permission discovery" },
+    cause: { fa: "global query filter ردیف‌های god-admin را مخفی می‌کرد؛ کد آن‌ها را «غایب» می‌دید و دوباره insert می‌کرد و unique index می‌شکست.", en: "A global query filter hid god-admin rows, so the code saw them as missing and re-inserted them, breaking the unique index." },
+    fix: { fa: "`IgnoreQueryFilters`، `DistinctBy` روی کاتالوگ و ثبت ردیف staged در دیکشنری.", en: "`IgnoreQueryFilters`, `DistinctBy` on the catalog and staged rows tracked in the dictionary." } },
+  { t: { fa: "ناپدیدشدن تسک‌های GroupPolicy", en: "Disappearing GroupPolicy tasks" },
+    cause: { fa: "شناسهٔ policy در `ValuesJson` با شناسهٔ کاربر مقایسه می‌شد و هرگز برابر نبود. یک پرانتز ناقص در SQL خام هم کل کوئری را می‌شکست.", en: "The policy id in `ValuesJson` was compared with the user id and could never match. A missing parenthesis in the raw SQL also broke the whole query." },
+    fix: { fa: "تطبیق GroupPolicy با `UserCandidatesJson`، شاخهٔ جدا با `Type = 3` و `ISNULL` قبل از `OPENJSON`.", en: "Match GroupPolicy against `UserCandidatesJson`, a separate branch with `Type = 3`, and `ISNULL` before `OPENJSON`." } },
+  { t: { fa: "مرز روز و DST", en: "Day boundaries and DST" },
+    cause: { fa: "استفادهٔ پراکنده از `DateTime.Now` و `UtcToIranTime` در مرز روز و تغییر ساعت اشتباه می‌کرد.", en: "Scattered `DateTime.Now` and `UtcToIranTime` calls went wrong at day boundaries and clock changes." },
+    fix: { fa: "`TimeService` با بازهٔ نیم‌باز و پله‌های DST.", en: "`TimeService` with half-open ranges and DST stepping." } }
+];
+
+const PRACTICES = [
+  { t: { fa: "تست", en: "Testing" }, d: { fa: "۱۳۷ از ۲۳۷ کامیت تست پروژه (۵۷٫۸٪) و ۱۱۸ فایل تست. xUnit، NSubstitute، FluentAssertions و تست یکپارچه با fixture واقعی.", en: "137 of the project's 237 test commits (57.8%) and 118 test files. xUnit, NSubstitute, FluentAssertions and integration tests with real fixtures." } },
+  { t: { fa: "مستندسازی", en: "Documentation" }, d: { fa: "نویسندهٔ یکتای `AGENTS.md` و چهار spec: guest، userhistory، `TIME_SERVICE` و `PERMISSION_RESOLUTION_RULES`.", en: "Sole author of `AGENTS.md` and four specs: guest, userhistory, `TIME_SERVICE` and `PERMISSION_RESOLUTION_RULES`." } },
+  { t: { fa: "خطا و اعتبارسنجی", en: "Errors & validation" }, d: { fa: "پاسخ خطای ساختاریافته با `traceId`، فیلتر سراسری FluentValidation و رد tenant دیگر بدون افشای وجود شناسه.", en: "Structured error responses with `traceId`, a global FluentValidation filter, and cross-tenant rejection that does not reveal whether an ID exists." } },
+  { t: { fa: "ایندکس و کوئری", en: "Indexes & queries" }, d: { fa: "ایندکس ترکیبی و یکتا در SQL و Mongo، `AsNoTracking` و projection در مسیرهای خواندنی.", en: "Composite and unique indexes in SQL and Mongo, plus `AsNoTracking` and projections on read paths." } }
+];
+
+const JOBS = [
+  { when: { fa: "خرداد ۱۴۰۲ تا اکنون", en: "Jun 2023 – Present" }, where: { fa: "هانا سیستم", en: "Hana System" },
+    sub: { fa: "پروژهٔ BPMS · بازهٔ تحلیل‌شدهٔ Git: مرداد تا آذر ۱۴۰۵", en: "BPMS project · analysed Git range: Aug – Dec 2026" },
+    t: { fa: "توسعه‌دهندهٔ بک‌اند", en: "Backend Developer" },
+    b: { fa: [
+      "ساخت end-to-end ماژول مهمان و کنترل گیت (۳ موجودیت، ۶ endpoint، ۱۶ تست).",
+      "طراحی ماژول آیین‌نامه با نسخه‌بندی، انتشار اتمیک و `RowVersion` (۸ endpoint، ۲۱ تست).",
+      "تاریخچهٔ تغییرات کاربر روی MongoDB با ۵ ایندکس و upsert idempotent.",
+      "حذف N+1 در تخصیص نقش ثابت: از `4N+4` رفت‌وبرگشت SQL به تعداد ثابت.",
+      "کش سه‌لایهٔ Redis برای Group Policy و ایندکس چهرهٔ نسخه‌دار.",
+      "ساخت پایپ‌لاین CI/CD بلو-گرین GitLab با ۶ stage، ۱۵ job و ۱۴ اسکریپت PowerShell.",
+      "طراحی کامل موتور گردش‌کار، فرم و منو، سیستم نامه‌نگاری و سیستم Data Access.",
+      "طراحی چرخ زمان سلسله‌مراتبی برای ددلاین تسک‌ها و طرح خاموشی تمیز سرویس‌ها.",
+      "طراحی ماژول رزرو غذا با لغو و تحویل per-item و کاتالوگ مشترک.",
+      "۵۰۳ کامیت، ۷۳ مایگریشن و ۱۱۸ فایل تست در ۷۵ روز فعال."],
+      en: [
+      "Built the guest and gate-access module end to end (3 entities, 6 endpoints, 16 tests).",
+      "Designed the regulations module with versioning, atomic publish and `RowVersion` (8 endpoints, 21 tests).",
+      "User change history on MongoDB with 5 indexes and idempotent upserts.",
+      "Removed an N+1 in fixed-role assignment: from `4N+4` SQL round-trips to a constant number.",
+      "Three-layer Redis cache for Group Policy and a versioned face index.",
+      "Built the blue-green GitLab CI/CD pipeline: 6 stages, 15 jobs, 14 PowerShell scripts.",
+      "Designed the workflow engine, forms and menus, the correspondence system and the data access system.",
+      "Designed the hierarchical timing wheel for task deadlines and the graceful-shutdown plan for services.",
+      "Designed the meal reservation module with per-item cancel and delivery and a shared catalog.",
+      "503 commits, 73 migrations and 118 test files over 75 active days."] } },
+  { when: { fa: "اردیبهشت تا تیر ۱۴۰۱", en: "May – Jul 2022" }, where: { fa: "شرکت کارپله، تهران", en: "Karpele, Tehran" },
+    t: { fa: "توسعه‌دهندهٔ بک‌اند", en: "Backend Developer" },
+    b: { fa: [
+      "طراحی و پیاده‌سازی مدل‌های رابطه‌ای.",
+      "سیستم ثبت لاگ و مانیتورینگ درخواست‌ها با Elasticsearch و Kibana.",
+      "همکاری در تحلیل نیازمندی‌ها و حل مشکلات performance دیتابیس.",
+      "میدلور برای گرفتن اطلاعات کاربران."],
+      en: [
+      "Designed and implemented relational models.",
+      "Built request logging and monitoring with Elasticsearch and Kibana.",
+      "Helped analyse requirements and fix database performance issues.",
+      "Wrote a middleware that captures user information."] } }
+];
+
+const PROJECTS = [
+  { t: { fa: "سیستم بازی پرسش و پاسخ", en: "Quiz game system" }, lang: "Go", url: "https://github.com/Mohammadihpython/Game-App",
+    b: { fa: ["ساختار ماژولار قابل‌توسعه، JWT و RBAC", "ارتباط سرویس‌ها با gRPC", "matching بازیکنان با Redis ZSET و scheduler", "message-driven با Redis، مانیتورینگ با Prometheus و Grafana"],
+         en: ["Modular, extensible structure with JWT and RBAC", "Service-to-service calls over gRPC", "Player matching on Redis ZSET with a scheduler", "Message-driven on Redis, monitored with Prometheus and Grafana"] } },
+  { t: { fa: "سیستم فروشگاهی (API)", en: "Online store (API)" }, lang: "Python · Django", url: "https://github.com/Mohammadihpython/ecommerce/",
+    b: { fa: ["جست‌وجوی محصول با Elasticsearch و GraphQL", "احراز هویت OTP و کش با Redis", "TDD با pytest و coverage", "CI/CD با GitHub Actions، دیپلوی با Docker، nginx و Traefik"],
+         en: ["Product search with Elasticsearch and GraphQL", "OTP auth and Redis caching", "TDD with pytest and coverage", "CI/CD on GitHub Actions, deployed with Docker, nginx and Traefik"] } },
+  { t: { fa: "سیستم مدیریت شکایات", en: "Complaint management" }, lang: "Python · FastAPI", url: "https://github.com/Mohammadihpython/Complaint-system",
+    b: { fa: ["احراز هویت چندسطحی: مدیر، کاربر، ارائه‌دهنده", "آپلود فایل روی AWS S3 و شبیه‌سازی با LocalStack", "داکرایز با Docker"],
+         en: ["Multi-level auth: admin, user, provider", "File upload to AWS S3, simulated with LocalStack", "Containerised with Docker"] } },
+  { t: { fa: "فروشگاه Django Template", en: "Django template store" }, lang: "Python · Django", url: "https://github.com/Mohammadihpython/Shop",
+    b: { fa: ["فروشگاه کامل با API مستقل برای اپ‌های دیگر", "Celery برای ایمیل فراموشی رمز", "سبد خرید، کارت و کامنت", "جست‌وجو با PostgreSQL، nginx برای static و API Gateway"],
+         en: ["Full store with a separate API for other clients", "Celery task for password-reset email", "Cart, card and comments", "PostgreSQL search, nginx for static files and as API gateway"] } }
+];
+
+const SKILLS = [
+  { g: { fa: "مسلط", en: "Core" }, core: true, items: ["C# / .NET 10", "ASP.NET Core", "EF Core", "SQL Server", "MongoDB", "Redis", "RabbitMQ · MassTransit", "Golang", "Python", "PostgreSQL", "Git", "Docker"] },
+  { g: { fa: "آشنا", en: "Familiar" }, items: ["GitLab CI · PowerShell", "OpenTelemetry", "Prometheus & Grafana", "Elasticsearch", "Kubernetes", "Microservices", "xUnit · NSubstitute", "FluentValidation"] }
+];
+
+const EDU = { t: { fa: "کارشناسی اقتصاد", en: "BSc in Economics" }, w: { fa: "دانشگاه گیلان · ۱۳۹۸ تا ۱۴۰۲", en: "University of Guilan · 2019 – 2023" },
+  d: { fa: "درک تحلیلی از سیستم‌های اقتصادی، رفتار مصرف‌کننده و تولیدکننده و سیاست‌های داده‌محور در کسب‌وکار.", en: "Analytical grounding in economic systems, consumer and producer behaviour, and data-driven business policy." } };
+const LANGS = { fa: "فارسی · زبان مادری", en: "Persian · native" , en2: "English · reading docs and working communication", fa2: "انگلیسی · درک متون و مستندات و ارتباط کاری" };
+
+const UI = {
+  fa: { k: "جست‌وجو", nums: "در یک نگاه", sys: "سیستم‌هایی که ساختم", sysP: "هر کارت یک ماژول است. با برچسب‌ها بر اساس فناوری فیلتر کنید و روی کارت بزنید تا مسئله، راه‌حل و شاهد کد را ببینید.",
+    all: "همه", tech: "فناوری", own: "سهم", problem: "مسئله", built: "چه ساختم", decision: "تصمیم", ev: "شاهد در مخزن", close: "بستن", pick: "یک ماژول را انتخاب کنید.",
+    lab: "یک کوئری به‌جای N تا", labP: "تخصیص نقش ثابت به N کاربر. تعداد رفت‌وبرگشت‌های SQL قبل و بعد از بازنویسی.", users: "تعداد کاربران", before: "قبل: ‎4N+4", after: "بعد: ثابت",
+    labN: "عددها از تحلیل کد و `docs/PERFORMANCE-ANALYSIS-user-roles.md` است. زمان پاسخ اندازه‌گیری نشده و ادعا نمی‌شود.",
+    s1: "یک کوئری projection برای عضویت همهٔ کاربران", s2: "یک کوئری batch برای کاربران نیازمند نقش", s3: "یک existence check batch برای مدیران", s4: "یک `SaveChanges`",
+    exp: "تجربهٔ کاری", bugs: "باگ‌های سخت", bugsP: "ریشه و راه‌حل چند مشکلی که حل کردم.", cause: "ریشه", fix: "راه‌حل", pr: "روش کار", proj: "پروژه‌ها", skills: "مهارت‌ها", edu: "تحصیلات و زبان", copy: "کپی متن رزومه", copied: "متن کپی شد", cp: "کپی",
+    cmdPh: "برو به بخش، ماژول یا عمل…", none: "موردی پیدا نشد", sec: "بخش", mod: "ماژول", act: "عمل", tlang: "English", ttheme: "تغییر تم", foot: "همهٔ عددها از کد و تاریخچهٔ Git مخزن BPMS استخراج شده‌اند.", nav: ["سیستم‌ها", "کوئری", "تجربه", "پروژه‌ها", "مهارت‌ها"] },
+  en: { k: "Search", nums: "At a glance", sys: "Systems I built", sysP: "Each card is a module. Filter by technology, then open a card for the problem, the solution and where to find it in the code.",
+    all: "All", tech: "Tech", own: "My share", problem: "Problem", built: "What I built", decision: "Decision", ev: "Evidence in the repo", close: "Close", pick: "Pick a module.",
+    lab: "One round of queries, not N", labP: "Assigning a fixed role to N users. SQL round-trips before and after the rewrite.", users: "Users", before: "Before: 4N+4", after: "After: constant",
+    labN: "Counts come from code analysis and `docs/PERFORMANCE-ANALYSIS-user-roles.md`. Response time was not measured and is not claimed.",
+    s1: "One projection query for every user's membership", s2: "One batch query for users who need the role", s3: "One batch existence check for managers", s4: "A single `SaveChanges`",
+    exp: "Experience", bugsP: "Root cause and fix for a few problems I solved.", bugs: "Hard bugs", cause: "Cause", fix: "Fix", pr: "How I work", proj: "Projects", skills: "Skills", edu: "Education & languages", copy: "Copy resume as text", copied: "Resume text copied", cp: "Copy",
+    cmdPh: "Jump to a section, module or action…", none: "Nothing found", sec: "Section", mod: "Module", act: "Action", tlang: "فارسی", ttheme: "Toggle theme", foot: "Every number comes from the BPMS repository's code and Git history.", nav: ["Systems", "Queries", "Experience", "Projects", "Skills"] }
+};
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const md = s => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+let lang = "fa", filter = "all", sel = null, theme = null;
+try { lang = localStorage.getItem("cv-lang") || "fa"; } catch (e) {}
+const T = o => o[lang];
+const ui = () => UI[lang];
+const nf = (n, dec) => n.toLocaleString(lang === "fa" ? "fa-IR" : "en-US", { minimumFractionDigits: dec || 0, maximumFractionDigits: dec || 0 });
+const own = n => `<span class="own" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</span>`;
+const tagDot = k => `<span class="dot t-${k}" title="${TAGS[k]}"></span>`;
+
+/* ---------- render ---------- */
+function heroCard() {
+  return `<div class="req" aria-hidden="true"><div class="req-h"><span>GET /developers/hamed-mohammadi</span><b>200 OK</b></div>
+<pre><span class="k">{</span>
+  <span class="k">"role"</span>: <span class="s">"Backend Developer"</span>,
+  <span class="k">"now"</span>: [<span class="s">".NET 10"</span>, <span class="s">"EF Core"</span>],
+  <span class="k">"also"</span>: [<span class="s">"Go"</span>, <span class="s">"Python"</span>],
+  <span class="k">"stores"</span>: [<span class="s">"SQL Server"</span>, <span class="s">"MongoDB"</span>, <span class="s">"Redis"</span>],
+  <span class="k">"queue"</span>: <span class="s">"RabbitMQ"</span>,
+  <span class="k">"commits"</span>: <span class="n">503</span>,
+  <span class="k">"migrations"</span>: <span class="n">73</span>,
+  <span class="k">"deploys"</span>: <span class="s">"blue-green"</span>,
+  <span class="k">"city"</span>: <span class="s">"Karaj"</span>
+<span class="k">}</span><span class="caret"></span></pre></div>`;
+}
+
+function render() {
+  const L = lang, U = ui();
+  document.documentElement.lang = L; document.documentElement.dir = L === "fa" ? "rtl" : "ltr";
+  $(".brand").innerHTML = L === "fa" ? "حامد محمدی" : "hamed<i>.</i>mohammadi"; $("#btnLang").textContent = U.tlang; $("#btnTheme").textContent = L === "fa" ? "تم" : "Theme"; $("#lblK").textContent = U.k;
+  $("#nav").innerHTML = ["systems", "lab", "experience", "projects", "skills"].map((id, i) => `<a href="#${id}">${U.nav[i]}</a>`).join("");
+
+  const mods = MODS.map(m => {
+    const hit = filter === "all" || m.tags.includes(filter);
+    return `<button type="button" class="mod ${hit ? "" : "dim"}" data-id="${m.id}" aria-pressed="${sel === m.id}">
+      <h3>${esc(T(m.t))}</h3><p>${esc(T(m.one))}</p>
+      <span class="row">${own(m.lvl)}<span class="mini-tags">${m.tags.map(tagDot).join("")}</span></span></button>`;
+  }).join("");
+
+  const filters = ["all", ...Object.keys(TAGS)].map(k => `<button type="button" class="tg" data-f="${k}" aria-pressed="${filter === k}">${k === "all" ? U.all : `<span class="dot t-${k}"></span>${TAGS[k]}`}</button>`).join("");
+
+  $("#app").innerHTML = `
+  <header class="hero">
+    <div>
+      <p class="eyebrow">${L === "fa" ? "رزومه" : "Resume"} · 2026</p>
+      <h1 style="margin-top:14px">${esc(T(P.name))}</h1>
+      <p class="role">${esc(T(P.role))}</p>
+      <p class="about">${md(T(P.about))}</p>
+      <div class="contact">
+        <button type="button" class="chip" data-copy="${P.email}">✉ <span class="mono">${P.email}</span></button>
+        <button type="button" class="chip" data-copy="${P.phone}">☎ <span class="mono">${P.phone}</span></button>
+        ${P.links.map(([n, u]) => `<a class="chip" href="${u}" target="_blank" rel="noopener">${n} ↗</a>`).join("")}
+      </div>
+      <div class="facts"><span>${esc(T(P.city))}</span><span>${esc(T(P.military))}</span></div>
+    </div>
+    ${heroCard()}
+  </header>
+
+  <div class="nums" role="list" aria-label="${U.nums}">${NUMS.map(([v, l]) => `<div class="num" role="listitem"><b data-n="${v}" data-d="${l.dec || 0}">${nf(v, l.dec)}</b><span>${esc(T(l))}</span></div>`).join("")}</div>
+
+  <section id="systems">
+    <div class="sec-h"><p class="eyebrow">${L === "fa" ? "ماژول‌ها" : "Modules"}</p><h2>${U.sys}</h2><p>${U.sysP}</p></div>
+    <div class="filters"><span class="lbl">${U.tech}</span>${filters}</div>
+    <div class="explorer"><div class="grid">${mods}</div><aside class="detail" id="detail" ${sel ? "" : "hidden"} aria-live="polite"></aside></div>
+  </section>
+
+  <section id="lab">
+    <div class="sec-h"><p class="eyebrow">N+1</p><h2>${U.lab}</h2><p>${U.labP}</p></div>
+    <div class="lab">
+      <div>
+        <label for="nr"><span>${U.users}</span><b id="nv" class="mono"></b></label>
+        <input id="nr" type="range" min="1" max="200" value="40">
+        <ul class="steps">${[U.s1, U.s2, U.s3, U.s4].map(s => `<li>${md(s)}</li>`).join("")}</ul>
+        <p class="note">${md(U.labN)}</p>
+      </div>
+      <div class="bars">
+        <div class="bar-row"><div class="cap"><span>${U.before}</span><b id="oldv"></b></div><div class="track"><div class="fill old" id="oldf"></div></div></div>
+        <div class="bar-row"><div class="cap"><span>${U.after}</span><b id="newv"></b></div><div class="track"><div class="fill new" id="newf"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="experience">
+    <div class="sec-h"><p class="eyebrow">${L === "fa" ? "سابقه" : "Career"}</p><h2>${U.exp}</h2></div>
+    ${JOBS.map(j => `<article class="job"><div><div class="when">${esc(T(j.when))}</div><div class="where">${esc(T(j.where))}</div></div>
+      <div><h3>${esc(T(j.t))}</h3>${j.sub ? `<p class="mono" style="color:var(--accent);margin-bottom:10px">${esc(T(j.sub))}</p>` : ""}<ul>${j.b[L].map(x => `<li>${md(x)}</li>`).join("")}</ul>${j.hon ? `<p class="hon">${md(T(j.hon))}</p>` : ""}</div></article>`).join("")}
+  </section>
+
+  <section id="bugs">
+    <div class="sec-h"><p class="eyebrow">Post-mortems</p><h2>${U.bugs}</h2><p>${U.bugsP}</p></div>
+    <div class="cols">${BUGS.map(b => `<div class="card"><h3>${esc(T(b.t))}</h3><dl class="bug"><dt>${U.cause}</dt><dd>${md(T(b.cause))}</dd><dt>${U.fix}</dt><dd>${md(T(b.fix))}</dd></dl></div>`).join("")}</div>
+  </section>
+
+  <section id="practice">
+    <div class="sec-h"><p class="eyebrow">${L === "fa" ? "کیفیت" : "Quality"}</p><h2>${U.pr}</h2></div>
+    <div class="cols">${PRACTICES.map(p => `<div class="card"><h3>${esc(T(p.t))}</h3><p>${md(T(p.d))}</p></div>`).join("")}</div>
+  </section>
+
+  <section id="projects">
+    <div class="sec-h"><p class="eyebrow">GitHub</p><h2>${U.proj}</h2></div>
+    <div class="cols">${PROJECTS.map(p => `<div class="card proj"><h3><span>${esc(T(p.t))}</span><span class="lang">${p.lang}</span></h3><ul>${p.b[L].map(x => `<li>${esc(x)}</li>`).join("")}</ul><a href="${p.url}" target="_blank" rel="noopener">GitHub ↗</a></div>`).join("")}</div>
+  </section>
+
+  <section id="skills">
+    <div class="sec-h"><p class="eyebrow">Stack</p><h2>${U.skills}</h2></div>
+    <div class="skills">${SKILLS.map(s => `<div class="skill-row"><b>${esc(T(s.g))}</b><div class="pills">${s.items.map(i => `<span class="pill ${s.core ? "core" : ""}">${esc(i)}</span>`).join("")}</div></div>`).join("")}</div>
+  </section>
+
+  <section id="edu">
+    <div class="sec-h"><h2>${U.edu}</h2></div>
+    <div class="cols">
+      <div class="card"><h3>${esc(T(EDU.t))}</h3><p class="mono" style="margin-bottom:8px">${esc(T(EDU.w))}</p><p>${esc(T(EDU.d))}</p></div>
+      <div class="card"><h3>${L === "fa" ? "زبان‌ها" : "Languages"}</h3><p>${L === "fa" ? "فارسی · زبان مادری<br>انگلیسی · درک متون و مستندات و ارتباط کاری" : "Persian · native<br>English · reading documentation, working communication"}</p></div>
+    </div>
+  </section>
+
+  <footer><span>${U.foot}</span><button type="button" class="btn primary" id="btnText">${U.copy}</button></footer>`;
+  renderDetail(); updateLab(); observeNums();
+}
+
+function renderDetail() {
+  const el = $("#detail"); if (!el) return;
+  const U = ui(), m = MODS.find(x => x.id === sel);
+  if (!m) { el.hidden = true; unscrim(); return; }
+  el.hidden = false;
+  el.innerHTML = `<button type="button" class="btn close" id="dclose">${U.close} ✕</button>
+    <div class="own-line">${own(m.lvl)}<b>${T(LVL[m.lvl])}</b></div>
+    <h3>${esc(T(m.t))}</h3>
+    <p class="own-line">${md(T(m.own))}</p>
+    <div class="kpis">${m.nums.map(([v, l]) => `<span class="kpi"><b>${nf(v)}</b>${esc(T(l))}</span>`).join("")}</div>
+    <h4>${U.problem}</h4><p>${md(T(m.problem))}</p>
+    <h4>${U.built}</h4><ul>${m.built[lang].map(x => `<li>${md(x)}</li>`).join("")}</ul>
+    <h4>${U.decision}</h4><p class="dec">${md(T(m.decision))}</p>
+    <h4>${U.ev}</h4><div class="ev">${m.ev.map(e => `<code>${esc(e)}</code>`).join("")}</div>`;
+  if (matchMedia("(max-width: 980px)").matches) scrim(); else unscrim();
+}
+function scrim() { if ($("#scrim")) return; const d = document.createElement("div"); d.className = "scrim"; d.id = "scrim"; d.onclick = () => { sel = null; render(); }; document.body.appendChild(d); }
+function unscrim() { const s = $("#scrim"); if (s) s.remove(); }
+
+function updateLab() {
+  const r = $("#nr"); if (!r) return;
+  const n = +r.value, old = 4 * n + 4, max = 804;
+  $("#nv").textContent = nf(n); $("#oldv").textContent = nf(old); $("#newv").textContent = nf(4);
+  $("#oldf").style.width = (old / max * 100) + "%"; $("#newf").style.width = (4 / max * 100) + "%";
+}
+
+function observeNums() {}
+
+/* ---------- text export + toast ---------- */
+function resumeText() {
+  const L = lang, out = [];
+  out.push(T(P.name), T(P.role), `${P.email} | ${P.phone} | ${T(P.city)}`, P.links.map(l => l.join(": ")).join(" | "), T(P.military), "", md0(T(P.about)), "");
+  out.push(L === "fa" ? "تجربه کاری" : "EXPERIENCE");
+  JOBS.forEach(j => { out.push(`${T(j.t)} | ${T(j.where)} | ${T(j.when)}`); j.b[L].forEach(x => out.push("- " + md0(x))); out.push(""); });
+  out.push(L === "fa" ? "سیستم‌ها" : "SYSTEMS");
+  MODS.forEach(m => out.push(`- ${T(m.t)} (${T(LVL[m.lvl])}): ${T(m.one)}`));
+  out.push("", L === "fa" ? "پروژه‌ها" : "PROJECTS");
+  PROJECTS.forEach(p => out.push(`- ${T(p.t)} [${p.lang}] ${p.url}`));
+  out.push("", L === "fa" ? "مهارت‌ها" : "SKILLS");
+  SKILLS.forEach(s => out.push(`${T(s.g)}: ${s.items.join(", ")}`));
+  out.push("", L === "fa" ? "تحصیلات" : "EDUCATION", `${T(EDU.t)} | ${T(EDU.w)}`);
+  return out.join("\n");
+}
+const md0 = s => s.replace(/`/g, "");
+function toast(msg) { document.querySelectorAll(".toast").forEach(t => t.remove()); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; t.setAttribute("role", "status"); document.body.appendChild(t); setTimeout(() => t.remove(), 2200); }
+function copy(text, okMsg) {
+  const fallback = () => {
+    const w = document.createElement("div"); w.className = "pal"; w.innerHTML = `<div class="pal-box sheet" style="padding:16px"><textarea id="fb" readonly></textarea><p style="margin-top:8px"><button type="button" class="btn" id="fbx">${ui().close}</button></p></div>`;
+    document.body.appendChild(w); const ta = $("#fb"); ta.value = text; ta.focus(); ta.select(); $("#fbx").onclick = () => w.remove(); w.onclick = e => { if (e.target === w) w.remove(); };
+  };
+  try { navigator.clipboard.writeText(text).then(() => toast(okMsg), fallback); } catch (e) { fallback(); }
+}
+
+/* ---------- command palette ---------- */
+function openPalette() {
+  if ($("#pal")) return;
+  const U = ui();
+  const items = [
+    ...[["systems", 0], ["lab", 1], ["experience", 2], ["projects", 3], ["skills", 4]].map(([id, i]) => ({ k: U.sec, label: U.nav[i], q: UI.fa.nav[i] + " " + UI.en.nav[i], go: () => document.getElementById(id).scrollIntoView() })),
+    ...MODS.map(m => ({ k: U.mod, label: T(m.t), q: m.t.fa + " " + m.t.en + " " + m.tags.join(" "), go: () => { sel = m.id; render(); document.getElementById("systems").scrollIntoView(); } })),
+    { k: U.act, label: U.tlang, q: "language زبان", go: () => setLang(lang === "fa" ? "en" : "fa") },
+    { k: U.act, label: U.ttheme, q: "theme dark light تم", go: toggleTheme },
+    { k: U.act, label: U.copy, q: "copy text کپی", go: () => copy(resumeText(), ui().copied) }
+  ];
+  const w = document.createElement("div"); w.className = "pal"; w.id = "pal";
+  w.innerHTML = `<div class="pal-box" role="dialog" aria-modal="true"><input id="pq" type="text" placeholder="${U.cmdPh}" autocomplete="off" aria-label="${U.k}"><ul id="pl" role="listbox"></ul></div>`;
+  document.body.appendChild(w);
+  let i = 0, cur = items;
+  const draw = () => { $("#pl").innerHTML = cur.length ? cur.map((it, n) => `<li><button type="button" role="option" data-n="${n}" aria-selected="${n === i}"><span>${esc(it.label)}</span><small>${it.k}</small></button></li>`).join("") : `<li class="none">${U.none}</li>`; };
+  const run = n => { const it = cur[n]; close(); if (it) it.go(); };
+  const close = () => { w.remove(); document.removeEventListener("keydown", key, true); };
+  const key = e => {
+    if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); i = Math.min(cur.length - 1, i + 1); draw(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); i = Math.max(0, i - 1); draw(); }
+    else if (e.key === "Enter") { e.preventDefault(); run(i); }
+  };
+  document.addEventListener("keydown", key, true);
+  $("#pq").oninput = e => { const q = e.target.value.trim().toLowerCase(); cur = items.filter(it => (it.label + " " + it.q).toLowerCase().includes(q)); i = 0; draw(); };
+  w.onclick = e => { if (e.target === w) close(); const b = e.target.closest("button[data-n]"); if (b) run(+b.dataset.n); };
+  draw(); $("#pq").focus();
+}
+
+/* ---------- state + events ---------- */
+function setLang(l) { lang = l; try { localStorage.setItem("cv-lang", l); } catch (e) {} render(); }
+function toggleTheme() {
+  const dark = theme ? theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  theme = dark ? "light" : "dark"; document.documentElement.dataset.theme = theme;
+}
+document.addEventListener("click", e => {
+  const t = e.target;
+  const m = t.closest(".mod"); if (m) { sel = sel === m.dataset.id ? null : m.dataset.id; render(); return; }
+  const f = t.closest(".tg"); if (f) { filter = f.dataset.f; render(); return; }
+  if (t.closest("#dclose")) { sel = null; render(); return; }
+  const c = t.closest("[data-copy]"); if (c) { copy(c.dataset.copy, ui().cp + " ✓"); return; }
+  if (t.closest("#btnText")) copy(resumeText(), ui().copied);
+});
+document.addEventListener("input", e => { if (e.target.id === "nr") updateLab(); });
+$("#btnLang").onclick = () => setLang(lang === "fa" ? "en" : "fa");
+$("#btnTheme").onclick = toggleTheme;
+$("#btnK").onclick = openPalette;
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); }
+  else if (e.key === "Escape" && sel && !$("#pal")) { sel = null; render(); }
+});
+render();
+</script>
+
+</body></html>

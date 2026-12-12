@@ -172,6 +172,20 @@ pre{max-width:100%}
 .html-post-frame{width:100%;min-height:70vh;border:1px solid var(--line);border-radius:18px;background:#fff}
 .katex{unicode-bidi:isolate}
 
+/* === fixes: overflow + toc active (2026-12 responsive pass) === */
+/* Long tokens/URLs/headings must wrap, never push the page wide (UI/UX: overflow-wrap:anywhere on tokens, min-width:0 on grid/flex text children). */
+h1,h2,h3,h4,.card{text-wrap:pretty;overflow-wrap:anywhere;min-width:0}
+h1{font-size:clamp(24px,6vw,32px)}
+.hero h1{font-size:clamp(34px,9vw,68px)}
+.markdown-body p,.markdown-body li,.markdown-body a,.markdown-body td{overflow-wrap:anywhere}
+.markdown-body pre{max-width:100%;overflow-x:auto;contain:inline-size}
+.markdown-body pre code{display:block;width:max-content;min-width:100%}
+.detail-grid>*{min-width:0}
+.toc-sticky a.active{color:var(--web);font-weight:700;background:var(--s2);border-radius:8px;padding-inline:6px}
+.toc-rail-pill.active{background:var(--web);color:var(--bg);font-weight:800}
+.toc-rail-pill.active .toc-rail-text{color:inherit}
+img,video,iframe,svg{max-width:100%}
+.table-wrap,.scroll{max-width:100%}
 /* admin legacy bridge */
 .admin-side{background:var(--s);border:1px solid var(--line);border-radius:18px;padding:16px}
 .admin-side-nav{display:grid;gap:14px}
@@ -194,3 +208,10 @@ pre{max-width:100%}
 .admin-icon-badge{position:absolute;top:-6px;inset-inline-end:-6px;background:var(--web);color:var(--bg);border-radius:999px;padding:0 6px;font-size:10px}
 .admin-menu-toggle{display:none}
 @media(max-width:899px){.admin{display:block}.admin-menu-toggle{display:grid;place-items:center;width:44px;height:44px}}
+
+/* === 2026-12: mobile footer clear of tabs + career HTML detail === */
+@media (max-width:899px){
+  footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+.work-detail{width:100%;height:min(72vh,680px);border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff;display:block}
+.job .work-detail{margin-top:12px}
