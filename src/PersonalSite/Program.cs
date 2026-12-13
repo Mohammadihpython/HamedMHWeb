@@ -103,6 +103,7 @@ builder.Services.AddHttpClient();
 builder.Services.AddOutputCache();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<UploadSessionStore>();
+builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.ThemeStore>();
 builder.Services.AddSingleton<IMarkdownService, CreativeMarkdownService>();
     builder.Services.AddSingleton<VisualizationRegistry>();
     builder.Services.AddSingleton<IVisualizationAnimator, VisualizationAnimator>();
@@ -649,6 +650,9 @@ using (var scope = app.Services.CreateScope())
         scope.ServiceProvider.GetRequiredService<ILogger<DataSeeder>>());
     await seeder.SeedAsync();
 }
+
+// The admin-chosen palette is read once here and kept in memory for every request.
+app.Services.GetRequiredService<PersonalSite.Infrastructure.Services.ThemeStore>().Initialize();
 
 app.MapPost("/api/admin/restore-db", async (ClaimsPrincipal user, HttpContext http, IHostEnvironment env) =>
 {

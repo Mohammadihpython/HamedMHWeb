@@ -41,7 +41,7 @@
                 <td data-label="دسته">
                     @if (p.Category is not null)
                     {
-                        <span class="badge blog-cat-badge" style="--cat-raw:@(p.Category.AccentColor ?? "var(--text-accent)")">@p.Category.Name</span>
+                        <span class="badge blog-cat-badge" style="--cat-raw:@(ColorTokens.Resolve(p.Category.AccentColor) ?? "var(--text-accent)")">@p.Category.Name</span>
                     }
                     else
                     {

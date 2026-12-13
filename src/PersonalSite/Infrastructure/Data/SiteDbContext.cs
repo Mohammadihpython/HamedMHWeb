@@ -130,6 +130,7 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
             e.Property(x => x.TwitterUrl).HasMaxLength(500);
             e.Property(x => x.TelegramUrl).HasMaxLength(500);
             e.Property(x => x.InstagramUrl).HasMaxLength(500);
+            e.Property(x => x.Theme).HasMaxLength(32).HasDefaultValue("sage");
         });
 
         modelBuilder.Entity<PostVisit>(e =>

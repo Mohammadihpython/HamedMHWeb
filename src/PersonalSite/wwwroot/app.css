@@ -7,22 +7,53 @@
     size-adjust: 98%;
 }
 
-/* ============ Design tokens ============ */
-/* This block is the ONLY place where colors are defined. Every other
-   stylesheet and component uses these variables (or one of the legacy
-   aliases below, which point at the same palette).
-   Palette: Sage #6D9773 · Deep Green #0C3B2E · Tan #BB8A52 · Amber #FFBA00 */
-:root {
-    /* Brand shapes (lines, icons, chart bars) */
-    --deep-green: #0C3B2E;
-    --sage: #6D9773;
-    --tan: #BB8A52;
-    --amber: #FFBA00;
+/* Raleway - self-hosted, latin glyphs only. Persian text falls through to
+   Yekan Kabs / Vazirmatn, so the layout does not change. */
+@font-face {
+    font-family: 'Raleway';
+    src: url('./fonts/raleway-400.woff2') format('woff2');
+    font-weight: 400 500;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+    font-family: 'Raleway';
+    src: url('./fonts/raleway-600.woff2') format('woff2');
+    font-weight: 600 900;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
-    /* Light theme */
+/* ============ Design tokens ============ */
+/* Two attributes on <html> pick the look of the whole site:
+     data-palette="sage" | "midnight"  — chosen in the admin panel, saved in the database
+     data-theme="light" | "dark"      — chosen by the visitor
+   Only the four palette blocks below hold raw colors. Component rules use the
+   semantic names (--bg, --surface, --primary, --accent, --text ...), never a hex.
+   The blocks also match any element that carries the same attributes, so the
+   admin panel can preview a palette with a small data-palette box.
+   Keep the order: sage light, sage dark, midnight light, midnight dark. */
+
+/* ================= Palette 1: Sage ================= */
+/* Sage #6D9773 · Deep Green #0C3B2E · Tan #BB8A52 · Amber #FFBA00
+   Slot names map to this palette: lavender -> sage, blue-muted -> tan, peach -> amber. */
+:root,
+[data-palette="sage"] {
+    --navy: #0C3B2E;
+    --lavender: #6D9773;
+    --blue-muted: #BB8A52;
+    --peach: #FFBA00;
+
+    --shape-1: var(--lavender);
+    --shape-2: var(--blue-muted);
+    --shape-3: var(--peach);
+    --shape-ink: var(--navy);
+
     --bg: #F3F5F1;
     --surface: #FFFFFF;
-    --surface-alt: #E9EEE7;
+    --surface-secondary: #E9EEE7;
     --border: #D5DDD3;
     --text: #0C3B2E;
     --text-muted: #45635A;
@@ -32,31 +63,114 @@
     --on-accent: #0C3B2E;
     --sage-text: #4A7350;
     --tan-text: #8A5F2E;
-
-    /* Status */
     --success: #4A7350;
     --danger: #A82A20;
+    --dot: #DDE4DA;
+    --link: var(--primary);
+    --shadow: 0 1px 2px color-mix(in srgb, var(--shape-ink) 6%, transparent), 0 4px 16px color-mix(in srgb, var(--shape-ink) 8%, transparent);
 
-    /* Request trace bars */
-    --trace-request: var(--sage);
-    --trace-render: var(--tan);
-    --trace-db: var(--amber);
+    --trace-request: #6D9773;
+    --trace-render: #BB8A52;
+    --trace-db: #FFBA00;
+}
 
-    /* ---- Legacy aliases: old token names now point at the palette ---- */
+[data-theme="dark"] {
+    --bg: #0C3B2E;
+    --surface: #124A3A;
+    --surface-secondary: #17553F;
+    --border: #2A6150;
+    --text: #F3F5F1;
+    --text-muted: #B5CDBA;
+    --primary: #FFBA00;
+    --on-primary: #0C3B2E;
+    --accent: #FFBA00;
+    --on-accent: #0C3B2E;
+    --sage-text: #9CC0A1;
+    --tan-text: #DDB57F;
+    --success: #9CC0A1;
+    --danger: #FF9A8A;
+    --dot: #1C5748;
+    /* Link and accent text stays sage in dark: amber is for highlights only */
+    --link: var(--sage-text);
+    --shadow: none;
+}
+
+/* ================= Palette 2: Midnight ================= */
+/* Midnight Navy #151F30 · Deep Slate #30344F · Muted Lavender #697397
+   Dusty Blue #8994B8 · Warm Peach #F5AE78 · Soft White #F4F4F7 */
+[data-palette="midnight"] {
+    --navy: #151F30;
+    --lavender: #697397;
+    --blue-muted: #8994B8;
+    --peach: #F5AE78;
+
+    --shape-1: var(--lavender);
+    --shape-2: var(--blue-muted);
+    --shape-3: var(--peach);
+    --shape-ink: var(--navy);
+
+    --bg: #F4F4F7;
+    --surface: #FFFFFF;
+    --surface-secondary: #E9EAF0;
+    --border: #D7D9E3;
+    --text: #151F30;
+    --text-muted: #555D72;
+    --primary: #30344F;
+    --on-primary: #FFFFFF;
+    --accent: #B96835;
+    --on-accent: #FFFFFF;
+    --sage-text: #596584;
+    --tan-text: #94572F;
+    --success: #596584;
+    --danger: #A2453B;
+    --dot: #DCDEE8;
+    --link: var(--primary);
+    --shadow: 0 1px 2px color-mix(in srgb, var(--shape-ink) 6%, transparent), 0 4px 16px color-mix(in srgb, var(--shape-ink) 8%, transparent);
+
+    --trace-request: #697397;
+    --trace-render: #8994B8;
+    --trace-db: #F5AE78;
+}
+
+[data-palette="midnight"][data-theme="dark"] {
+    --navy: #151F30;
+    --lavender: #8994B8;
+    --blue-muted: #697397;
+    --peach: #F5AE78;
+
+    --bg: #151F30;
+    --surface: #202A40;
+    --surface-secondary: #30344F;
+    --border: #414863;
+    --text: #F4F4F7;
+    --text-muted: #B4B9CB;
+    --primary: #8994B8;
+    --on-primary: #151F30;
+    --accent: #F5AE78;
+    --on-accent: #30344F;
+    --sage-text: #AEB9D5;
+    --tan-text: #F5AE78;
+    --success: #AEB9D5;
+    --danger: #F2ADA4;
+    --dot: #3A4460;
+    --link: var(--primary);
+    --shadow: none;
+}
+
+/* ---- Semantic aliases and non-color tokens: one definition for every palette ---- */
+:root {
     --s: var(--surface);
-    --s2: var(--surface-alt);
-    --surface-1: var(--surface-alt);
+    --s2: var(--surface-secondary);
+    --surface-1: var(--surface-secondary);
     --surface-2: var(--surface);
     --line: var(--border);
     --tx: var(--text);
     --mu: var(--text-muted);
-    --web: var(--primary);
-    --link: var(--primary);
+    --web: var(--link);
     --data: var(--tan-text);
     --ui: var(--sage-text);
     --ok: var(--success);
     --bad: var(--danger);
-    --dot: #DDE4DA;
     --highlight: var(--accent);
     --on-highlight: var(--on-accent);
     --border-strong: color-mix(in srgb, var(--text) 30%, transparent);
@@ -74,32 +188,9 @@
     --bg-danger: color-mix(in srgb, var(--danger) 14%, transparent);
     --radius: 8px;
     --radius-lg: 12px;
-    --font-main: "Yekan Kabs", "Vazirmatn", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    --font-main: "Raleway", "Yekan Kabs", "Vazirmatn", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
     --font-voice: var(--font-main);
     --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-    --shadow: 0 1px 2px color-mix(in srgb, var(--deep-green) 6%, transparent), 0 4px 16px color-mix(in srgb, var(--deep-green) 8%, transparent);
-}
-
-[data-theme="dark"] {
-    --bg: #0C3B2E;
-    --surface: #124A3A;
-    --surface-alt: #17553F;
-    --border: #2A6150;
-    --text: #F3F5F1;
-    --text-muted: #B5CDBA;
-    --primary: #FFBA00;
-    --on-primary: #0C3B2E;
-    --accent: #FFBA00;
-    --on-accent: #0C3B2E;
-    --sage-text: #9CC0A1;
-    --tan-text: #DDB57F;
-    --success: #9CC0A1;
-    --danger: #FF9A8A;
-    --dot: #1C5748;
-    /* Link/accent text stays sage in dark: amber is for highlights only */
-    --web: var(--sage-text);
-    --link: var(--sage-text);
-    --shadow: none;
 }
 
 /* Dark mode — hero text overrides for hardcoded colors */
@@ -108,7 +199,7 @@
     text-shadow: 0 2px 20px rgba(0,0,0,.5);
 }
 [data-theme="dark"] .hero-title-tag {
-    background: linear-gradient(90deg, var(--sage), var(--sage-text));
+    background: linear-gradient(90deg, var(--shape-1), var(--sage-text));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -119,36 +210,36 @@
     color: var(--text);
 }
 [data-theme="dark"] .availability-badge {
-    background: color-mix(in srgb, var(--sage) 15%, transparent);
-    border-color: color-mix(in srgb, var(--sage) 30%, transparent);
+    background: color-mix(in srgb, var(--shape-1) 15%, transparent);
+    border-color: color-mix(in srgb, var(--shape-1) 30%, transparent);
     color: var(--sage-text);
 }
 [data-theme="dark"] .section-title {
     color: var(--text);
 }
 [data-theme="dark"] .vtimeline-dot {
-    background: var(--sage);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 25%, transparent);
+    background: var(--shape-1);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--shape-1) 25%, transparent);
 }
 [data-theme="dark"] .vtimeline-line {
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--sage) 50%, transparent), color-mix(in srgb, var(--sage) 10%, transparent));
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--shape-1) 50%, transparent), color-mix(in srgb, var(--shape-1) 10%, transparent));
 }
 [data-theme="dark"] .vtimeline-period {
     color: var(--sage-text);
-    background: color-mix(in srgb, var(--sage) 15%, transparent);
-    border-color: color-mix(in srgb, var(--sage) 25%, transparent);
+    background: color-mix(in srgb, var(--shape-1) 15%, transparent);
+    border-color: color-mix(in srgb, var(--shape-1) 25%, transparent);
 }
 [data-theme="dark"] .vtimeline-title {
     color: var(--text);
 }
 [data-theme="dark"] .vtimeline-company {
-    color: var(--sage);
+    color: var(--shape-1);
 }
 [data-theme="dark"] .vtimeline-desc {
     color: var(--text-muted);
 }
 [data-theme="dark"] .spa-cta {
-    background: linear-gradient(135deg, color-mix(in srgb, var(--sage) 10%, transparent) 0%, transparent 60%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--shape-1) 10%, transparent) 0%, transparent 60%);
 }
 
 /* ============ Base ============ */
@@ -178,7 +269,7 @@ body {
 }
 
 /* ============ Site-wide creative gradient backdrop (home page only) ============ */
-/* Lagoon palette: CELADON var(--bg) | CYAN var(--sage) | TEAL var(--tan) | INDIGO var(--deep-green) */
+/* Lagoon palette: CELADON var(--bg) | CYAN var(--shape-1) | TEAL var(--shape-2) | INDIGO var(--shape-ink) */
 
 .spa-container::before {
     content: '';
@@ -187,20 +278,20 @@ body {
     pointer-events: none;
     inset: 0;
     background:
-        radial-gradient(ellipse 90% 70% at 15% 5%, color-mix(in srgb, var(--sage) 60%, transparent) 0%, transparent 50%),
-        radial-gradient(ellipse 80% 60% at 85% 15%, color-mix(in srgb, var(--tan) 45%, transparent) 0%, transparent 50%),
-        radial-gradient(ellipse 70% 90% at 70% 85%, color-mix(in srgb, var(--deep-green) 35%, transparent) 0%, transparent 50%),
-        radial-gradient(ellipse 100% 70% at 5% 95%, color-mix(in srgb, var(--sage) 35%, transparent) 0%, transparent 50%),
-        linear-gradient(155deg, var(--bg) 0%, var(--border) 20%, var(--sage) 45%, var(--tan) 65%, var(--deep-green) 100%);
+        radial-gradient(ellipse 90% 70% at 15% 5%, color-mix(in srgb, var(--shape-1) 60%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 60% at 85% 15%, color-mix(in srgb, var(--shape-2) 45%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 70% 90% at 70% 85%, color-mix(in srgb, var(--shape-ink) 35%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 100% 70% at 5% 95%, color-mix(in srgb, var(--shape-1) 35%, transparent) 0%, transparent 50%),
+        linear-gradient(155deg, var(--bg) 0%, var(--border) 20%, var(--shape-1) 45%, var(--shape-2) 65%, var(--shape-ink) 100%);
 }
 
 [data-theme="dark"] .spa-container::before {
     background:
-        radial-gradient(ellipse 90% 70% at 15% 5%, color-mix(in srgb, var(--deep-green) 70%, transparent) 0%, transparent 50%),
-        radial-gradient(ellipse 80% 60% at 85% 15%, color-mix(in srgb, var(--tan) 50%, transparent) 0%, transparent 50%),
-        radial-gradient(ellipse 70% 90% at 70% 85%, color-mix(in srgb, var(--sage) 20%, transparent) 0%, transparent 50%),
-        radial-gradient(ellipse 100% 70% at 5% 95%, color-mix(in srgb, var(--tan) 30%, transparent) 0%, transparent 50%),
-        linear-gradient(155deg, var(--bg) 0%, var(--surface) 30%, var(--surface-alt) 55%, var(--tan) 80%, var(--deep-green) 100%);
+        radial-gradient(ellipse 90% 70% at 15% 5%, color-mix(in srgb, var(--shape-ink) 70%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 60% at 85% 15%, color-mix(in srgb, var(--shape-2) 50%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 70% 90% at 70% 85%, color-mix(in srgb, var(--shape-1) 20%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 100% 70% at 5% 95%, color-mix(in srgb, var(--shape-2) 30%, transparent) 0%, transparent 50%),
+        linear-gradient(155deg, var(--bg) 0%, var(--surface) 30%, var(--surface-secondary) 55%, var(--shape-2) 80%, var(--shape-ink) 100%);
 }
 
 /* Animated mesh blobs */
@@ -223,9 +314,9 @@ body::after {
     top: -15vmax;
     left: -10vmax;
     background: radial-gradient(ellipse at center,
-        color-mix(in srgb, var(--sage) 40%, transparent) 0%,
-        color-mix(in srgb, var(--tan) 20%, transparent) 35%,
-        color-mix(in srgb, var(--deep-green) 8%, transparent) 60%,
+        color-mix(in srgb, var(--shape-1) 40%, transparent) 0%,
+        color-mix(in srgb, var(--shape-2) 20%, transparent) 35%,
+        color-mix(in srgb, var(--shape-ink) 8%, transparent) 60%,
         transparent 75%);
     border-radius: 50%;
     filter: blur(60px);
@@ -234,9 +325,9 @@ body::after {
 }
 [data-theme="dark"] .mesh-blob-a {
     background: radial-gradient(ellipse at center,
-        color-mix(in srgb, var(--deep-green) 50%, transparent) 0%,
-        color-mix(in srgb, var(--tan) 30%, transparent) 40%,
-        color-mix(in srgb, var(--sage) 10%, transparent) 65%,
+        color-mix(in srgb, var(--shape-ink) 50%, transparent) 0%,
+        color-mix(in srgb, var(--shape-2) 30%, transparent) 40%,
+        color-mix(in srgb, var(--shape-1) 10%, transparent) 65%,
         transparent 80%);
 }
 
@@ -250,9 +341,9 @@ body::after {
     bottom: -15vmax;
     right: -10vmax;
     background: radial-gradient(ellipse at center,
-        color-mix(in srgb, var(--deep-green) 45%, transparent) 0%,
-        color-mix(in srgb, var(--tan) 25%, transparent) 40%,
-        color-mix(in srgb, var(--sage) 10%, transparent) 65%,
+        color-mix(in srgb, var(--shape-ink) 45%, transparent) 0%,
+        color-mix(in srgb, var(--shape-2) 25%, transparent) 40%,
+        color-mix(in srgb, var(--shape-1) 10%, transparent) 65%,
         transparent 80%);
     border-radius: 50%;
     filter: blur(70px);
@@ -261,9 +352,9 @@ body::after {
 }
 [data-theme="dark"] .mesh-blob-b {
     background: radial-gradient(ellipse at center,
-        color-mix(in srgb, var(--tan) 40%, transparent) 0%,
-        color-mix(in srgb, var(--deep-green) 35%, transparent) 40%,
-        color-mix(in srgb, var(--sage) 15%, transparent) 65%,
+        color-mix(in srgb, var(--shape-2) 40%, transparent) 0%,
+        color-mix(in srgb, var(--shape-ink) 35%, transparent) 40%,
+        color-mix(in srgb, var(--shape-1) 15%, transparent) 65%,
         transparent 80%);
 }
 
@@ -278,8 +369,8 @@ body::after {
     left: 55%;
     transform: translate(-50%, -50%);
     background: radial-gradient(ellipse at center,
-        color-mix(in srgb, var(--sage) 15%, transparent) 0%,
-        color-mix(in srgb, var(--tan) 10%, transparent) 40%,
+        color-mix(in srgb, var(--shape-1) 15%, transparent) 0%,
+        color-mix(in srgb, var(--shape-2) 10%, transparent) 40%,
         transparent 70%);
     border-radius: 50%;
     filter: blur(50px);
@@ -293,7 +384,7 @@ body::after {
     z-index: -1;
     pointer-events: none;
     border-radius: 50%;
-    border: 0.5px solid color-mix(in srgb, var(--sage) 15%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--shape-1) 15%, transparent);
     animation: ring-pulse 8s ease-in-out infinite;
 }
 .mesh-ring-1 {
@@ -305,13 +396,13 @@ body::after {
     width: 180px; height: 180px;
     top: 55%; left: 8%;
     animation-delay: -2s;
-    border-color: color-mix(in srgb, var(--tan) 12%, transparent);
+    border-color: color-mix(in srgb, var(--shape-2) 12%, transparent);
 }
 .mesh-ring-3 {
     width: 240px; height: 240px;
     bottom: 20%; right: 30%;
     animation-delay: -4s;
-    border-color: color-mix(in srgb, var(--deep-green) 10%, transparent);
+    border-color: color-mix(in srgb, var(--shape-ink) 10%, transparent);
 }
 
 /* Subtle dot grid */
@@ -320,7 +411,7 @@ body::after {
     z-index: -1;
     pointer-events: none;
     inset: 0;
-    background-image: radial-gradient(color-mix(in srgb, var(--sage) 20%, transparent) 1.5px, transparent 1.5px);
+    background-image: radial-gradient(color-mix(in srgb, var(--shape-1) 20%, transparent) 1.5px, transparent 1.5px);
     background-size: 28px 28px;
     mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 80%);
 }
@@ -334,7 +425,7 @@ body::after {
     right: 20%;
     width: 1px;
     height: 60%;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--sage) 25%, transparent), transparent);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--shape-1) 25%, transparent), transparent);
     transform: rotate(15deg);
     animation: ray-shimmer 12s ease-in-out infinite alternate;
 }
@@ -343,7 +434,7 @@ body::after {
     right: 35%;
     width: 1px;
     height: 45%;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--tan) 18%, transparent), transparent);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--shape-2) 18%, transparent), transparent);
     transform: rotate(8deg);
     animation-delay: -4s;
     animation-duration: 16s;
@@ -665,8 +756,8 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
     background: linear-gradient(90deg,
         var(--text-primary) 0%,
         var(--text-accent) 30%,
-        var(--tan) 55%,
-        var(--sage) 75%,
+        var(--shape-2) 55%,
+        var(--shape-1) 75%,
         var(--text-accent) 100%);
     background-size: 220% 100%;
     background-position: 0% 50%;
@@ -740,7 +831,7 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
     border-radius: inherit;
     background: linear-gradient(120deg,
         color-mix(in srgb, var(--text-accent) 60%, transparent),
-        color-mix(in srgb, var(--tan) 50%, transparent),
+        color-mix(in srgb, var(--shape-2) 50%, transparent),
         color-mix(in srgb, var(--text-accent) 60%, transparent));
     opacity: 0;
     z-index: -1;
@@ -3376,8 +3467,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 400px; height: 400px;
     top: -100px; left: -80px;
     background: radial-gradient(circle,
-        color-mix(in srgb, var(--sage) 50%, transparent) 0%,
-        color-mix(in srgb, var(--tan) 30%, transparent) 40%,
+        color-mix(in srgb, var(--shape-1) 50%, transparent) 0%,
+        color-mix(in srgb, var(--shape-2) 30%, transparent) 40%,
         transparent 70%);
     animation: blob-drift-1 20s ease-in-out infinite alternate;
 }
@@ -3385,8 +3476,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 350px; height: 350px;
     top: 20px; right: -100px;
     background: radial-gradient(circle,
-        color-mix(in srgb, var(--tan) 45%, transparent) 0%,
-        color-mix(in srgb, var(--deep-green) 30%, transparent) 50%,
+        color-mix(in srgb, var(--shape-2) 45%, transparent) 0%,
+        color-mix(in srgb, var(--shape-ink) 30%, transparent) 50%,
         transparent 70%);
     animation: blob-drift-2 25s ease-in-out infinite alternate;
 }
@@ -3394,8 +3485,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 280px; height: 280px;
     bottom: -60px; left: 40%;
     background: radial-gradient(circle,
-        color-mix(in srgb, var(--deep-green) 35%, transparent) 0%,
-        color-mix(in srgb, var(--sage) 20%, transparent) 50%,
+        color-mix(in srgb, var(--shape-ink) 35%, transparent) 0%,
+        color-mix(in srgb, var(--shape-1) 20%, transparent) 50%,
         transparent 70%);
     animation: blob-drift-3 18s ease-in-out infinite alternate;
 }
@@ -3404,7 +3495,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-ring {
     position: absolute;
     border-radius: 50%;
-    border: 0.5px solid color-mix(in srgb, var(--sage) 20%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--shape-1) 20%, transparent);
     pointer-events: none;
     animation: ring-rotate 30s linear infinite;
 }
@@ -3416,7 +3507,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-ring-2 {
     width: 200px; height: 200px;
     bottom: 10px; left: 3%;
-    border-color: color-mix(in srgb, var(--tan) 15%, transparent);
+    border-color: color-mix(in srgb, var(--shape-2) 15%, transparent);
     animation-duration: 25s;
     animation-direction: reverse;
 }
@@ -3563,11 +3654,11 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     gap: 8px;
     padding: 6px 14px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--deep-green) 12%, transparent);
-    border: 0.5px solid color-mix(in srgb, var(--sage) 25%, transparent);
+    background: color-mix(in srgb, var(--shape-ink) 12%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--shape-1) 25%, transparent);
     font-size: 12px;
     font-weight: 600;
-    color: var(--deep-green);
+    color: var(--shape-ink);
     backdrop-filter: blur(8px);
     animation: badge-in .6s cubic-bezier(.2,.8,.2,1) backwards;
 }
@@ -3580,13 +3671,13 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: var(--sage);
+    background: var(--shape-1);
 }
 .availability-pulse {
     position: absolute;
     inset: -2px;
     border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--sage) 50%, transparent);
+    border: 1px solid color-mix(in srgb, var(--shape-1) 50%, transparent);
     animation: pulse-ring 2s ease-out infinite;
 }
 
@@ -3616,7 +3707,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-title-tag {
     font-size: 20px;
     font-weight: 500;
-    background: linear-gradient(90deg, var(--tan), var(--deep-green));
+    background: linear-gradient(90deg, var(--shape-2), var(--shape-ink));
     background-size: 200% auto;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -3671,7 +3762,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     background: linear-gradient(
         100deg,
         transparent 0%,
-        color-mix(in srgb, var(--sage) 15%, transparent) 50%,
+        color-mix(in srgb, var(--shape-1) 15%, transparent) 50%,
         transparent 100%
     );
 }
@@ -4218,20 +4309,20 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--sage);
+    background: var(--shape-1);
     border: 2px solid var(--surface-2);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 30%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--shape-1) 30%, transparent);
     flex-shrink: 0;
     transition: transform .2s, box-shadow .2s;
 }
 .vtimeline-item:hover .vtimeline-dot {
     transform: scale(1.3);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sage) 40%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--shape-1) 40%, transparent);
 }
 .vtimeline-line {
     width: 2px;
     flex: 1;
-    background: linear-gradient(to bottom, color-mix(in srgb, var(--sage) 50%, transparent), color-mix(in srgb, var(--sage) 15%, transparent));
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--shape-1) 50%, transparent), color-mix(in srgb, var(--shape-1) 15%, transparent));
     margin-top: 6px;
     border-radius: 1px;
     min-height: 30px;
@@ -4244,13 +4335,13 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .vtimeline-period {
     font-size: 11px;
     font-weight: 600;
-    color: var(--deep-green);
-    background: color-mix(in srgb, var(--sage) 15%, transparent);
+    color: var(--shape-ink);
+    background: color-mix(in srgb, var(--shape-1) 15%, transparent);
     padding: 2px 8px;
     border-radius: 4px;
     display: inline-block;
     margin-bottom: 6px;
-    border: 0.5px solid color-mix(in srgb, var(--sage) 30%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--shape-1) 30%, transparent);
 }
 .vtimeline-title {
     font-size: 16px !important;
@@ -4263,7 +4354,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     display: block;
     font-size: 12px;
     font-weight: 600;
-    color: var(--tan);
+    color: var(--shape-2);
     margin-bottom: 6px;
 }
 .vtimeline-desc {
@@ -4429,7 +4520,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .spa-cta {
     text-align: center;
     padding: 80px 20px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--sage) 15%, transparent) 0%, transparent 60%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--shape-1) 15%, transparent) 0%, transparent 60%);
     margin: 64px 0 0;
     border-radius: var(--radius-lg);
 }

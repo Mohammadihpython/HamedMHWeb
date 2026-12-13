@@ -9,5 +9,9 @@ public class SiteSettings
     public string? TelegramUrl { get; set; }
     public string? InstagramUrl { get; set; }
     public string? ProfileImageUrl { get; set; }
+
+    /// <summary>Color palette id from <c>ThemeCatalog</c> ("sage" or "midnight").</summary>
+    public string Theme { get; set; } = "sage";
+
     public DateTime UpdatedAtUtc { get; set; }
 }

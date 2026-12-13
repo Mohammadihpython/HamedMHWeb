@@ -3,6 +3,7 @@
 @layout AdminLayout
 @attribute [Authorize(Roles = "Admin")]
 @inject ISiteSettingsService SiteSettingsSvc
+@inject PersonalSite.Infrastructure.Services.ThemeStore ThemeStore
 @inject IJSRuntime JS
 
 <PageTitle>تنظیمات سایت — پنل مدیریت</PageTitle>
@@ -13,6 +14,42 @@
 }
 else
 {
+    <div class="card" style="margin-bottom:18px">
+        <h3 class="small" style="font-weight:500;margin:0 0 12px">رنگ‌بندی سایت</h3>
+        <p class="small muted" style="margin:0 0 14px">رنگ انتخاب‌شده بعد از ذخیره، روی همه صفحه‌ها اعمال می‌شود. حالت روشن و تاریک هر دو نسخه را دارند.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px">
+            @foreach (var palette in ThemeCatalog.All)
+            {
+                var selected = string.Equals(settings.Theme, palette.Id, StringComparison.OrdinalIgnoreCase);
+                <button type="button" @onclick="() => SelectTheme(palette.Id)"
+                        style="text-align:start;background:none;border:2px solid @(selected ? "var(--accent)" : "var(--border)");border-radius:14px;padding:10px;cursor:pointer;color:var(--text-primary)"
+                        aria-pressed="@selected">
+                    <span style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                        <b>@palette.Name</b>
+                        @if (selected) { <span class="small" style="color:var(--text-success)">انتخاب‌شده ✓</span> }
+                    </span>
+                    @foreach (var dark in new[] { false, true })
+                    {
+                        <span data-palette="@palette.Id" data-theme="@(dark ? "dark" : "light")"
+                              style="display:block;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px">
+                            <span style="display:flex;align-items:center;gap:8px">
+                                <span style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:4px 10px;color:var(--text);font-size:12px">@(dark ? "تاریک" : "روشن")</span>
+                                <span style="background:var(--primary);color:var(--on-primary);border-radius:8px;padding:4px 10px;font-size:12px">دکمه</span>
+                                <span style="background:var(--accent);color:var(--on-accent);border-radius:8px;padding:4px 10px;font-size:12px">مهم</span>
+                            </span>
+                            <span style="display:block;color:var(--text);font-size:13px;margin-top:8px">متن نمونه — @palette.Name</span>
+                            <span style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:8px">
+                                <span style="flex:1;background:var(--trace-request)"></span>
+                                <span style="flex:1;background:var(--trace-render)"></span>
+                                <span style="flex:1;background:var(--trace-db)"></span>
+                            </span>
+                        </span>
+                    }
+                </button>
+            }
+        </div>
+    </div>
+
     <div class="card" style="margin-bottom:18px">
         <h3 class="small" style="font-weight:500;margin:0 0 12px">عکس پروفایل</h3>
         <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
@@ -142,10 +179,18 @@ else
         StateHasChanged();
     }
 
+    private void SelectTheme(string id)
+    {
+        if (settings is null || !ThemeCatalog.IsValid(id)) return;
+        settings.Theme = id;
+        StateHasChanged();
+    }
+
     private async Task SaveAsync()
     {
         if (settings is null) return;
         await SiteSettingsSvc.SaveAsync(settings);
+        ThemeStore.Set(settings.Theme);
         saved = true;
         StateHasChanged();
         await Task.Delay(2000);

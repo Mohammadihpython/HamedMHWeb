@@ -605,6 +605,13 @@ namespace PersonalSite.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Theme")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue("sage");
+
                     b.Property<string>("TwitterUrl")
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
@@ -799,6 +806,8 @@ namespace PersonalSite.Migrations
                             b1.Property<string>("Description")
                                 .IsRequired()
                                 .HasMaxLength(1000);
+
+                            b1.Property<string>("DetailCss");
 
                             b1.Property<string>("DetailHtml");
 

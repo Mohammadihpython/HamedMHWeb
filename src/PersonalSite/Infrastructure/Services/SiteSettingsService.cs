@@ -31,6 +31,7 @@ public class SiteSettingsService(SiteDbContext db) : ISiteSettingsService
             existing.TelegramUrl = settings.TelegramUrl;
             existing.InstagramUrl = settings.InstagramUrl;
             existing.ProfileImageUrl = settings.ProfileImageUrl;
+            existing.Theme = string.IsNullOrWhiteSpace(settings.Theme) ? ThemeCatalog.Default : settings.Theme;
             existing.UpdatedAtUtc = settings.UpdatedAtUtc;
         }
 

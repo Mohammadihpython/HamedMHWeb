@@ -5,12 +5,12 @@
     <div class="card">
         @foreach (var category in Categories)
         {
-            <div class="layer" style="--c:@category.Color">
+            <div class="layer" style="--c:@ColorTokens.Resolve(category.Color)">
                 <b>@category.Name</b>
                 <span class="row" style="flex:1">
                     @foreach (var item in category.Items)
                     {
-                        <span class="chip skill-chip" style="--c:@(string.IsNullOrWhiteSpace(item.Color) ? category.Color : item.Color)"><bdi>@item.Name</bdi></span>
+                        <span class="chip skill-chip" style="--c:@ColorTokens.Resolve(string.IsNullOrWhiteSpace(item.Color) ? category.Color : item.Color)"><bdi>@item.Name</bdi></span>
                     }
                 </span>
             </div>
