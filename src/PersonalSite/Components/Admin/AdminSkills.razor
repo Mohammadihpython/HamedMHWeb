@@ -39,7 +39,7 @@
                     <label>رنگ</label>
                     <div class="row" style="gap:6px">
                         <input type="color" value="@SafeColor(category.Color)" @oninput="e => category.Color = e.Value?.ToString() ?? category.Color" aria-label="انتخاب رنگ دسته" />
-                        <input type="text" @bind="category.Color" @bind:event="oninput" dir="ltr" maxlength="7" placeholder="#1F63D6" aria-label="کد رنگ دسته" style="width:104px" />
+                        <input type="text" @bind="category.Color" @bind:event="oninput" dir="ltr" maxlength="7" placeholder="#4A7350" aria-label="کد رنگ دسته" style="width:104px" />
                     </div>
                 </div>
                 <label class="row small" style="gap:6px;font-weight:400">
@@ -115,10 +115,10 @@
     private static string SafeColor(string? color) =>
         !string.IsNullOrWhiteSpace(color) && System.Text.RegularExpressions.Regex.IsMatch(color.Trim(), "^#(?:[0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$")
             ? color.Trim()
-            : "#1F63D6";
+            : "#4A7350";
 
     private void AddCategory() =>
-        categories.Add(new SkillCategory { Name = "دستهٔ جدید", Color = "#1F63D6", IsVisible = true });
+        categories.Add(new SkillCategory { Name = "دستهٔ جدید", Color = "#4A7350", IsVisible = true });
 
     private async Task DeleteCategoryAsync(int index)
     {

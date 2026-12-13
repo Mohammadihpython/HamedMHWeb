@@ -8,64 +8,107 @@
 }
 
 /* ============ Design tokens ============ */
+/* This block is the ONLY place where colors are defined. Every other
+   stylesheet and component uses these variables (or one of the legacy
+   aliases below, which point at the same palette).
+   Palette: Sage #6D9773 · Deep Green #0C3B2E · Tan #BB8A52 · Amber #FFBA00 */
 :root {
-    --bg: #fafafa;
-    --surface-1: #f0f1f3;
-    --surface-2: #ffffff;
-    --border: rgba(0, 0, 0, 0.14);
-    --border-strong: rgba(0, 0, 0, 0.28);
-    --border-accent: rgba(37, 99, 235, 0.55);
-    --text-primary: #18181b;
-    --text-secondary: #52525b;
-    --text-muted: #9ca3af;
-    --text-accent: #2563eb;
-    --bg-accent: rgba(37, 99, 235, 0.10);
-    --fill-accent: rgba(37, 99, 235, 0.35);
-    --fill-primary: #2563eb;
-    --on-primary: #ffffff;
-    --text-success: #16a34a;
-    --bg-success: rgba(22, 163, 74, 0.12);
-    --text-danger: #dc2626;
-    --bg-danger: rgba(220, 38, 38, 0.12);
-    --fill-ghost-selected: rgba(0, 0, 0, 0.06);
+    /* Brand shapes (lines, icons, chart bars) */
+    --deep-green: #0C3B2E;
+    --sage: #6D9773;
+    --tan: #BB8A52;
+    --amber: #FFBA00;
+
+    /* Light theme */
+    --bg: #F3F5F1;
+    --surface: #FFFFFF;
+    --surface-alt: #E9EEE7;
+    --border: #D5DDD3;
+    --text: #0C3B2E;
+    --text-muted: #45635A;
+    --primary: #0C3B2E;
+    --on-primary: #FFFFFF;
+    --accent: #FFBA00;
+    --on-accent: #0C3B2E;
+    --sage-text: #4A7350;
+    --tan-text: #8A5F2E;
+
+    /* Status */
+    --success: #4A7350;
+    --danger: #A82A20;
+
+    /* Request trace bars */
+    --trace-request: var(--sage);
+    --trace-render: var(--tan);
+    --trace-db: var(--amber);
+
+    /* ---- Legacy aliases: old token names now point at the palette ---- */
+    --s: var(--surface);
+    --s2: var(--surface-alt);
+    --surface-1: var(--surface-alt);
+    --surface-2: var(--surface);
+    --line: var(--border);
+    --tx: var(--text);
+    --mu: var(--text-muted);
+    --web: var(--primary);
+    --link: var(--primary);
+    --data: var(--tan-text);
+    --ui: var(--sage-text);
+    --ok: var(--success);
+    --bad: var(--danger);
+    --dot: #DDE4DA;
+    --highlight: var(--accent);
+    --on-highlight: var(--on-accent);
+    --border-strong: color-mix(in srgb, var(--text) 30%, transparent);
+    --border-accent: color-mix(in srgb, var(--link) 45%, var(--border));
+    --bg-accent: color-mix(in srgb, var(--link) 12%, transparent);
+    --fill-accent: color-mix(in srgb, var(--link) 35%, transparent);
+    --fill-primary: var(--primary);
+    --fill-ghost-selected: color-mix(in srgb, var(--text) 6%, transparent);
+    --text-primary: var(--text);
+    --text-secondary: var(--text-muted);
+    --text-accent: var(--link);
+    --text-success: var(--success);
+    --bg-success: color-mix(in srgb, var(--success) 14%, transparent);
+    --text-danger: var(--danger);
+    --bg-danger: color-mix(in srgb, var(--danger) 14%, transparent);
     --radius: 8px;
     --radius-lg: 12px;
     --font-main: "Yekan Kabs", "Vazirmatn", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
     --font-voice: var(--font-main);
     --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
+    --shadow: 0 1px 2px color-mix(in srgb, var(--deep-green) 6%, transparent), 0 4px 16px color-mix(in srgb, var(--deep-green) 8%, transparent);
 }
 
 [data-theme="dark"] {
-    --bg: #101113;
-    --surface-1: #1a1c1f;
-    --surface-2: #17191c;
-    --border: rgba(255, 255, 255, 0.13);
-    --border-strong: rgba(255, 255, 255, 0.30);
-    --border-accent: rgba(96, 145, 250, 0.6);
-    --text-primary: #f2f3f5;
-    --text-secondary: #a7adb8;
-    --text-muted: #6b7280;
-    --text-accent: #7ba3f5;
-    --bg-accent: rgba(96, 145, 250, 0.14);
-    --fill-accent: rgba(96, 145, 250, 0.45);
-    --fill-primary: #4c82e8;
-    --on-primary: #ffffff;
-    --text-success: #4ade80;
-    --bg-success: rgba(74, 222, 128, 0.13);
-    --text-danger: #f87171;
-    --bg-danger: rgba(248, 113, 113, 0.13);
-    --fill-ghost-selected: rgba(255, 255, 255, 0.09);
+    --bg: #0C3B2E;
+    --surface: #124A3A;
+    --surface-alt: #17553F;
+    --border: #2A6150;
+    --text: #F3F5F1;
+    --text-muted: #B5CDBA;
+    --primary: #FFBA00;
+    --on-primary: #0C3B2E;
+    --accent: #FFBA00;
+    --on-accent: #0C3B2E;
+    --sage-text: #9CC0A1;
+    --tan-text: #DDB57F;
+    --success: #9CC0A1;
+    --danger: #FF9A8A;
+    --dot: #1C5748;
+    /* Link/accent text stays sage in dark: amber is for highlights only */
+    --web: var(--sage-text);
+    --link: var(--sage-text);
     --shadow: none;
 }
 
 /* Dark mode — hero text overrides for hardcoded colors */
 [data-theme="dark"] .hero-title-name {
-    color: #f2f3f5;
+    color: var(--text);
     text-shadow: 0 2px 20px rgba(0,0,0,.5);
 }
 [data-theme="dark"] .hero-title-tag {
-    background: linear-gradient(90deg, #5CE3E6, #7dd3fc);
+    background: linear-gradient(90deg, var(--sage), var(--sage-text));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -73,39 +116,39 @@
 [data-theme="dark"] .hero-bio-card {
     background: rgba(0,0,0,.40);
     border-color: rgba(255,255,255,.10);
-    color: #c9d1d9;
+    color: var(--text);
 }
 [data-theme="dark"] .availability-badge {
-    background: rgba(92,227,230,.15);
-    border-color: rgba(92,227,230,.30);
-    color: #7dd3fc;
+    background: color-mix(in srgb, var(--sage) 15%, transparent);
+    border-color: color-mix(in srgb, var(--sage) 30%, transparent);
+    color: var(--sage-text);
 }
 [data-theme="dark"] .section-title {
-    color: #f2f3f5;
+    color: var(--text);
 }
 [data-theme="dark"] .vtimeline-dot {
-    background: #5CE3E6;
-    box-shadow: 0 0 0 3px rgba(92,227,230,.25);
+    background: var(--sage);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 25%, transparent);
 }
 [data-theme="dark"] .vtimeline-line {
-    background: linear-gradient(to bottom, rgba(92,227,230,.50), rgba(92,227,230,.10));
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--sage) 50%, transparent), color-mix(in srgb, var(--sage) 10%, transparent));
 }
 [data-theme="dark"] .vtimeline-period {
-    color: #7dd3fc;
-    background: rgba(92,227,230,.15);
-    border-color: rgba(92,227,230,.25);
+    color: var(--sage-text);
+    background: color-mix(in srgb, var(--sage) 15%, transparent);
+    border-color: color-mix(in srgb, var(--sage) 25%, transparent);
 }
 [data-theme="dark"] .vtimeline-title {
-    color: #f2f3f5;
+    color: var(--text);
 }
 [data-theme="dark"] .vtimeline-company {
-    color: #5CE3E6;
+    color: var(--sage);
 }
 [data-theme="dark"] .vtimeline-desc {
-    color: #a7adb8;
+    color: var(--text-muted);
 }
 [data-theme="dark"] .spa-cta {
-    background: linear-gradient(135deg, rgba(92,227,230,.10) 0%, transparent 60%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--sage) 10%, transparent) 0%, transparent 60%);
 }
 
 /* ============ Base ============ */
@@ -135,7 +178,7 @@ body {
 }
 
 /* ============ Site-wide creative gradient backdrop (home page only) ============ */
-/* Lagoon palette: CELADON #EAFBF7 | CYAN #5CE3E6 | TEAL #0F9CC2 | INDIGO #274A78 */
+/* Lagoon palette: CELADON var(--bg) | CYAN var(--sage) | TEAL var(--tan) | INDIGO var(--deep-green) */
 
 .spa-container::before {
     content: '';
@@ -144,20 +187,20 @@ body {
     pointer-events: none;
     inset: 0;
     background:
-        radial-gradient(ellipse 90% 70% at 15% 5%, rgba(92,227,230,.60) 0%, transparent 50%),
-        radial-gradient(ellipse 80% 60% at 85% 15%, rgba(15,156,194,.45) 0%, transparent 50%),
-        radial-gradient(ellipse 70% 90% at 70% 85%, rgba(39,74,120,.35) 0%, transparent 50%),
-        radial-gradient(ellipse 100% 70% at 5% 95%, rgba(92,227,230,.35) 0%, transparent 50%),
-        linear-gradient(155deg, #EAFBF7 0%, #c8f4ef 20%, #5CE3E6 45%, #0F9CC2 65%, #274A78 100%);
+        radial-gradient(ellipse 90% 70% at 15% 5%, color-mix(in srgb, var(--sage) 60%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 60% at 85% 15%, color-mix(in srgb, var(--tan) 45%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 70% 90% at 70% 85%, color-mix(in srgb, var(--deep-green) 35%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 100% 70% at 5% 95%, color-mix(in srgb, var(--sage) 35%, transparent) 0%, transparent 50%),
+        linear-gradient(155deg, var(--bg) 0%, var(--border) 20%, var(--sage) 45%, var(--tan) 65%, var(--deep-green) 100%);
 }
 
 [data-theme="dark"] .spa-container::before {
     background:
-        radial-gradient(ellipse 90% 70% at 15% 5%, rgba(39,74,120,.70) 0%, transparent 50%),
-        radial-gradient(ellipse 80% 60% at 85% 15%, rgba(15,156,194,.50) 0%, transparent 50%),
-        radial-gradient(ellipse 70% 90% at 70% 85%, rgba(92,227,230,.20) 0%, transparent 50%),
-        radial-gradient(ellipse 100% 70% at 5% 95%, rgba(15,156,194,.30) 0%, transparent 50%),
-        linear-gradient(155deg, #0a0f1a 0%, #0f1f35 30%, #0c3040 55%, #0F9CC2 80%, #274A78 100%);
+        radial-gradient(ellipse 90% 70% at 15% 5%, color-mix(in srgb, var(--deep-green) 70%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 60% at 85% 15%, color-mix(in srgb, var(--tan) 50%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 70% 90% at 70% 85%, color-mix(in srgb, var(--sage) 20%, transparent) 0%, transparent 50%),
+        radial-gradient(ellipse 100% 70% at 5% 95%, color-mix(in srgb, var(--tan) 30%, transparent) 0%, transparent 50%),
+        linear-gradient(155deg, var(--bg) 0%, var(--surface) 30%, var(--surface-alt) 55%, var(--tan) 80%, var(--deep-green) 100%);
 }
 
 /* Animated mesh blobs */
@@ -180,9 +223,9 @@ body::after {
     top: -15vmax;
     left: -10vmax;
     background: radial-gradient(ellipse at center,
-        rgba(92,227,230,.40) 0%,
-        rgba(15,156,194,.20) 35%,
-        rgba(39,74,120,.08) 60%,
+        color-mix(in srgb, var(--sage) 40%, transparent) 0%,
+        color-mix(in srgb, var(--tan) 20%, transparent) 35%,
+        color-mix(in srgb, var(--deep-green) 8%, transparent) 60%,
         transparent 75%);
     border-radius: 50%;
     filter: blur(60px);
@@ -191,9 +234,9 @@ body::after {
 }
 [data-theme="dark"] .mesh-blob-a {
     background: radial-gradient(ellipse at center,
-        rgba(39,74,120,.50) 0%,
-        rgba(15,156,194,.30) 40%,
-        rgba(92,227,230,.10) 65%,
+        color-mix(in srgb, var(--deep-green) 50%, transparent) 0%,
+        color-mix(in srgb, var(--tan) 30%, transparent) 40%,
+        color-mix(in srgb, var(--sage) 10%, transparent) 65%,
         transparent 80%);
 }
 
@@ -207,9 +250,9 @@ body::after {
     bottom: -15vmax;
     right: -10vmax;
     background: radial-gradient(ellipse at center,
-        rgba(39,74,120,.45) 0%,
-        rgba(15,156,194,.25) 40%,
-        rgba(92,227,230,.10) 65%,
+        color-mix(in srgb, var(--deep-green) 45%, transparent) 0%,
+        color-mix(in srgb, var(--tan) 25%, transparent) 40%,
+        color-mix(in srgb, var(--sage) 10%, transparent) 65%,
         transparent 80%);
     border-radius: 50%;
     filter: blur(70px);
@@ -218,9 +261,9 @@ body::after {
 }
 [data-theme="dark"] .mesh-blob-b {
     background: radial-gradient(ellipse at center,
-        rgba(15,156,194,.40) 0%,
-        rgba(39,74,120,.35) 40%,
-        rgba(92,227,230,.15) 65%,
+        color-mix(in srgb, var(--tan) 40%, transparent) 0%,
+        color-mix(in srgb, var(--deep-green) 35%, transparent) 40%,
+        color-mix(in srgb, var(--sage) 15%, transparent) 65%,
         transparent 80%);
 }
 
@@ -235,8 +278,8 @@ body::after {
     left: 55%;
     transform: translate(-50%, -50%);
     background: radial-gradient(ellipse at center,
-        rgba(92,227,230,.15) 0%,
-        rgba(15,156,194,.10) 40%,
+        color-mix(in srgb, var(--sage) 15%, transparent) 0%,
+        color-mix(in srgb, var(--tan) 10%, transparent) 40%,
         transparent 70%);
     border-radius: 50%;
     filter: blur(50px);
@@ -250,7 +293,7 @@ body::after {
     z-index: -1;
     pointer-events: none;
     border-radius: 50%;
-    border: 0.5px solid rgba(92,227,230,.15);
+    border: 0.5px solid color-mix(in srgb, var(--sage) 15%, transparent);
     animation: ring-pulse 8s ease-in-out infinite;
 }
 .mesh-ring-1 {
@@ -262,13 +305,13 @@ body::after {
     width: 180px; height: 180px;
     top: 55%; left: 8%;
     animation-delay: -2s;
-    border-color: rgba(15,156,194,.12);
+    border-color: color-mix(in srgb, var(--tan) 12%, transparent);
 }
 .mesh-ring-3 {
     width: 240px; height: 240px;
     bottom: 20%; right: 30%;
     animation-delay: -4s;
-    border-color: rgba(39,74,120,.10);
+    border-color: color-mix(in srgb, var(--deep-green) 10%, transparent);
 }
 
 /* Subtle dot grid */
@@ -277,7 +320,7 @@ body::after {
     z-index: -1;
     pointer-events: none;
     inset: 0;
-    background-image: radial-gradient(rgba(92,227,230,.20) 1.5px, transparent 1.5px);
+    background-image: radial-gradient(color-mix(in srgb, var(--sage) 20%, transparent) 1.5px, transparent 1.5px);
     background-size: 28px 28px;
     mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 20%, transparent 80%);
 }
@@ -291,7 +334,7 @@ body::after {
     right: 20%;
     width: 1px;
     height: 60%;
-    background: linear-gradient(to bottom, rgba(92,227,230,.25), transparent);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--sage) 25%, transparent), transparent);
     transform: rotate(15deg);
     animation: ray-shimmer 12s ease-in-out infinite alternate;
 }
@@ -300,7 +343,7 @@ body::after {
     right: 35%;
     width: 1px;
     height: 45%;
-    background: linear-gradient(to bottom, rgba(15,156,194,.18), transparent);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--tan) 18%, transparent), transparent);
     transform: rotate(8deg);
     animation-delay: -4s;
     animation-duration: 16s;
@@ -622,8 +665,8 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
     background: linear-gradient(90deg,
         var(--text-primary) 0%,
         var(--text-accent) 30%,
-        #a78bfa 55%,
-        #6ee7b7 75%,
+        var(--tan) 55%,
+        var(--sage) 75%,
         var(--text-accent) 100%);
     background-size: 220% 100%;
     background-position: 0% 50%;
@@ -697,7 +740,7 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
     border-radius: inherit;
     background: linear-gradient(120deg,
         color-mix(in srgb, var(--text-accent) 60%, transparent),
-        color-mix(in srgb, #a78bfa 50%, transparent),
+        color-mix(in srgb, var(--tan) 50%, transparent),
         color-mix(in srgb, var(--text-accent) 60%, transparent));
     opacity: 0;
     z-index: -1;
@@ -830,14 +873,11 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
 .stat-box:hover .stat-shine { left: 120%; transition: left .9s cubic-bezier(.2,.8,.2,1); }
 
 /* Per-tile accent (overrides --stat-accent) */
-.stat-box-1 { --stat-accent: #2563eb; }
-.stat-box-2 { --stat-accent: #16a34a; }
-.stat-box-3 { --stat-accent: #f59e0b; }
-.stat-box-4 { --stat-accent: #a855f7; }
-[data-theme="dark"] .stat-box-1 { --stat-accent: #60a5fa; }
-[data-theme="dark"] .stat-box-2 { --stat-accent: #4ade80; }
-[data-theme="dark"] .stat-box-3 { --stat-accent: #fbbf24; }
-[data-theme="dark"] .stat-box-4 { --stat-accent: #c084fc; }
+/* Stat accents are text colors, so they stay at 4.5:1 or better in both themes */
+.stat-box-1 { --stat-accent: var(--primary); }
+.stat-box-2 { --stat-accent: var(--success); }
+.stat-box-3 { --stat-accent: var(--tan-text); }
+.stat-box-4 { --stat-accent: var(--text-accent); }
 
 /* ============ Two-col "tilt" cards ============ */
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -963,12 +1003,10 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
 
 /* Card variants — different accent flavor */
 .tilt-card-post { --card-accent: var(--text-accent); }
-.tilt-card-project { --card-accent: #a855f7; }
-.tilt-card-project .tilt-card-icon { background: color-mix(in srgb, #a855f7 12%, transparent); color: #a855f7; }
-.tilt-card-project .tilt-card-eyebrow { color: #a855f7; }
-[data-theme="dark"] .tilt-card-project .tilt-card-icon { color: #c084fc; background: color-mix(in srgb, #c084fc 14%, transparent); }
-[data-theme="dark"] .tilt-card-project .tilt-card-eyebrow { color: #c084fc; }
-[data-theme="dark"] .tilt-card-project { --card-accent: #c084fc; }
+.tilt-card-project { --card-accent: var(--tan-text); }
+.tilt-card-project .tilt-card-icon { background: color-mix(in srgb, var(--tan-text) 12%, transparent); color: var(--tan-text); }
+.tilt-card-project .tilt-card-eyebrow { color: var(--tan-text); }
+
 
 @media (prefers-reduced-motion: reduce) {
     .hero-orb, .tilt-card, .stat-box, .hero-title-gradient { animation: none !important; transition: none !important; }
@@ -1158,9 +1196,10 @@ label { font-size: 12px; color: var(--text-secondary); display: block; margin-bo
 a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 
 /* ============ Blog category chips & row ============ */
-/* Default accent is the theme accent; per-category pages override via --cat-accent. */
+/* Default accent is the theme accent; a category color arrives as --cat-raw and
+   is lifted toward the text color in dark theme so it stays readable. */
 .blog-category-chip {
-    --cat-accent: var(--text-accent);
+    --cat-accent: var(--cat-raw, var(--text-accent));
     display: inline-flex;
     align-items: center;
     gap: 5px;
@@ -1176,7 +1215,15 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     transition: background .15s, color .15s, transform .15s;
     white-space: nowrap;
 }
+[data-theme="dark"] .blog-category-chip { --cat-accent: color-mix(in srgb, var(--cat-raw, var(--text-accent)) 40%, var(--text)); }
 .blog-category-chip:hover { background: color-mix(in srgb, var(--cat-accent) 20%, transparent); }
+
+/* Category badge in the admin post list: category color as a shape, text at full contrast */
+.blog-cat-badge {
+    background: color-mix(in srgb, var(--cat-raw, var(--text-accent)) 16%, var(--surface));
+    color: var(--text-primary);
+    border: 0.5px solid color-mix(in srgb, var(--cat-raw, var(--text-accent)) 40%, var(--border));
+}
 .blog-category-chip-dot {
     width: 6px; height: 6px; border-radius: 50%;
     background: var(--cat-accent);
@@ -3275,7 +3322,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     font-size: 20px;
     font-weight: 700;
     margin: 0;
-    color: #1a1a2e;
+    color: var(--text);
 }
 .section-count {
     font-size: 12px;
@@ -3329,8 +3376,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 400px; height: 400px;
     top: -100px; left: -80px;
     background: radial-gradient(circle,
-        rgba(92,227,230,.50) 0%,
-        rgba(15,156,194,.30) 40%,
+        color-mix(in srgb, var(--sage) 50%, transparent) 0%,
+        color-mix(in srgb, var(--tan) 30%, transparent) 40%,
         transparent 70%);
     animation: blob-drift-1 20s ease-in-out infinite alternate;
 }
@@ -3338,8 +3385,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 350px; height: 350px;
     top: 20px; right: -100px;
     background: radial-gradient(circle,
-        rgba(15,156,194,.45) 0%,
-        rgba(39,74,120,.30) 50%,
+        color-mix(in srgb, var(--tan) 45%, transparent) 0%,
+        color-mix(in srgb, var(--deep-green) 30%, transparent) 50%,
         transparent 70%);
     animation: blob-drift-2 25s ease-in-out infinite alternate;
 }
@@ -3347,8 +3394,8 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 280px; height: 280px;
     bottom: -60px; left: 40%;
     background: radial-gradient(circle,
-        rgba(39,74,120,.35) 0%,
-        rgba(92,227,230,.20) 50%,
+        color-mix(in srgb, var(--deep-green) 35%, transparent) 0%,
+        color-mix(in srgb, var(--sage) 20%, transparent) 50%,
         transparent 70%);
     animation: blob-drift-3 18s ease-in-out infinite alternate;
 }
@@ -3357,7 +3404,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-ring {
     position: absolute;
     border-radius: 50%;
-    border: 0.5px solid rgba(92,227,230,.20);
+    border: 0.5px solid color-mix(in srgb, var(--sage) 20%, transparent);
     pointer-events: none;
     animation: ring-rotate 30s linear infinite;
 }
@@ -3369,7 +3416,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-ring-2 {
     width: 200px; height: 200px;
     bottom: 10px; left: 3%;
-    border-color: rgba(15,156,194,.15);
+    border-color: color-mix(in srgb, var(--tan) 15%, transparent);
     animation-duration: 25s;
     animation-direction: reverse;
 }
@@ -3516,11 +3563,11 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     gap: 8px;
     padding: 6px 14px;
     border-radius: 999px;
-    background: rgba(39,74,120,.12);
-    border: 0.5px solid rgba(92,227,230,.25);
+    background: color-mix(in srgb, var(--deep-green) 12%, transparent);
+    border: 0.5px solid color-mix(in srgb, var(--sage) 25%, transparent);
     font-size: 12px;
     font-weight: 600;
-    color: #274A78;
+    color: var(--deep-green);
     backdrop-filter: blur(8px);
     animation: badge-in .6s cubic-bezier(.2,.8,.2,1) backwards;
 }
@@ -3533,13 +3580,13 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: #5CE3E6;
+    background: var(--sage);
 }
 .availability-pulse {
     position: absolute;
     inset: -2px;
     border-radius: 50%;
-    border: 1px solid rgba(92,227,230,.50);
+    border: 1px solid color-mix(in srgb, var(--sage) 50%, transparent);
     animation: pulse-ring 2s ease-out infinite;
 }
 
@@ -3561,7 +3608,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-title-name {
     font-size: 52px;
     font-weight: 800;
-    color: #1a1a2e;
+    color: var(--text);
     line-height: 1.1;
     letter-spacing: -0.02em;
     text-shadow: 0 2px 20px rgba(255,255,255,.5);
@@ -3569,7 +3616,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .hero-title-tag {
     font-size: 20px;
     font-weight: 500;
-    background: linear-gradient(90deg, #0F9CC2, #274A78);
+    background: linear-gradient(90deg, var(--tan), var(--deep-green));
     background-size: 200% auto;
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -3588,7 +3635,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     border: 0.5px solid rgba(255,255,255,.60);
     box-shadow: 0 8px 32px rgba(0,0,0,.08);
     font-size: 15px;
-    color: #374151;
+    color: var(--text-muted);
     line-height: 1.8;
     animation: card-in .7s cubic-bezier(.2,.8,.2,1) backwards;
     animation-delay: .25s;
@@ -3624,7 +3671,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     background: linear-gradient(
         100deg,
         transparent 0%,
-        rgba(92,227,230,.15) 50%,
+        color-mix(in srgb, var(--sage) 15%, transparent) 50%,
         transparent 100%
     );
 }
@@ -4171,20 +4218,20 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #5CE3E6;
+    background: var(--sage);
     border: 2px solid var(--surface-2);
-    box-shadow: 0 0 0 3px rgba(92,227,230,.30);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 30%, transparent);
     flex-shrink: 0;
     transition: transform .2s, box-shadow .2s;
 }
 .vtimeline-item:hover .vtimeline-dot {
     transform: scale(1.3);
-    box-shadow: 0 0 0 4px rgba(92,227,230,.40);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--sage) 40%, transparent);
 }
 .vtimeline-line {
     width: 2px;
     flex: 1;
-    background: linear-gradient(to bottom, rgba(92,227,230,.50), rgba(92,227,230,.15));
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--sage) 50%, transparent), color-mix(in srgb, var(--sage) 15%, transparent));
     margin-top: 6px;
     border-radius: 1px;
     min-height: 30px;
@@ -4197,31 +4244,31 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .vtimeline-period {
     font-size: 11px;
     font-weight: 600;
-    color: #274A78;
-    background: rgba(92,227,230,.15);
+    color: var(--deep-green);
+    background: color-mix(in srgb, var(--sage) 15%, transparent);
     padding: 2px 8px;
     border-radius: 4px;
     display: inline-block;
     margin-bottom: 6px;
-    border: 0.5px solid rgba(92,227,230,.30);
+    border: 0.5px solid color-mix(in srgb, var(--sage) 30%, transparent);
 }
 .vtimeline-title {
     font-size: 16px !important;
     font-weight: 700 !important;
     margin: 0 0 3px !important;
-    color: #1a1a2e;
+    color: var(--text);
     line-height: 1.3;
 }
 .vtimeline-company {
     display: block;
     font-size: 12px;
     font-weight: 600;
-    color: #0F9CC2;
+    color: var(--tan);
     margin-bottom: 6px;
 }
 .vtimeline-desc {
     font-size: 13px !important;
-    color: #374151;
+    color: var(--text-muted);
     line-height: 1.65;
     margin: 0;
 }
@@ -4382,7 +4429,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .spa-cta {
     text-align: center;
     padding: 80px 20px;
-    background: linear-gradient(135deg, rgba(92,227,230,.15) 0%, transparent 60%);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--sage) 15%, transparent) 0%, transparent 60%);
     margin: 64px 0 0;
     border-radius: var(--radius-lg);
 }

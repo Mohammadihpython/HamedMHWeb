@@ -50,9 +50,9 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
 
         var colors = new Dictionary<string, string>
         {
-            ["ui"] = "#6A45C9",
-            ["web"] = "#1F63D6",
-            ["data"] = "#955200"
+            ["ui"] = "#4A7350",
+            ["web"] = "#0C3B2E",
+            ["data"] = "#8A5F2E"
         };
 
         var categoryOrder = 0;
@@ -61,7 +61,7 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
             var category = new SkillCategory
             {
                 Name = layer.Label,
-                Color = colors.GetValueOrDefault(layer.Kind, "#1F63D6"),
+                Color = colors.GetValueOrDefault(layer.Kind, "#0C3B2E"),
                 SortOrder = categoryOrder++,
                 IsVisible = true
             };

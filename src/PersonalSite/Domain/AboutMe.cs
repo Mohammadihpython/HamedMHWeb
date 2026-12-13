@@ -32,7 +32,7 @@ public class SkillCategory
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
-    public string Color { get; set; } = "#1F63D6";
+    public string Color { get; set; } = "#4A7350";
     public int SortOrder { get; set; }
     public bool IsVisible { get; set; } = true;
     public List<SkillItem> Items { get; set; } = [];

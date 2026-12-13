@@ -25,7 +25,7 @@ else if (LegacySkills.Count > 0)
             var skills = LegacySkills.Where(s => TextHelpers.LayerFor(s).Kind == kind).ToList();
             if (skills.Count == 0) continue;
             var label = kind == "ui" ? "زبان" : kind == "data" ? "داده" : "وب";
-            var color = kind == "web" ? "#1F63D6" : kind == "data" ? "#955200" : "#6A45C9";
+            var color = kind == "web" ? "var(--primary)" : kind == "data" ? "var(--tan-text)" : "var(--sage-text)";
             <div class="layer" style="--c:@color"><b>@label</b><span class="row" style="flex:1">@foreach (var s in skills) { <span class="chip"><bdi>@TextHelpers.SkillName(s)</bdi></span> }</span></div>
         }
     </div>

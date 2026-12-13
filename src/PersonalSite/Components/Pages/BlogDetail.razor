@@ -44,7 +44,7 @@ else
         @if (post.Category is not null)
         {
             <a class="blog-category-chip" href="@($"/blog?category={post.Category.Slug}")"
-               style="@($"--cat-accent:{post.Category.AccentColor ?? "var(--text-accent)"}")">
+               style="@($"--cat-raw:{post.Category.AccentColor ?? "var(--text-accent)"}")">
                 <span class="blog-category-chip-dot" aria-hidden="true"></span>
                 @post.Category.Name
             </a>

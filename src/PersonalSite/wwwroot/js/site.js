@@ -1011,7 +1011,7 @@ window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); 
 // Trace panel: fill once, survive Blazor re-renders -----------------------------
 (function(){
   var cache={}, loading={};
-  function kindColor(k){return k==='data'?'var(--data)':k==='ui'?'var(--ui)':k==='ok'?'var(--ok)':'var(--web)';}
+  function kindColor(k){return k==='data'?'var(--trace-db)':k==='ui'?'var(--trace-render)':k==='ok'?'var(--ok)':'var(--trace-request)';}
   function render(panel,rows,d){
     var total=Math.max(1,d.totalMs);
     var el=document.getElementById('trace-total');
