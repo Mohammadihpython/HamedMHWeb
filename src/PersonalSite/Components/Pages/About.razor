@@ -1,39 +1,35 @@
 ﻿@page "/about"
+@attribute [Microsoft.AspNetCore.Components.ExcludeFromInteractiveRouting]
 @inject IAboutMeService AboutMeService
+@inject ISkillService SkillService
 
 <PageTitle>درباره من — @SiteOptionsAccessor.Value.Brand</PageTitle>
 
 <h1>درباره من</h1>
 <p class="lead">@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p>
 
-@if (aboutMe?.Skills?.Count > 0)
+@if (skillCategories.Count > 0 || legacySkills.Count > 0)
 {
     <h2>ابزارها بر اساس لایه</h2>
-    <div class="card">
-        @foreach (var kind in new[] { "ui", "web", "data" })
-        {
-            var skills = aboutMe.Skills.Where(s => TextHelpers.LayerFor(s).Kind == kind).ToList();
-            if (skills.Count == 0) continue;
-            var label = kind == "ui" ? "زبان" : kind == "data" ? "داده" : "وب";
-            var color = kind == "web" ? "var(--web)" : kind == "data" ? "var(--data)" : "var(--ui)";
-            <div class="layer" style="--c:@color"><b>@label</b><span class="row" style="flex:1">@foreach (var s in skills) { <span class="chip"><bdi>@TextHelpers.SkillName(s)</bdi></span> }</span></div>
-        }
-    </div>
+    <SkillLayers Categories="skillCategories" LegacySkills="legacySkills" />
 }
 
 @if (aboutMe?.WorkExperiences?.Count > 0)
 {
     <h2>مسیر شغلی</h2>
-    <div class="tl">
-        @foreach (var item in aboutMe.WorkExperiences)
-        {
-            <div class="job"><span class="mu small"><bdi>@item.Period</bdi></span><h3>@item.Title @if (!string.IsNullOrEmpty(item.Company)) { <span class="mu">— @item.Company</span> }</h3><p class="mu">@item.Description</p><WorkDetail Item="item" Index="@aboutMe.WorkExperiences.IndexOf(item)" /></div>
-        }
-    </div>
+    <CareerTimeline Items="aboutMe.WorkExperiences" />
 }
 <div style="margin-top:24px"><a href="/contact" class="btn pri">تماس با من</a></div>
 
 @code {
     private Domain.AboutMe? aboutMe;
-    protected override async Task OnInitializedAsync() => aboutMe = await AboutMeService.GetAsync();
+    private List<SkillCategory> skillCategories = [];
+    private List<string> legacySkills = [];
+    protected override async Task OnInitializedAsync()
+    {
+        aboutMe = await AboutMeService.GetAsync();
+        var allCategories = await SkillService.GetAsync();
+        skillCategories = allCategories.Where(c => c.IsVisible).ToList();
+        legacySkills = allCategories.Count == 0 ? aboutMe?.Skills ?? [] : [];
+    }
 }

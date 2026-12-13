@@ -20,6 +20,8 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
     public DbSet<AboutMe> AboutMe => Set<AboutMe>();
     public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
     public DbSet<PostVisit> PostVisits => Set<PostVisit>();
+    public DbSet<SkillCategory> SkillCategories => Set<SkillCategory>();
+    public DbSet<SkillItem> SkillItems => Set<SkillItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -104,6 +106,20 @@ public class SiteDbContext(DbContextOptions<SiteDbContext> options)
                 w.Property(x => x.Title).HasMaxLength(200);
                 w.Property(x => x.Description).HasMaxLength(1000);
             });
+        });
+
+        modelBuilder.Entity<SkillCategory>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.Color).HasMaxLength(20);
+            e.HasMany(x => x.Items).WithOne(i => i.Category!).HasForeignKey(i => i.CategoryId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SkillItem>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(80);
+            e.Property(x => x.Color).HasMaxLength(20);
         });
 
         modelBuilder.Entity<SiteSettings>(e =>

@@ -112,8 +112,8 @@ builder.Services.AddScoped<IBlogService, BlogService>();
 builder.Services.AddScoped<IProjectService, ProjectService>();
 builder.Services.AddScoped<IContactService, ContactService>();
     builder.Services.AddScoped<IAboutMeService, AboutMeService>();
-    builder.Services.AddScoped<ISiteSettingsService, SiteSettingsService>();
-builder.Services.AddSingleton<IStatsService, StatsService>();
+    builder.Services.AddScoped<ISkillService, SkillService>();
+    builder.Services.AddScoped<ISiteSettingsService, SiteSettingsService>();builder.Services.AddSingleton<IStatsService, StatsService>();
 builder.Services.AddSingleton<OnlineTracker>();
 builder.Services.AddSingleton<StatsCounters>();
 builder.Services.AddSingleton<VisitQueue>();
@@ -266,18 +266,79 @@ app.MapGet("/api/public/stats", async (IStatsService stats) =>
     .CacheOutput(o => o.Expire(TimeSpan.FromSeconds(15)))
     .WithTags("public");
 
-// Career item technical detail, uploaded as an HTML file in the admin panel.
-app.MapGet("/career-detail/{index:int}", async (int index, HttpContext http, IAboutMeService about) =>
+// Career item technical detail: admin-uploaded HTML plus an optional classic JS.
+// The CSP sandbox (no allow-same-origin) gives the page an opaque origin, so its
+// scripts can't read site cookies, storage or the admin session — even when the
+// page is opened directly instead of inside the modal iframe.
+app.MapGet("/career/{key}", async (string key, HttpContext http, IAboutMeService about) =>
+{
+    var me = await about.GetAsync();
+    var job = me?.WorkExperiences.FirstOrDefault(w =>
+        !string.IsNullOrWhiteSpace(w.Key) && string.Equals(w.Key, key, StringComparison.OrdinalIgnoreCase));
+    if (job is null || string.IsNullOrWhiteSpace(job.DetailHtml))
+        return Results.NotFound();
+
+    http.Response.Headers["Content-Security-Policy"] = "sandbox allow-scripts";
+    http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    http.Response.Headers["Cache-Control"] = "no-store";
+
+    var html = job.DetailHtml;
+    if (!string.IsNullOrWhiteSpace(job.DetailCss))
+    {
+        // Uploaded stylesheet goes last in <head> so it can override defaults.
+        var keyPath = Uri.EscapeDataString(job.Key!);
+        var link = $"<link rel=\"stylesheet\" href=\"/career/{keyPath}/style.css\">";
+        var headEnd = html.LastIndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+        html = headEnd >= 0 ? html.Insert(headEnd, link) : link + html;
+    }
+    if (!string.IsNullOrWhiteSpace(job.DetailJs))
+    {
+        // Classic script, injected before </body> so it runs after the markup.
+        var tag = $"<script src=\"/career/{Uri.EscapeDataString(job.Key!)}/script.js\" defer></script>";
+        var at = html.LastIndexOf("</body>", StringComparison.OrdinalIgnoreCase);
+        html = at >= 0 ? html.Insert(at, tag) : html + tag;
+    }
+    return Results.Content(html, "text/html; charset=utf-8");
+});
+
+app.MapGet("/career/{key}/script.js", async (string key, HttpContext http, IAboutMeService about) =>
+{
+    var me = await about.GetAsync();
+    var job = me?.WorkExperiences.FirstOrDefault(w =>
+        !string.IsNullOrWhiteSpace(w.Key) && string.Equals(w.Key, key, StringComparison.OrdinalIgnoreCase));
+    if (job is null || string.IsNullOrWhiteSpace(job.DetailHtml) || string.IsNullOrWhiteSpace(job.DetailJs))
+        return Results.NotFound();
+
+    http.Response.Headers["Content-Security-Policy"] = "sandbox allow-scripts";
+    http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    http.Response.Headers["Cache-Control"] = "no-store";
+    return Results.Content(job.DetailJs, "text/javascript; charset=utf-8");
+});
+
+app.MapGet("/career/{key}/style.css", async (string key, HttpContext http, IAboutMeService about) =>
+{
+    var me = await about.GetAsync();
+    var job = me?.WorkExperiences.FirstOrDefault(w =>
+        !string.IsNullOrWhiteSpace(w.Key) && string.Equals(w.Key, key, StringComparison.OrdinalIgnoreCase));
+    if (job is null || string.IsNullOrWhiteSpace(job.DetailHtml) || string.IsNullOrWhiteSpace(job.DetailCss))
+        return Results.NotFound();
+
+    http.Response.Headers["Content-Security-Policy"] = "sandbox allow-scripts";
+    http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    http.Response.Headers["Cache-Control"] = "no-store";
+    return Results.Content(job.DetailCss, "text/css; charset=utf-8");
+});
+
+// Old index-based links redirect to the stable key URL.
+app.MapGet("/career-detail/{index:int}", async (int index, IAboutMeService about) =>
 {
     var me = await about.GetAsync();
     if (me is null || index < 0 || index >= me.WorkExperiences.Count)
         return Results.NotFound();
-    var html = me.WorkExperiences[index].DetailHtml;
-    if (string.IsNullOrWhiteSpace(html))
+    var job = me.WorkExperiences[index];
+    if (string.IsNullOrWhiteSpace(job.DetailHtml) || string.IsNullOrWhiteSpace(job.Key))
         return Results.NotFound();
-    // Scripts stay off: the file is shown in its own tab, same origin.
-    http.Response.Headers["Content-Security-Policy"] = "sandbox; script-src 'none'";
-    return Results.Content(html, "text/html; charset=utf-8");
+    return Results.Redirect($"/career/{job.Key}");
 });
 
 app.MapGet("/api/trace/{id}", (string id, PersonalSite.Infrastructure.Services.RequestTraceStore store) =>

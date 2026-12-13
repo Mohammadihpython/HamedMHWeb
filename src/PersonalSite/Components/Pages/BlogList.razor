@@ -1,4 +1,5 @@
 ﻿@page "/blog"
+@attribute [Microsoft.AspNetCore.Components.ExcludeFromInteractiveRouting]
 @inject IBlogService Blog
 @inject ResumeStore Resume
 
@@ -15,13 +16,13 @@
     }
 </div>
 
-<form method="get" action="/blog" class="search-form" role="search" id="blog-search-form" style="margin:16px 0" @onsubmit="OnSearchSubmit">
+<form method="get" action="/blog" class="search-form" role="search" id="blog-search-form" style="margin:16px 0">
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="blog-search-input" type="search" name="q" value="@searchText" @oninput="OnSearchInput" autocomplete="off" placeholder="جستجو در پست‌ها…" aria-label="جستجو" />
+    <input id="blog-search-input" type="search" name="q" value="@searchText" autocomplete="off" placeholder="جستجو در پست‌ها…" aria-label="جستجو" />
     @if (!string.IsNullOrEmpty(Category)) { <input type="hidden" name="category" value="@Category" /> }
     <button type="submit" class="btn pri" style="min-height:40px">جستجو</button>
     @if (!string.IsNullOrWhiteSpace(searchText))
-    { <button type="button" class="btn" @onclick="ClearSearch" aria-label="پاک کردن جستجو">✕</button> }
+    { <a class="btn" href="@ClearHref()" aria-label="پاک کردن جستجو">✕</a> }
 </form>
 
 @if (!string.IsNullOrWhiteSpace(searchText))
@@ -45,7 +46,7 @@
     <div class="card center">
         <p style="font-weight:700">@(string.IsNullOrWhiteSpace(searchText) ? "هنوز پستی منتشر نشده" : "چیزی پیدا نشد. عبارت کوتاه‌تری امتحان کنید.")</p>
         @if (!string.IsNullOrWhiteSpace(searchText))
-        { <button type="button" class="btn pri" @onclick="ClearSearch" style="margin-top:12px">پاک کردن جستجو</button> }
+        { <a class="btn pri" href="@ClearHref()" style="margin-top:12px">پاک کردن جستجو</a> }
     </div>
 }
 else
@@ -91,7 +92,6 @@ else
     private string? firstCode;
     private string lastKey = "";
     private string searchText = "";
-    private System.Threading.CancellationTokenSource? searchCts;
 
     private string Href(string? tag, string? cat)
     {
@@ -102,7 +102,15 @@ else
         return "/blog" + (parts.Count > 0 ? "?" + string.Join("&", parts) : "");
     }
 
-    protected override async Task OnInitializedAsync() => await Load();
+    // Clear only q; keep the active category/tag filters.
+    private string ClearHref()
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(Category)) parts.Add($"category={Uri.EscapeDataString(Category)}");
+        if (!string.IsNullOrEmpty(Tag)) parts.Add($"tag={Uri.EscapeDataString(Tag)}");
+        return "/blog" + (parts.Count > 0 ? "?" + string.Join("&", parts) : "");
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         var k = $"{Query}|{Category}|{Tag}";
@@ -140,33 +148,5 @@ else
             }
             catch { firstCode = null; }
         }
-    }
-
-    // In-place async search: typing only refreshes the list. No navigation,
-    // no page reload, so the input keeps focus and the caret stays put.
-    private async Task OnSearchInput(ChangeEventArgs e)
-    {
-        searchText = e.Value?.ToString() ?? "";
-        searchCts?.Cancel();
-        searchCts = new System.Threading.CancellationTokenSource();
-        var token = searchCts.Token;
-        try { await Task.Delay(300, token); }
-        catch (TaskCanceledException) { return; }
-        if (token.IsCancellationRequested) return;
-        await RunSearchAsync();
-    }
-
-    private async Task OnSearchSubmit() => await RunSearchAsync();
-
-    private async Task ClearSearch()
-    {
-        searchText = "";
-        await RunSearchAsync();
-    }
-
-    private async Task RunSearchAsync()
-    {
-        posts = await Blog.GetPublishedAsync(tag: Tag, category: Category, search: string.IsNullOrWhiteSpace(searchText) ? null : searchText);
-        StateHasChanged();
     }
 }

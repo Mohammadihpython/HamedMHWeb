@@ -16,6 +16,18 @@ public class AboutMeService(SiteDbContext db) : IAboutMeService
     {
         aboutMe.UpdatedAtUtc = DateTime.UtcNow;
 
+        // Every job needs a stable public id for /career/{key}. Keys are never
+        // regenerated once assigned, so shared links keep working after edits.
+        var usedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var job in aboutMe.WorkExperiences)
+        {
+            if (string.IsNullOrWhiteSpace(job.Key) || !usedKeys.Add(job.Key))
+            {
+                do { job.Key = Guid.NewGuid().ToString("N")[..12]; }
+                while (!usedKeys.Add(job.Key));
+            }
+        }
+
         var existing = await db.AboutMe.FirstOrDefaultAsync(ct);
         if (existing is null)
         {
@@ -33,6 +45,6 @@ public class AboutMeService(SiteDbContext db) : IAboutMeService
         }
 
         await db.SaveChangesAsync(ct);
-        return aboutMe;
+        return existing ?? aboutMe;
     }
 }

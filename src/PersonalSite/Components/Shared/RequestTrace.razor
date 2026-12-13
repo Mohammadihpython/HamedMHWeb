@@ -1,6 +1,4 @@
 @inject IHttpContextAccessor HttpAccessor
-@inject PersistentComponentState AppState
-@implements IDisposable
 @if (!string.IsNullOrEmpty(TraceId))
 {
     <section class="card trace-panel" id="trace-panel" data-trace-id="@TraceId" aria-label="ردیابی زندهٔ درخواست" hidden>
@@ -12,33 +10,16 @@
 }
 @code {
     private string? TraceId;
-    private PersistingComponentStateSubscription _sub;
 
     protected override void OnInitialized()
     {
-        // Keep the id that the prerender found. The interactive render has no
-        // HttpContext, so without this the panel would vanish after the circuit
-        // connects (or look up the wrong, unfinished trace).
-        if (AppState.TryTakeFromJson<string>("ps-trace-id", out var saved) && !string.IsNullOrEmpty(saved))
-        {
-            TraceId = saved;
-            return;
-        }
-
+        // Public pages are static SSR, so the HttpContext of this request is
+        // always available; no persistent state across a circuit is needed.
         var ctx = HttpAccessor.HttpContext;
         var act = System.Diagnostics.Activity.Current;
         if (ctx is not null && ctx.Items.TryGetValue("ps-trace-id", out var v) && v is string s && !string.IsNullOrEmpty(s))
             TraceId = s;
         else
             TraceId = act?.TraceId.ToString() ?? ctx?.TraceIdentifier;
-
-        if (!string.IsNullOrEmpty(TraceId))
-            _sub = AppState.RegisterOnPersisting(() =>
-            {
-                AppState.PersistAsJson("ps-trace-id", TraceId);
-                return Task.CompletedTask;
-            });
     }
-
-    public void Dispose() => _sub.Dispose();
 }

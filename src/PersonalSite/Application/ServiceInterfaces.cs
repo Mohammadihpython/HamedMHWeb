@@ -73,6 +73,15 @@ public interface IAboutMeService
     Task<Domain.AboutMe> SaveAsync(Domain.AboutMe aboutMe, CancellationToken ct = default);
 }
 
+public interface ISkillService
+{
+    /// <summary>Categories with their items, ordered exactly as saved.</summary>
+    Task<List<Domain.SkillCategory>> GetAsync(bool visibleOnly = false, CancellationToken ct = default);
+
+    /// <summary>Replaces the catalog with the given order; validates names and colors.</summary>
+    Task SaveAsync(List<Domain.SkillCategory> categories, CancellationToken ct = default);
+}
+
 public interface ISiteSettingsService
 {
     Task<Domain.SiteSettings> GetAsync(CancellationToken ct = default);

@@ -3,7 +3,7 @@
 @layout AdminLayout
 @attribute [Authorize(Roles = "Admin")]
 @inject IAboutMeService AboutMeService
-
+@inject IJSRuntime JS
 <PageTitle>درباره من — پنل مدیریت</PageTitle>
 
 @if (aboutMe is null)
@@ -19,29 +19,7 @@ else
         </div>
     </div>
 
-    <div class="card" style="margin-bottom:18px">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-            <h3 class="small" style="font-weight:500;margin:0">مهارت‌ها</h3>
-            <button type="button" class="btn sm" @onclick="AddSkill">افزودن مهارت</button>
-        </div>
-        @if (skillRows.Count > 0)
-        {
-            @for (var i = 0; i < skillRows.Count; i++)
-            {
-                var index = i;
-                <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
-                    <input type="text" @bind="skillRows[index].Name" placeholder="نام مهارت"/>
-                    <select @bind="skillRows[index].Kind" style="min-width:120px" aria-label="لایه مهارت">
-                        <option value="">لایه خودکار</option>
-                        <option value="ui">زبان</option>
-                        <option value="web">وب</option>
-                        <option value="data">داده</option>
-                    </select>
-                    <button type="button" class="btn sm danger" @onclick="() => RemoveSkill(index)">حذف</button>
-                </div>
-            }
-        }
-    </div>
+    <AdminSkills />
 
     <div class="card" style="margin-bottom:18px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -77,16 +55,41 @@ else
                         <textarea rows="2" @bind="experience.Description"></textarea>
                     </div>
                     <div class="field">
-                        <label>جزییات فنی و توضیحات (فایل HTML)</label>
-                        <InputFile OnChange="e => UploadDetailAsync(e, experience)" accept=".html,.htm,text/html" />
+                        <label>جزییات فنی و توضیحات — فایل HTML</label>
+                        <InputFile OnChange='e => UploadCareerFileAsync(e, experience, "html")' accept=".html" />
                         @if (!string.IsNullOrWhiteSpace(experience.DetailHtml))
                         {
                             <div class="row small" style="align-items:center;gap:10px;margin-top:6px">
-                                <span class="mu">فایل بارگذاری شد: <bdi>@experience.DetailHtml.Length.ToString("N0")</bdi> کاراکتر</span>
-                                <button type="button" class="btn sm danger" @onclick="() => experience.DetailHtml = null">حذف فایل</button>
+                                <span class="mu">HTML بارگذاری شد: <bdi>@experience.DetailHtml.Length.ToString("N0")</bdi> کاراکتر</span>
+                                @if (!string.IsNullOrWhiteSpace(experience.Key))
+                                { <a class="btn sm" href="/career/@experience.Key" target="_blank" rel="noopener">پیش‌نمایش</a> }
+                                <button type="button" class="btn sm danger" @onclick='() => RemoveCareerFileAsync(experience, "html")'>حذف HTML</button>
                             </div>
                         }
                     </div>
+                    <div class="field">
+                        <label>فایل CSS (اختیاری)</label>
+                        <InputFile OnChange='e => UploadCareerFileAsync(e, experience, "css")' accept=".css" />
+                        @if (!string.IsNullOrWhiteSpace(experience.DetailCss))
+                        {
+                            <div class="row small" style="align-items:center;gap:10px;margin-top:6px">
+                                <span class="mu">CSS بارگذاری شد: <bdi>@experience.DetailCss.Length.ToString("N0")</bdi> کاراکتر</span>
+                                <button type="button" class="btn sm danger" @onclick='() => RemoveCareerFileAsync(experience, "css")'>حذف CSS</button>
+                            </div>
+                        }
+                    </div>
+                    <div class="field">
+                        <label>فایل JS (اختیاری)</label>
+                        <InputFile OnChange='e => UploadCareerFileAsync(e, experience, "js")' accept=".js" />
+                        @if (!string.IsNullOrWhiteSpace(experience.DetailJs))
+                        {
+                            <div class="row small" style="align-items:center;gap:10px;margin-top:6px">
+                                <span class="mu">JS بارگذاری شد: <bdi>@experience.DetailJs.Length.ToString("N0")</bdi> کاراکتر</span>
+                                <button type="button" class="btn sm danger" @onclick='() => RemoveCareerFileAsync(experience, "js")'>حذف JS</button>
+                            </div>
+                        }
+                    </div>
+                    <p class="small muted" style="margin:0">فقط <bdi>.html</bdi>، <bdi>.css</bdi> و <bdi>.js</bdi> تا ۵۱۲ کیلوبایت. CSS و JS به همان صفحه اضافه می‌شوند. قالب آماده: <a href="/career-template.html" download>career-template.html</a> و <a href="/career-template.js" download>career-template.js</a></p>
                 </div>
             }
         }
@@ -120,24 +123,12 @@ else
 
 @code {
     private Domain.AboutMe? aboutMe;
-    private List<SkillRow> skillRows = [];
     private string? message;
     private bool isSuccess;
-
-    private sealed class SkillRow
-    {
-        public string Name { get; set; } = string.Empty;
-        public string Kind { get; set; } = string.Empty;
-    }
 
     protected override async Task OnInitializedAsync()
     {
         aboutMe = await AboutMeService.GetAsync();
-        skillRows = aboutMe?.Skills?.Select(s =>
-        {
-            var (name, kind) = TextHelpers.SplitSkill(s);
-            return new SkillRow { Name = name, Kind = kind ?? string.Empty };
-        }).ToList() ?? [];
         if (aboutMe is null)
         {
             aboutMe = new Domain.AboutMe
@@ -149,11 +140,18 @@ else
         }
     }
 
-    private async Task UploadDetailAsync(InputFileChangeEventArgs e, Domain.WorkExperience experience)
+    private async Task UploadCareerFileAsync(InputFileChangeEventArgs e, Domain.WorkExperience experience, string kind)
     {
         var file = e.File;
         if (file is null) return;
         const int maxBytes = 512 * 1024;
+        var extension = Path.GetExtension(file.Name).ToLowerInvariant();
+        if (extension != "." + kind)
+        {
+            message = $"فقط فایل با پسوند .{kind} مجاز است.";
+            isSuccess = false;
+            return;
+        }
         if (file.Size > maxBytes)
         {
             message = "حجم فایل باید کمتر از ۵۱۲ کیلوبایت باشد.";
@@ -164,12 +162,18 @@ else
         {
             using var stream = file.OpenReadStream(maxBytes);
             using var reader = new StreamReader(stream);
-            experience.DetailHtml = await reader.ReadToEndAsync();
-            // Save right away so the public page shows the file without an
-            // extra click on the save button.
+            var text = await reader.ReadToEndAsync();
+            switch (kind)
+            {
+                case "html": experience.DetailHtml = text; break;
+                case "css": experience.DetailCss = text; break;
+                default: experience.DetailJs = text; break;
+            }
+            // Save right away so the preview link and public page work without
+            // an extra click on the save button.
             await SaveAsync();
+            message = $"فایل {kind.ToUpperInvariant()} بارگذاری و ذخیره شد.";
             isSuccess = true;
-            message = "فایل HTML بارگذاری و ذخیره شد. حالا در صفحهٔ اصلی، زیر همان تجربهٔ کاری دیده می‌شود.";
         }
         catch (Exception ex)
         {
@@ -178,14 +182,19 @@ else
         }
     }
 
-    private void AddSkill()
+    private async Task RemoveCareerFileAsync(Domain.WorkExperience experience, string kind)
     {
-        skillRows.Add(new SkillRow());
-    }
-
-    private void RemoveSkill(int index)
-    {
-        if (index >= 0 && index < skillRows.Count) skillRows.RemoveAt(index);
+        var label = kind.ToUpperInvariant();
+        if (!await JS.InvokeAsync<bool>("confirm", $"فایل {label} این تجربه حذف شود؟")) return;
+        switch (kind)
+        {
+            case "html": experience.DetailHtml = null; break;
+            case "css": experience.DetailCss = null; break;
+            default: experience.DetailJs = null; break;
+        }
+        await SaveAsync();
+        message = $"فایل {label} حذف شد.";
+        isSuccess = true;
     }
 
     private void AddWorkExperience()
@@ -211,14 +220,11 @@ else
     private async Task SaveAsync()
     {
         if (aboutMe is null) return;
-        aboutMe.Skills = skillRows
-            .Where(r => !string.IsNullOrWhiteSpace(r.Name))
-            .Select(r => TextHelpers.JoinSkill(r.Name, string.IsNullOrWhiteSpace(r.Kind) ? null : r.Kind))
-            .ToList();
-        
         try
         {
-            await AboutMeService.SaveAsync(aboutMe);
+            // Keep the instance returned by the service: it carries the stable
+            // career keys assigned to any new job.
+            aboutMe = await AboutMeService.SaveAsync(aboutMe);
             message = "تغییرات با موفقیت ذخیره شد.";
             isSuccess = true;
         }

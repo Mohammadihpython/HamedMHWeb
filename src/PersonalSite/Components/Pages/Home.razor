@@ -1,8 +1,10 @@
 ﻿@page "/"
+@attribute [Microsoft.AspNetCore.Components.ExcludeFromInteractiveRouting]
 @inject IBlogService Blog
 @inject IProjectService Projects
 @inject IStatsService Stats
 @inject IAboutMeService AboutMeService
+@inject ISkillService SkillService
 @inject IHealthSampler Health
 
 <PageTitle>@SiteOptionsAccessor.Value.Brand — @SiteOptionsAccessor.Value.Tagline</PageTitle>
@@ -12,7 +14,7 @@
         @if (SiteOptionsAccessor.Value.AvailableForWork)
         { <span class="live">در دسترس برای همکاری</span> }
         <h1>@SiteOptionsAccessor.Value.OwnerName</h1>
-        <p class="mu" style="font-size:17px;max-width:46ch"><bdi>@SiteOptionsAccessor.Value.Tagline</bdi></p>
+        <p class="mu hero-sub"><bdi>@SiteOptionsAccessor.Value.Tagline</bdi></p>
         @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
         { <p class="lead">@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p> }
         <div class="row" style="margin-top:16px">
@@ -33,37 +35,16 @@
     </a>
 }
 
-@if (aboutMe?.Skills?.Count > 0)
+@if (skillCategories.Count > 0 || legacySkills.Count > 0)
 {
     <h2>ابزارها بر اساس لایه</h2>
-    <div class="card">
-        @foreach (var layer in LayersInOrder())
-        {
-            <div class="layer" style="--c:@LayerColor(layer.Kind)">
-                <b>@layer.Label</b>
-                <span class="row" style="flex:1">
-                    @foreach (var s in SkillsOf(layer.Kind)) { <span class="chip"><bdi>@TextHelpers.SkillName(s)</bdi></span> }
-                </span>
-            </div>
-        }
-    </div>
+    <SkillLayers Categories="skillCategories" LegacySkills="legacySkills" />
 }
 
 @if (aboutMe?.WorkExperiences?.Count > 0)
 {
     <h2>مسیر شغلی</h2>
-    <div class="tl">
-        @foreach (var job in aboutMe.WorkExperiences)
-        {
-            <div class="job">
-                <span class="mu small"><bdi>@job.Period</bdi></span>
-                <h3>@job.Title @if (!string.IsNullOrEmpty(job.Company)) { <span class="mu">— @job.Company</span> }</h3>
-                @if (!string.IsNullOrEmpty(job.Location)) { <span class="mu small">@job.Location</span> }
-                <p class="mu">@job.Description</p>
-                <WorkDetail Item="job" Index="@aboutMe.WorkExperiences.IndexOf(job)" />
-            </div>
-        }
-    </div>
+    <CareerTimeline Items="aboutMe.WorkExperiences" />
 }
 
 @if (featuredProjects.Count > 0)
@@ -99,28 +80,21 @@
 @code {
     private PublicStatsDto? stats;
     private Domain.AboutMe? aboutMe;
+    private List<SkillCategory> skillCategories = [];
+    private List<string> legacySkills = [];
     private List<ProjectItem> featuredProjects = [];
     private List<BlogPostListItem> latestPosts = [];
     private int last30;
-
-    private static string LayerColor(string kind) => kind switch { "data" => "var(--data)", "ui" => "var(--ui)", _ => "var(--web)" };
-    private IEnumerable<(string Label, string Kind)> LayersInOrder()
-    {
-        var seen = new List<(string, string)>();
-        foreach (var s in aboutMe!.Skills)
-        {
-            var l = TextHelpers.LayerFor(s);
-            if (!seen.Contains(l)) seen.Add(l);
-        }
-        return seen;
-    }
-    private IEnumerable<string> SkillsOf(string kind) =>
-        aboutMe!.Skills.Where(s => TextHelpers.LayerFor(s).Kind == kind);
 
     protected override async Task OnInitializedAsync()
     {
         stats = await Stats.GetPublicStatsAsync();
         aboutMe = await AboutMeService.GetAsync();
+        var allCategories = await SkillService.GetAsync();
+        skillCategories = allCategories.Where(c => c.IsVisible).ToList();
+        // If the catalog exists but every category is hidden, show nothing;
+        // the legacy list is only a fallback for a not-yet-migrated install.
+        legacySkills = allCategories.Count == 0 ? aboutMe?.Skills ?? [] : [];
         var allPosts = await Blog.GetPublishedAsync();
         latestPosts = allPosts.Take(2).ToList();
         var allProjects = await Projects.GetVisibleAsync();

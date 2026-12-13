@@ -45,8 +45,19 @@ button.chip{cursor:pointer}.chip.on{background:var(--web);color:var(--bg);font-w
 .strip{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px;font-size:13px}
 .layer{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .layer b{width:60px;color:var(--c)}
-.tl{border-inline-start:2px solid var(--line);padding-inline-start:18px;margin-inline-start:5px}
-.job{position:relative;margin-bottom:20px}.job:before{content:"";position:absolute;inset-inline-start:-24px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.career{list-style:none;display:grid;gap:16px;position:relative;padding-inline-start:24px;max-width:900px}
+.career:before{content:"";position:absolute;inset-block:12px;inset-inline-start:6px;width:2px;border-radius:2px;background:linear-gradient(var(--web),var(--ok))}
+.job-card{position:relative;background:var(--s);border:1px solid var(--line);border-radius:16px;padding:18px 20px;transition:border-color .2s;min-width:0;overflow-wrap:anywhere}
+.job-card:hover{border-color:color-mix(in srgb,var(--web) 45%,var(--line))}
+.job-card:before{content:"";position:absolute;inset-inline-start:-22px;top:26px;width:10px;height:10px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px var(--bg)}
+.job-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;min-width:0}
+.job-period{display:inline-flex;align-items:center;min-height:30px;padding:2px 12px;border-radius:999px;background:color-mix(in srgb,var(--web) 12%,var(--s));color:color-mix(in srgb,var(--web) 70%,var(--tx));border:1px solid color-mix(in srgb,var(--web) 28%,var(--line));font-size:12px;font-weight:700;max-width:100%}
+.job-loc{font-size:12px;color:var(--mu);min-width:0}
+.job-title{font-size:var(--fs-h3);margin-top:10px;overflow-wrap:anywhere}
+.job-co{margin-top:2px;color:var(--web);font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.job-desc{color:var(--mu);margin-top:8px;max-width:68ch;overflow-wrap:anywhere}
+.career-detail-btn{margin-top:14px;gap:8px}
+@media(max-width:599px){.career{padding-inline-start:18px}.career:before{inset-inline-start:4px}.job-card{padding:16px}.job-card:before{inset-inline-start:-17px;top:22px;width:9px;height:9px}}
 .flow{direction:ltr;display:flex;align-items:center;background:var(--bg);border-radius:12px;padding:18px 12px;margin-bottom:12px;overflow-x:auto}
 .node{font:11px "JetBrainsMonoLocal",monospace;border:1.5px solid var(--c);color:var(--c);border-radius:8px;padding:5px 9px;white-space:nowrap}
 .wire{flex:1;min-width:14px;height:2px;background:repeating-linear-gradient(90deg,var(--mu) 0 4px,transparent 4px 8px)}
@@ -209,9 +220,64 @@ img,video,iframe,svg{max-width:100%}
 .admin-menu-toggle{display:none}
 @media(max-width:899px){.admin{display:block}.admin-menu-toggle{display:grid;place-items:center;width:44px;height:44px}}
 
-/* === 2026-12: mobile footer clear of tabs + career HTML detail === */
+/* === 2026-12: admin-managed skill colors + career modal === */
+.layer b{color:color-mix(in srgb,var(--c) 55%,var(--tx))}
+.skill-chip{background:color-mix(in srgb,var(--c) 15%,var(--s));border:1px solid color-mix(in srgb,var(--c) 42%,var(--line));color:color-mix(in srgb,var(--c) 40%,var(--tx))}
+.skill-cat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.skill-cat-head{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.skill-cat-head .field{flex:1;min-width:160px}
+.skill-drag{cursor:grab;color:var(--mu);font-size:16px;line-height:1;padding:8px;border:1px dashed var(--line);border-radius:8px;user-select:none;align-self:center}
+.skill-item{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;background:var(--s);border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px}
+.skill-item .field{flex:1;min-width:140px}
+.skill-preview{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 0}
+.field input[type=color]{width:44px;min-width:44px;height:44px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--s);cursor:pointer}
+.skill-drag:active{cursor:grabbing}
 @media (max-width:899px){
   footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 }
-.work-detail{width:100%;height:min(72vh,680px);border:1px solid var(--line);border-radius:12px;margin-top:10px;background:#fff;display:block}
-.job .work-detail{margin-top:12px}
+
+/* === 2026-12: shared responsive type scale === */
+/* One scale for header, hero, buttons and the trace card. rem + vw so text
+   grows with the viewport without fixed px jumps. */
+:root{
+  --fs-body:clamp(.9375rem,.12vw + .9rem,1.0625rem);
+  --fs-nav:clamp(.875rem,.17vw + .83rem,1.0625rem);
+  --fs-lead:clamp(1rem,.3vw + .9rem,1.25rem);
+  --fs-h3:clamp(1.0625rem,.32vw + .93rem,1.375rem);
+  --fs-h2:clamp(1.375rem,.5vw + 1.12rem,1.875rem);
+  --fs-h1:clamp(1.75rem,.8vw + 1.45rem,2.5rem);
+  --fs-hero:clamp(2.125rem,2.2vw + 1.5rem,4.5rem);
+  --fs-card-title:clamp(1.0625rem,.34vw + .94rem,1.3125rem);
+  --fs-helper:clamp(.75rem,.08vw + .74rem,.875rem);
+  --av-size:clamp(38px,.75vw + 30px,48px);
+  --ib-size:clamp(44px,.55vw + 37px,52px);
+  --btn-h:clamp(46px,1.2vw + 39px,54px);
+  --wrap:1200px;
+}
+@media (min-width:1600px){:root{--wrap:1380px}}
+@media (min-width:2200px){:root{--wrap:1520px}}
+.wrap{max-width:var(--wrap)}
+body{font-size:var(--fs-body)}
+h1{font-size:var(--fs-h1)}
+h2{font-size:var(--fs-h2)}
+h3{font-size:var(--fs-h3)}
+.hero h1{font-size:var(--fs-hero)}
+.hero p,.hero .lead{font-size:var(--fs-lead)}
+.hero .hero-sub{font-size:var(--fs-lead);max-width:46ch}
+header .wrap{padding-block:clamp(10px,.45vw + 7px,16px);gap:clamp(10px,.7vw + 6px,18px)}
+.brand{font-size:clamp(1rem,.28vw + .92rem,1.3125rem);gap:clamp(8px,.4vw + 6px,12px)}
+.av{width:var(--av-size);height:var(--av-size)}
+.ib,.admin-icon-btn{min-width:var(--ib-size);height:var(--ib-size);padding-inline:clamp(9px,.5vw + 6px,14px)}
+.ib svg{width:clamp(18px,.22vw + 16px,22px);height:clamp(18px,.22vw + 16px,22px)}
+.nav{gap:clamp(2px,.4vw,8px);flex-wrap:nowrap}
+.nav a{font-size:var(--fs-nav);padding:clamp(6px,.25vw + 5px,9px) clamp(10px,.55vw + 6px,20px);white-space:nowrap}
+.btn{font-size:var(--fs-body);min-height:var(--btn-h);padding-inline:clamp(18px,.7vw + 12px,28px)}
+.hero .btn{font-size:var(--fs-nav)}
+.live{font-size:var(--fs-nav)}
+.badge{font-size:var(--fs-nav)}
+.strip{font-size:var(--fs-nav);gap:clamp(8px,.5vw + 5px,14px) clamp(16px,1.2vw + 8px,38px)}
+.trace-panel .th{font-size:var(--fs-card-title);align-items:baseline}
+.trace-panel #trace-total{font-size:var(--fs-lead)}
+.span{grid-template-columns:max-content minmax(28px,1fr) max-content;gap:clamp(8px,.5vw,14px);font-family:"JetBrainsMonoLocal",monospace;font-size:var(--fs-nav);min-height:clamp(32px,.7vw + 27px,40px);padding-inline:clamp(4px,.35vw,10px)}
+.span>span:first-child{white-space:nowrap;overflow:visible;text-overflow:clip}
+.trace-panel .explain,.trace-panel .note{font-size:var(--fs-helper)}

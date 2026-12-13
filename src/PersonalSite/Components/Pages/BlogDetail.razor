@@ -1,5 +1,6 @@
 ﻿@using PersonalSite.Components.Visualizations
 @page "/blog/{slug}"
+@attribute [Microsoft.AspNetCore.Components.ExcludeFromInteractiveRouting]
 @inject IBlogService Blog
 @inject NavigationManager Navigation
 @inject IHttpContextAccessor HttpAccessor

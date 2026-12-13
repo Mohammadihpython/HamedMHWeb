@@ -338,8 +338,8 @@ function initPageScripts() {
         });
     }
 
-    // Blog search runs in Blazor (@oninput). No auto-submit here: it reloaded
-    // the page after each key press and took focus from the input.
+    // Interactive blog tables: row/column read animation in vanilla JS.
+    initVizTables();
 
     // Skills card cursor spotlight
     initSkillsSpotlight();
@@ -352,6 +352,70 @@ function initPageScripts() {
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
         initTocScrollSpy();
     }
+}
+
+// Interactive blog tables: replay row/column reads without a circuit.
+function initVizTables() {
+    document.querySelectorAll('[data-viz-table]').forEach(function (wrap) {
+        if (wrap.dataset.vizReady) return;
+        wrap.dataset.vizReady = '1';
+
+        var rows = Array.prototype.slice.call(wrap.querySelectorAll('tbody tr'));
+        var cells = Array.prototype.slice.call(wrap.querySelectorAll('.viz-cell'));
+        var fill = wrap.querySelector('.viz-progress-fill');
+        var counter = wrap.querySelector('.viz-read-counter');
+        var buttons = Array.prototype.slice.call(wrap.querySelectorAll('[data-viz-mode]'));
+        var selected = (wrap.getAttribute('data-selected') || '').split('|').filter(Boolean);
+        var total = cells.length;
+        var timer = null;
+
+        function stop() { if (timer) { clearInterval(timer); timer = null; } }
+        function reset() {
+            stop();
+            cells.forEach(function (c) { c.classList.remove('cell-read'); c.classList.add('cell-dim'); });
+            rows.forEach(function (r) { r.classList.remove('active-row'); });
+            if (fill) fill.style.width = '0%';
+            if (counter) counter.textContent = 'disk read: 0 / ' + total + ' cells';
+        }
+        function setMode(mode) {
+            buttons.forEach(function (b) {
+                var on = b.getAttribute('data-viz-mode') === mode;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        function play(mode) {
+            reset();
+            setMode(mode);
+            var steps = [];
+            if (mode === 'row') {
+                rows.forEach(function (row) {
+                    steps.push(Array.prototype.slice.call(row.querySelectorAll('.viz-cell')));
+                });
+            } else {
+                cells.forEach(function (cell) {
+                    if (selected.indexOf(cell.getAttribute('data-col')) >= 0) steps.push([cell]);
+                });
+            }
+            if (!steps.length) return;
+            var i = 0;
+            timer = setInterval(function () {
+                steps[i].forEach(function (c) { c.classList.remove('cell-dim'); c.classList.add('cell-read'); });
+                i++;
+                if (fill) fill.style.width = Math.min(100, i / steps.length * 100) + '%';
+                if (counter) counter.textContent = 'disk read: ' + Math.round(i / steps.length * total) + ' / ' + total + ' cells';
+                if (i >= steps.length) {
+                    stop();
+                    if (fill) fill.style.width = '100%';
+                    if (counter) counter.textContent = 'disk read: ' + total + ' / ' + total + ' cells';
+                }
+            }, 140);
+        }
+
+        buttons.forEach(function (b) {
+            b.addEventListener('click', function () { play(b.getAttribute('data-viz-mode')); });
+        });
+    });
 }
 
 // Skills card: track mouse position and expose it as CSS vars for the spotlight.
@@ -848,19 +912,78 @@ function removeProfileImageListener() {
 }
 
 // Command palette (Ctrl/⌘+K) + dialogs ---------------------------------------
+// Filtering and keyboard selection run here so the public palette needs no
+// Blazor circuit. Items are rendered once by CommandPalette.razor.
 (function(){
   var lastFocus=null;
   function dlg(){return document.getElementById('cmdk');}
-  window.openCmdk=function(){var d=dlg(); if(!d) return; lastFocus=document.activeElement; if(!d.open) d.showModal(); var q=document.getElementById('cmdk-q'); if(q){q.focus(); q.select && q.select();}};
+  function input(){return document.getElementById('cmdk-q');}
+  function norm(s){
+    return (s||'').toLowerCase()
+      .replace(/ي/g,'ی').replace(/ك/g,'ک')
+      .replace(/\u200c/g,' ').replace(/\u200d/g,'')
+      .replace(/[۰-۹]/g,function(d){return String(d.charCodeAt(0)-0x06F0);})
+      .replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-0x0660);})
+      .replace(/\s+/g,' ').trim();
+  }
+  var visible=[], sel=0;
+  function render(){
+    var d=dlg(); if(!d) return;
+    var q=norm(input() ? input().value : '');
+    var all=Array.prototype.slice.call(d.querySelectorAll('[data-cmdk-item]'));
+    visible=[];
+    all.forEach(function(it){
+      var match=!q || (it.getAttribute('data-search')||'').indexOf(q)>=0;
+      it.hidden=!match || visible.length>= (q?10:8);
+      if(!it.hidden) visible.push(it);
+      it.setAttribute('aria-selected','false');
+      it.classList.remove('sel');
+    });
+    sel=0;
+    if(visible[sel]){visible[sel].classList.add('sel');visible[sel].setAttribute('aria-selected','true');}
+    var empty=document.getElementById('cmdk-empty'); if(empty) empty.hidden=visible.length>0;
+  }
+  function move(delta){
+    if(!visible.length) return;
+    if(visible[sel]){visible[sel].classList.remove('sel');visible[sel].setAttribute('aria-selected','false');}
+    sel=(sel+delta+visible.length)%visible.length;
+    visible[sel].classList.add('sel');visible[sel].setAttribute('aria-selected','true');
+    visible[sel].scrollIntoView({block:'nearest'});
+  }
+  function go(it){
+    if(!it) return;
+    if(it.getAttribute('data-theme')){ toggleTheme(); window.closeCmdk(); return; }
+    var url=it.getAttribute('data-url');
+    if(url) location.href=url;
+  }
+  window.openCmdk=function(){
+    var d=dlg(); if(!d) return;
+    lastFocus=document.activeElement;
+    if(!d.open) d.showModal();
+    var q=input(); if(q){q.focus(); q.select && q.select();}
+    render();
+  };
   window.closeCmdk=function(){var d=dlg(); if(d&&d.open) d.close();};
   document.addEventListener('click',function(e){
     if(e.target.closest && e.target.closest('[data-cmdk-open]')) window.openCmdk();
     var d=dlg(); if(d&&d.open&&e.target===d) window.closeCmdk();
+    var clear=e.target.closest && e.target.closest('[data-cmdk-clear]');
+    if(clear){var q=input(); if(q){q.value=''; q.focus();} render(); return;}
+    var item=e.target.closest && e.target.closest('[data-cmdk-item]');
+    if(item) go(item);
+  });
+  document.addEventListener('input',function(e){
+    if(e.target && e.target.id==='cmdk-q') render();
   });
   document.addEventListener('keydown',function(e){
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault(); window.openCmdk();}
     if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||'')){
       var s=document.getElementById('blog-search-input'); if(s){e.preventDefault(); s.focus();}
+    }
+    if(e.target && e.target.id==='cmdk-q'){
+      if(e.key==='ArrowDown'){e.preventDefault(); move(1);}
+      else if(e.key==='ArrowUp'){e.preventDefault(); move(-1);}
+      else if(e.key==='Enter'){e.preventDefault(); go(visible[sel]);}
     }
   });
   document.addEventListener('close',function(e){
@@ -898,7 +1021,7 @@ window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); 
       var b=document.createElement('button');
       b.type='button'; b.className='span trace-row'; b.setAttribute('aria-pressed','false');
       var x=(s.startMs/total*100), w=Math.max(1.5,s.durationMs/total*100);
-      b.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span><span class="tr"><i style="--c:'+kindColor(s.kind)+';--x:'+x+'%;--w:'+w+'%"></i></span><span></span>';
+      b.innerHTML='<span></span><span class="tr"><i style="--c:'+kindColor(s.kind)+';--x:'+x+'%;--w:'+w+'%"></i></span><span></span>';
       b.children[0].textContent=s.name; b.children[2].textContent=Math.round(s.durationMs)+'ms';
       b.addEventListener('click',function(){
         document.querySelectorAll('.trace-row').forEach(function(r){r.setAttribute('aria-pressed','false');});
@@ -930,3 +1053,9 @@ window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); 
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',tick);
   else tick();
 })();
+
+// Firefox needs dataTransfer data before it starts a native HTML5 drag.
+document.addEventListener('dragstart',function(e){
+  if(!e.dataTransfer) return;
+  try{ e.dataTransfer.setData('text/plain',''); e.dataTransfer.effectAllowed='move'; }catch(_){ }
+});

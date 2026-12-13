@@ -657,6 +657,61 @@ namespace PersonalSite.Migrations
                     b.ToTable("SiteVisits");
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.SkillCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Color")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("SkillCategories");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.SkillItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.ToTable("SkillItems");
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.Subscriber", b =>
                 {
                     b.Property<int>("Id")
@@ -744,6 +799,12 @@ namespace PersonalSite.Migrations
                             b1.Property<string>("Description")
                                 .IsRequired()
                                 .HasMaxLength(1000);
+
+                            b1.Property<string>("DetailHtml");
+
+                            b1.Property<string>("DetailJs");
+
+                            b1.Property<string>("Key");
 
                             b1.Property<string>("Location");
 
@@ -841,6 +902,17 @@ namespace PersonalSite.Migrations
                     b.Navigation("BlogPost");
                 });
 
+            modelBuilder.Entity("PersonalSite.Domain.SkillItem", b =>
+                {
+                    b.HasOne("PersonalSite.Domain.SkillCategory", "Category")
+                        .WithMany("Items")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Category");
+                });
+
             modelBuilder.Entity("PersonalSite.Domain.BlogCategory", b =>
                 {
                     b.Navigation("Posts");
@@ -851,6 +923,11 @@ namespace PersonalSite.Migrations
                     b.Navigation("Comments");
 
                     b.Navigation("Votes");
+                });
+
+            modelBuilder.Entity("PersonalSite.Domain.SkillCategory", b =>
+                {
+                    b.Navigation("Items");
                 });
 #pragma warning restore 612, 618
         }

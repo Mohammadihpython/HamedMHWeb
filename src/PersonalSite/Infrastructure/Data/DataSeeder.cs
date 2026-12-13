@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using PersonalSite.Application;
+using PersonalSite.Domain;
 using PersonalSite.Infrastructure.Data;
 
 namespace PersonalSite.Infrastructure.Data;
@@ -23,6 +25,56 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
         }
 
         await SeedAdminAsync(scope.ServiceProvider);
+        await SeedSkillsAsync(db);
+    }
+
+    /// <summary>
+    /// One-time backfill: stable career keys for existing jobs, and the skill
+    /// catalog from the legacy "name|kind" list. Runs only when a table is empty,
+    /// so admin edits are never overwritten on restart.
+    /// </summary>
+    private async Task SeedSkillsAsync(SiteDbContext db)
+    {
+        var me = await db.AboutMe.FirstOrDefaultAsync();
+        if (me is null) return;
+
+        var keysChanged = false;
+        foreach (var job in me.WorkExperiences.Where(j => string.IsNullOrWhiteSpace(j.Key)))
+        {
+            job.Key = Guid.NewGuid().ToString("N")[..12];
+            keysChanged = true;
+        }
+        if (keysChanged) await db.SaveChangesAsync();
+
+        if (await db.SkillCategories.AnyAsync() || me.Skills.Count == 0) return;
+
+        var colors = new Dictionary<string, string>
+        {
+            ["ui"] = "#6A45C9",
+            ["web"] = "#1F63D6",
+            ["data"] = "#955200"
+        };
+
+        var categoryOrder = 0;
+        foreach (var layer in me.Skills.Select(s => TextHelpers.LayerFor(s)).Distinct())
+        {
+            var category = new SkillCategory
+            {
+                Name = layer.Label,
+                Color = colors.GetValueOrDefault(layer.Kind, "#1F63D6"),
+                SortOrder = categoryOrder++,
+                IsVisible = true
+            };
+
+            var itemOrder = 0;
+            foreach (var skill in me.Skills.Where(s => TextHelpers.LayerFor(s).Kind == layer.Kind))
+                category.Items.Add(new SkillItem { Name = TextHelpers.SkillName(skill), SortOrder = itemOrder++ });
+
+            db.SkillCategories.Add(category);
+        }
+
+        await db.SaveChangesAsync();
+        logger.LogInformation("Seeded {Count} skill categories from the legacy skills list", categoryOrder);
     }
 
     private async Task SeedAdminAsync(IServiceProvider services)

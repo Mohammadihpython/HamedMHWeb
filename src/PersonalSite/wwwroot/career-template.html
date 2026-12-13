@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[عنوان نقش] — [نام شرکت]</title>
+<!-- This file is served at /career/{key} with sandbox allow-scripts.
+     Your optional .js upload is injected automatically before </body>.
+     Replace every [placeholder] with real, verified information only. -->
+<script>
+  (function () {
+    var t = new URLSearchParams(location.search).get('theme');
+    if (t !== 'dark' && t !== 'light') {
+      t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
+<style>
+  :root{
+    --bg:#F4F7FC;--s:#FFFFFF;--tx:#12203D;--mu:#4E6189;--line:#D5DFEF;
+    --accent:#1F63D6;--accent-2:#6A45C9;--ok:#0A7359;
+  }
+  :root[data-theme=dark]{
+    --bg:#0F1B33;--s:#172645;--tx:#EDF2FB;--mu:#9DB0D3;--line:#2C416B;
+    --accent:#6FA8FF;--accent-2:#B79CFF;--ok:#4FD8B0;color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  html{overflow-x:clip}
+  body{
+    margin:0;background:var(--bg);color:var(--tx);
+    font-family:system-ui,"Segoe UI",Tahoma,"Vazirmatn",sans-serif;
+    line-height:1.9;font-size:clamp(14px,.2vw + 13px,16px);
+  }
+  .page{max-width:920px;margin:auto;padding:clamp(20px,4vw,44px) clamp(16px,4vw,32px) 64px}
+  .hero{padding:clamp(18px,3vw,30px);border:1px solid var(--line);border-radius:20px;background:var(--s)}
+  .eyebrow{margin:0;color:var(--accent);font-weight:700;font-size:.85em}
+  h1{margin:6px 0 4px;font-size:clamp(26px,4.5vw,42px);line-height:1.4;font-weight:900}
+  h2{margin:0 0 12px;font-size:clamp(19px,2.2vw,26px);font-weight:800}
+  h3{margin:0 0 6px;font-size:1.05em;font-weight:800}
+  .company{margin:0;color:var(--mu)}
+  .dates{margin:6px 0 0;color:var(--mu);font-variant-numeric:tabular-nums}
+  section{margin-top:clamp(26px,4vw,40px)}
+  p{margin:0 0 10px}
+  ul{margin:0;padding-inline-start:1.25em}
+  li{margin:0 0 6px}
+  .grid{display:grid;gap:14px}
+  @media (min-width:720px){.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .card{background:var(--s);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .hint{color:var(--mu);font-size:.9em;margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0}
+  .chips li{margin:0;padding:4px 12px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--s));border:1px solid color-mix(in srgb,var(--accent) 38%,var(--line));color:color-mix(in srgb,var(--accent) 45%,var(--tx));font-size:.9em}
+  details.project{background:var(--s);border:1px solid var(--line);border-radius:14px;padding:0;margin-bottom:10px}
+  details.project summary{
+    display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    padding:14px 16px;cursor:pointer;font-weight:800;list-style:none;
+  }
+  details.project summary::-webkit-details-marker{display:none}
+  details.project summary::before{content:"+";color:var(--accent);font-weight:900;margin-inline-end:6px}
+  details.project[open] summary::before{content:"−"}
+  details.project summary .meta{color:var(--mu);font-weight:400;font-size:.88em}
+  .project-body{padding:0 16px 16px;border-top:1px solid var(--line)}
+  .project-body h3{margin-top:12px}
+  .tradeoff{color:var(--mu);font-size:.92em}
+  .result{color:var(--ok);font-weight:700}
+  .footnote{margin-top:36px;color:var(--mu);font-size:.82em;border-top:1px solid var(--line);padding-top:16px}
+  a{color:var(--accent)}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media print{body{background:#fff;color:#000}.page{max-width:none}.hero,.card,details.project{border-color:#bbb}}
+</style>
+</head>
+<body>
+<main class="page">
+
+  <header class="hero">
+    <p class="eyebrow">جزییات فنی و توضیحات</p>
+    <h1>[عنوان نقش]</h1>
+    <p class="company">[نام شرکت] · [شهر یا دورکاری]</p>
+    <p class="dates">[ماه/سال شروع] تا [ماه/سال پایان یا «اکنون»]</p>
+  </header>
+
+  <section aria-labelledby="summary">
+    <h2 id="summary">خلاصه</h2>
+    <p>[یک تا سه جمله: نقش شما، اندازهٔ تیم، محدودهٔ محصول/سیستم و مسئولیت اصلی. فقط واقعیت‌های تأییدشده.]</p>
+  </section>
+
+  <section aria-labelledby="responsibilities">
+    <h2 id="responsibilities">مسئولیت‌ها</h2>
+    <ul>
+      <li>[مسئولیت روزمره ۱ — با فعل مشخص]</li>
+      <li>[مسئولیت روزمره ۲]</li>
+      <li>[مسئولیت روزمره ۳]</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="projects">
+    <h2 id="projects">پروژه‌ها</h2>
+    <p class="hint">برای دیدن جزئیات هر پروژه، روی آن بزنید.</p>
+
+    <details class="project">
+      <summary><span>[نام پروژه ۱]</span><span class="meta">[نقش شما] · [بازهٔ زمانی]</span></summary>
+      <div class="project-body">
+        <p>[مسئله و هدف پروژه]</p>
+        <h3>کار من</h3>
+        <ul>
+          <li>[کاری که انجام دادید]</li>
+          <li>[ابزار یا رویکرد]</li>
+        </ul>
+        <h3>نتیجه</h3>
+        <p class="result">[نتیجهٔ واقعی و قابل اندازه‌گیری، یا اثر کیفی تأییدشده]</p>
+      </div>
+    </details>
+
+    <details class="project">
+      <summary><span>[نام پروژه ۲]</span><span class="meta">[نقش شما] · [بازهٔ زمانی]</span></summary>
+      <div class="project-body">
+        <p>[مسئله و هدف پروژه]</p>
+        <h3>کار من</h3>
+        <ul><li>[کاری که انجام دادید]</li></ul>
+        <h3>نتیجه</h3>
+        <p class="result">[نتیجه]</p>
+      </div>
+    </details>
+  </section>
+
+  <section aria-labelledby="decisions">
+    <h2 id="decisions">تصمیم‌های فنی</h2>
+    <div class="grid two">
+      <article class="card">
+        <h3>[تصمیم ۱]</h3>
+        <p>[چرا این گزینه انتخاب شد]</p>
+        <p class="tradeoff">[هزینه یا گزینهٔ جایگزینی که رد شد]</p>
+      </article>
+      <article class="card">
+        <h3>[تصمیم ۲]</h3>
+        <p>[چرا این گزینه انتخاب شد]</p>
+        <p class="tradeoff">[هزینه یا گزینهٔ جایگزینی که رد شد]</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="challenges">
+    <h2 id="challenges">چالش‌ها و راه‌حل‌ها</h2>
+    <div class="grid two">
+      <article class="card">
+        <h3>[چالش ۱]</h3>
+        <p>[چه اتفاقی می‌افتاد و چرا مهم بود]</p>
+        <p class="result">راه‌حل: [کاری که انجام دادید]</p>
+      </article>
+      <article class="card">
+        <h3>[چالش ۲]</h3>
+        <p>[چه اتفاقی می‌افتاد و چرا مهم بود]</p>
+        <p class="result">راه‌حل: [کاری که انجام دادید]</p>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="stack">
+    <h2 id="stack">پشتهٔ فناوری</h2>
+    <ul class="chips">
+      <li>[فناوری ۱]</li>
+      <li>[فناوری ۲]</li>
+      <li>[فناوری ۳]</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="results">
+    <h2 id="results">نتایج</h2>
+    <ul>
+      <li>[نتیجهٔ ۱ — عدد، درصد یا اثر واقعی]</li>
+      <li>[نتیجهٔ ۲]</li>
+    </ul>
+  </section>
+
+  <p class="footnote">این صفحه از قالب <bdi>career-template.html</bdi> و <bdi>career-template.js</bdi> ساخته شده است. همهٔ جای‌های [کروشه] را با اطلاعات واقعی جایگزین کنید و هیچ ادعای تأییدنشده ننویسید.</p>
+
+</main>
+</body>
+</html>

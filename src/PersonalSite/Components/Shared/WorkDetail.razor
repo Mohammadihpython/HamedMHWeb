@@ -1,13 +1,14 @@
-@* Technical detail for one career item. The admin uploads an HTML file; the
-   button opens it in a new tab, served by /career-detail/{index}. *@
-@if (!string.IsNullOrWhiteSpace(Item.DetailHtml))
+@* Technical detail for one career item. Renders only when the admin uploaded
+   an HTML page; it opens the standalone page at /career/{key} in a new tab,
+   where the uploaded HTML, CSS and JS run sandboxed. *@
+@if (!string.IsNullOrWhiteSpace(Item.DetailHtml) && !string.IsNullOrWhiteSpace(Item.Key))
 {
-    <a class="btn sm" href="/career-detail/@Index" target="_blank" rel="noopener">
+    <a class="btn sm career-detail-btn" href="/career/@Item.Key" target="_blank" rel="noopener">
         جزییات فنی و توضیحات
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"/></svg>
     </a>
 }
 
 @code {
     [Parameter, EditorRequired] public Domain.WorkExperience Item { get; set; } = default!;
-    [Parameter] public int Index { get; set; }
 }

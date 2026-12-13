@@ -1,0 +1,37 @@
+@* Skill layers shared by Home and About. Prefers the admin-managed catalog;
+   falls back to the legacy "name|kind" list when no categories exist yet. *@
+@if (Categories.Count > 0)
+{
+    <div class="card">
+        @foreach (var category in Categories)
+        {
+            <div class="layer" style="--c:@category.Color">
+                <b>@category.Name</b>
+                <span class="row" style="flex:1">
+                    @foreach (var item in category.Items)
+                    {
+                        <span class="chip skill-chip" style="--c:@(string.IsNullOrWhiteSpace(item.Color) ? category.Color : item.Color)"><bdi>@item.Name</bdi></span>
+                    }
+                </span>
+            </div>
+        }
+    </div>
+}
+else if (LegacySkills.Count > 0)
+{
+    <div class="card">
+        @foreach (var kind in new[] { "ui", "web", "data" })
+        {
+            var skills = LegacySkills.Where(s => TextHelpers.LayerFor(s).Kind == kind).ToList();
+            if (skills.Count == 0) continue;
+            var label = kind == "ui" ? "زبان" : kind == "data" ? "داده" : "وب";
+            var color = kind == "web" ? "#1F63D6" : kind == "data" ? "#955200" : "#6A45C9";
+            <div class="layer" style="--c:@color"><b>@label</b><span class="row" style="flex:1">@foreach (var s in skills) { <span class="chip"><bdi>@TextHelpers.SkillName(s)</bdi></span> }</span></div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public List<SkillCategory> Categories { get; set; } = [];
+    [Parameter] public List<string> LegacySkills { get; set; } = [];
+}

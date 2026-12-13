@@ -1,0 +1,30 @@
+@* Career timeline shared by Home and About. Jobs render in saved order; each
+   card links to its standalone detail page only when one was uploaded. *@
+<ol class="career">
+    @foreach (var job in Items)
+    {
+        <li class="job-card">
+            <div class="job-top">
+                <span class="job-period"><bdi>@job.Period</bdi></span>
+                @if (!string.IsNullOrWhiteSpace(job.Location))
+                {
+                    <span class="job-loc">@job.Location</span>
+                }
+            </div>
+            <h3 class="job-title">@job.Title</h3>
+            @if (!string.IsNullOrWhiteSpace(job.Company))
+            {
+                <p class="job-co">@job.Company</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(job.Description))
+            {
+                <p class="job-desc">@job.Description</p>
+            }
+            <WorkDetail Item="job" />
+        </li>
+    }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public List<WorkExperience> Items { get; set; } = [];
+}
