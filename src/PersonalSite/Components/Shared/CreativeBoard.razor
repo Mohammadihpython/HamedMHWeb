@@ -10,7 +10,7 @@
 <section class="board-section" aria-labelledby="board-title">
     <div class="board-head">
         <h2 id="board-title">تخته خلاقیت من</h2>
-        <p class="mu board-sub">توانایی‌ها، تجربه‌ها و کارهایی که دوست دارم نشان بدهم — هر چیزی که اینجا می‌بینید را خودم در پنل مدیریت اضافه و عوض می‌کنم.</p>
+        <p class="mu board-sub">توانایی‌ها، تجربه‌ها و کارهایی که دوست دارم نشان بدهم.</p>
     </div>
     <div class="board-grid">
         @foreach (var card in Items)
@@ -81,7 +81,9 @@
                         case "html":
                             @if (!string.IsNullOrWhiteSpace(card.Key))
                             {
-                                <iframe class="board-frame" src="/board/@card.Key" title="@card.Title" loading="lazy" sandbox="allow-scripts"></iframe>
+                                <div class="board-frame-wrap" style="width:@(card.Width >= 40 && card.Width <= 100 ? card.Width + "%" : "100%");margin-inline:auto;height:@(card.Height > 0 ? card.Height : 420)px">
+                                    <iframe class="board-frame" src="/board/@card.Key" title="@card.Title" loading="lazy" sandbox="allow-scripts"></iframe>
+                                </div>
                                 <a class="chip board-open" href="/board/@card.Key" target="_blank" rel="noopener">باز کردن صفحهٔ کامل ←</a>
                             }
                             break;
@@ -106,4 +108,7 @@
 
 @code {
     [Parameter, EditorRequired] public List<BoardCard> Items { get; set; } = [];
+
+    private static string HtmlFrameStyle(BoardCard card) =>
+        card.Width >= 40 && card.Width <= 100 ? $"width:{card.Width}%;margin-inline:auto" : "width:100%";
 }

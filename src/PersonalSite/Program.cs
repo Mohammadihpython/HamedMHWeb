@@ -344,7 +344,15 @@ app.MapGet("/board/{key}", async (string key, HttpContext http, BoardStore board
     http.Response.Headers["Content-Security-Policy"] = "sandbox allow-scripts";
     http.Response.Headers["X-Content-Type-Options"] = "nosniff";
     http.Response.Headers["Cache-Control"] = "no-store";
-    return Results.Content(card.Html!, "text/html; charset=utf-8");
+    // Center the admin page in the frame at every size: the body is a grid
+    // that centers its children, short pages sit in the middle, and a
+    // taller-than-frame child is capped (it still scrolls inside its own
+    // frame box). Body/html rules in the page itself are left alone.
+    var html = card.Html!;
+    var center = "<style id=\"board-center\">body{display:grid!important;place-items:center!important;min-height:100dvh;margin:0!important}body>*{max-height:100dvh;max-width:100%}</style>";
+    var headEnd = html.LastIndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+    html = headEnd >= 0 ? html.Insert(headEnd, center) : center + html;
+    return Results.Content(html, "text/html; charset=utf-8");
 });
 
 // Old index-based links redirect to the stable key URL.

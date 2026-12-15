@@ -44,59 +44,95 @@ document.addEventListener('click', function (e) {
 });
 
 // Admin panel mobile drawer ---------------------------------------------------
+var __adminBackdropTimer = null;
+
+function removeAdminBackdrop() {
+    if (__adminBackdropTimer) { clearTimeout(__adminBackdropTimer); __adminBackdropTimer = null; }
+    var bd = document.querySelector('.admin-drawer-backdrop');
+    if (bd && bd.parentNode) bd.parentNode.removeChild(bd);
+}
+
 function closeAdminDrawer() {
-    var side = document.querySelector('.admin-side');
-    if (side) side.classList.remove('open');
+    var side = document.getElementById('admin-side-drawer') || document.querySelector('.admin-side');
+    if (side) {
+        side.classList.remove('open');
+        if (window.innerWidth <= 899) side.setAttribute('aria-hidden', 'true');
+        else side.removeAttribute('aria-hidden');
+    }
     var btn = document.querySelector('.admin-menu-toggle');
-    if (btn) btn.setAttribute('aria-expanded', 'false');
+    if (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.setAttribute('aria-label', 'باز کردن منو');
+    }
+    document.body.classList.remove('admin-drawer-open');
     var bd = document.querySelector('.admin-drawer-backdrop');
     if (bd) {
         bd.classList.remove('visible');
-        setTimeout(function () { if (bd.parentNode) bd.parentNode.removeChild(bd); }, 250);
+        if (__adminBackdropTimer) clearTimeout(__adminBackdropTimer);
+        __adminBackdropTimer = setTimeout(removeAdminBackdrop, 250);
     }
 }
 
 function toggleAdminDrawer(btn) {
-    var side = document.querySelector('.admin-side');
+    var side = document.getElementById('admin-side-drawer') || document.querySelector('.admin-side');
     if (!side) return;
     var willOpen = !side.classList.contains('open');
-    side.classList.toggle('open', willOpen);
-    if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    if (!willOpen) { closeAdminDrawer(); return; }
 
-    if (willOpen) {
-        var bd = document.querySelector('.admin-drawer-backdrop');
-        if (!bd) {
-            bd = document.createElement('div');
-            bd.className = 'admin-drawer-backdrop';
-            document.body.appendChild(bd);
-            bd.addEventListener('click', closeAdminDrawer);
-        }
-        requestAnimationFrame(function () { bd.classList.add('visible'); });
-    } else {
-        closeAdminDrawer();
+    if (__adminBackdropTimer) { clearTimeout(__adminBackdropTimer); __adminBackdropTimer = null; }
+    side.classList.add('open');
+    side.removeAttribute('aria-hidden');
+    if (btn) {
+        btn.setAttribute('aria-expanded', 'true');
+        btn.setAttribute('aria-label', 'بستن منو');
     }
+    document.body.classList.add('admin-drawer-open');
+
+    var bd = document.querySelector('.admin-drawer-backdrop');
+    if (!bd) {
+        bd = document.createElement('div');
+        bd.className = 'admin-drawer-backdrop';
+        bd.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bd);
+        bd.addEventListener('click', closeAdminDrawer);
+    }
+    requestAnimationFrame(function () { bd.classList.add('visible'); });
 }
 window.toggleAdminDrawer = toggleAdminDrawer;
 window.closeAdminDrawer = closeAdminDrawer;
 
-// Click on a link inside the admin drawer closes it after navigation starts.
+// Close immediately (capture phase, before navigation/morphing). The old
+// 200ms delay raced Blazor enhanced navigation: the layout re-rendered and
+// the open drawer/backdrop came back. Also handles same-link taps.
 document.addEventListener('click', function (e) {
-    var side = document.querySelector('.admin-side');
-    if (!side || !side.classList.contains('open')) return;
-    if (e.target.closest && e.target.closest('.admin-side a')) {
-        setTimeout(closeAdminDrawer, 200);
+    if (!e.target.closest) return;
+    if (e.target.closest('.admin-menu-toggle')) return; // toggle handles itself
+    if (e.target.closest('.admin-side a, .admin-side button, .admin-side form')) {
+        closeAdminDrawer();
     }
-});
+}, true);
+
+// Reset scroll lock / stale backdrop when the page is (re-)initialized.
+// initPageScripts runs on first load AND every enhanced navigation.
+function resetAdminDrawerOnNav() {
+    closeAdminDrawer();
+    removeAdminBackdrop();
+}
 
 // Esc closes the admin drawer
 document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    var side = document.querySelector('.admin-side');
+    var side = document.getElementById('admin-side-drawer') || document.querySelector('.admin-side');
     if (!side || !side.classList.contains('open')) return;
     closeAdminDrawer();
     var btn = document.querySelector('.admin-menu-toggle');
     if (btn) btn.focus();
 });
+
+// Rotating / resizing to desktop must not leave a fixed drawer + backdrop behind.
+window.addEventListener('resize', function () {
+    if (window.innerWidth > 899) resetAdminDrawerOnNav();
+}, { passive: true });
 
 // Theme -----------------------------------------------------------------------
 // Default is LIGHT; only an explicit choice (stored in localStorage) makes it dark.
@@ -313,6 +349,7 @@ window.renderMath = renderMath;
 // The stored theme is re-applied here too, so a navigation can never flip it.
 function initPageScripts() {
     applyTheme(storedTheme());
+    resetAdminDrawerOnNav();
 
     if (document.getElementById('reading-progress')) initReadingProgress();
 

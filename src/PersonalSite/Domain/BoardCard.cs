@@ -26,4 +26,10 @@ public class BoardCard
     public bool IsVisible { get; set; } = true;
     /// <summary>Wide cards span two grid columns on wide screens.</summary>
     public bool IsWide { get; set; }
+    /// <summary>HTML cards only: frame width as a percent of the card column
+    /// (40-100). 0 means the default 100. For wide cards the width is ignored.</summary>
+    public int Width { get; set; }
+    /// <summary>HTML cards only: frame height in pixels (200-900).
+    /// 0 means the default 420.</summary>
+    public int Height { get; set; }
 }

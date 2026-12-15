@@ -127,6 +127,23 @@
                     </div>
                 }
                 <p class="small muted" style="margin:4px 0 0">صفحه داخل یک قاب امن (sandbox) نشان داده می‌شود؛ اسکریپت‌ها اجرا می‌شوند ولی به سایت و ورود شما دسترسی ندارند.</p>
+                @if (!string.IsNullOrWhiteSpace(card.Html))
+                {
+                    <div class="field" style="margin-top:10px">
+                        <label>شبیه‌ساز: اندازهٔ قاب را تغییر دهید و نتیجه را همینجا ببینید؛ بعد «ذخیره تخته» را بزنید</label>
+                        <div class="row">
+                            <label class="small">عرض (%) <input type="number" min="40" max="100" step="5" @bind="card.Width" style="width:80px" /></label>
+                            <label class="small">ارتفاع (px) <input type="number" min="200" max="900" step="20" @bind="card.Height" style="width:90px" /></label>
+                            <button type="button" class="btn sm" @onclick="() => ResetHtmlSize(card)">پیش‌فرض (۱۰۰٪ × ۴۲۰)</button>
+                        </div>
+                        <div style="margin-top:8px;overflow:auto">
+                            <div style="@HtmlFrameStyle(card);height:@(card.Height > 0 ? card.Height : 420)px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--s2)">
+                                <iframe class="board-frame" style="width:100%;height:100%;margin-top:0;border:0;border-radius:0" srcdoc="@card.Html" title="پیش‌نمایش" sandbox="allow-scripts"></iframe>
+                            </div>
+                        </div>
+                        <p class="small muted" style="margin:4px 0 0">این پیش‌نمایش زنده است: هر تغییری در کد بالا یا اندازه، همینجا دیده می‌شود. روی سایت دقیقاً با همین اندازه نمایش داده می‌شود.</p>
+                    </div>
+                }
             </div>
         }
 
@@ -182,6 +199,15 @@
     };
 
     private void AddCard(string type) => cards.Add(new BoardCard { Type = type });
+
+    private static string HtmlFrameStyle(BoardCard card) =>
+        card.Width >= 40 && card.Width <= 100 ? $"width:{card.Width}%;margin-inline:auto" : "width:100%";
+
+    private static void ResetHtmlSize(BoardCard card)
+    {
+        card.Width = 0;
+        card.Height = 0;
+    }
 
     private void Remove(int index) => cards.RemoveAt(index);
 

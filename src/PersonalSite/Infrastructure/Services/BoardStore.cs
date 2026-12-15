@@ -55,6 +55,8 @@ public sealed class BoardStore(IWebHostEnvironment env)
             if (card.Color is not ("highlight" or "request" or "render" or "db"))
                 card.Color = "highlight";
             if (card.Html is not null && card.Html.Length > 512 * 1024) card.Html = null;
+            card.Width = card.Width < 40 || card.Width > 100 ? 0 : card.Width;
+            card.Height = card.Height < 200 || card.Height > 900 ? 0 : card.Height;
         }
 
         await Gate.WaitAsync(ct);
@@ -84,6 +86,7 @@ public sealed class BoardStore(IWebHostEnvironment env)
     private static List<BoardCard> Clone(List<BoardCard> cards) => cards.Select(c => new BoardCard
     {
         Key = c.Key, Type = c.Type, Title = c.Title, Body = c.Body, Url = c.Url,
-        Html = c.Html, Color = c.Color, IsVisible = c.IsVisible, IsWide = c.IsWide
+        Html = c.Html, Color = c.Color, IsVisible = c.IsVisible, IsWide = c.IsWide,
+        Width = c.Width, Height = c.Height
     }).ToList();
 }
