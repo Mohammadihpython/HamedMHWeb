@@ -348,6 +348,11 @@ function initPageScripts() {
     initHomeEffects();
     initCarousels();
 
+    // Hero name: type it out once on the home page (clear first: Blazor
+    // enhanced navigation can rebuild the node and re-fire init).
+    initHeroTyping();
+
+
     // TOC scroll spy (always visible on mobile; no visibility gate needed)
     if (document.getElementById('toc-desktop') || document.getElementById('toc-mobile')) {
         initTocScrollSpy();
@@ -810,6 +815,44 @@ function initHomeEffects() {
     });
 }
 
+// Hero name typing: types OwnerName once (~90ms/char) with a blinking caret.
+// Skips when the user prefers reduced motion; clears any old timer on re-init.
+var __heroTypeTimer = null;
+function initHeroTyping() {
+    var el = document.getElementById('hero-name');
+    if (!el) return;
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var full = el.getAttribute('data-text') || el.textContent || '';
+    // Soft modern typing: the name reveals word by word; each word fades
+    // and rises in gently (class .w-in). Clear any old timer first.
+    if (__heroTypeTimer) { clearTimeout(__heroTypeTimer); __heroTypeTimer = null; }
+    if (!full) return;
+    if (reduced) {
+        el.textContent = full;
+        document.querySelectorAll('.hero-caret').forEach(function (c) { c.style.display = 'none'; });
+        return;
+    }
+    var caret = el.parentNode ? el.parentNode.querySelector('.hero-caret') : null;
+    if (caret) { caret.style.display = ''; caret.classList.remove('done'); }
+    var words = full.split(/\s+/).filter(Boolean);
+    el.innerHTML = '';
+    var wi = 0;
+    (function next() {
+        if (wi >= words.length) {
+            if (caret) caret.classList.add('done');
+            return;
+        }
+        var span = document.createElement('span');
+        span.className = 'hw';
+        span.textContent = words[wi];
+        el.appendChild(span);
+        if (wi < words.length - 1) el.appendChild(document.createTextNode(' '));
+        requestAnimationFrame(function () { span.classList.add('w-in'); });
+        wi++;
+        __heroTypeTimer = setTimeout(next, 320);
+    })();
+}
+
 // Carousels: keep prev/next disabled state in sync with scroll position
 // (works in RTL too: scrollLeft sign differs, so compare absolutes).
 function initCarousels() {
@@ -1012,6 +1055,14 @@ window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); 
 (function(){
   var cache={}, loading={};
   function kindColor(k){return k==='data'?'var(--trace-db)':k==='ui'?'var(--trace-render)':k==='ok'?'var(--ok)':'var(--trace-request)';}
+  function kindTextColor(k){
+    var c=kindColor(k);
+    // The bar uses the raw kind color. The text needs a darker, readable
+    // version of the same hue (amber #FFBA00 is too light for text).
+    if(k==='data') return 'color-mix(in srgb,var(--trace-db) 80%,var(--primary))';
+    if(k==='ui') return 'color-mix(in srgb,var(--trace-render) 85%,var(--primary))';
+    return 'color-mix(in srgb,'+c+' 100%,var(--primary))';
+  }
   function render(panel,rows,d){
     var total=Math.max(1,d.totalMs);
     var el=document.getElementById('trace-total');
@@ -1021,12 +1072,15 @@ window.addEventListener('load',function(){ setTimeout(initReadingProgress2,50); 
       var b=document.createElement('button');
       b.type='button'; b.className='span trace-row'; b.setAttribute('aria-pressed','false');
       var x=(s.startMs/total*100), w=Math.max(1.5,s.durationMs/total*100);
-      b.innerHTML='<span></span><span class="tr"><i style="--c:'+kindColor(s.kind)+';--x:'+x+'%;--w:'+w+'%"></i></span><span></span>';
+      b.style.setProperty('--c', kindColor(s.kind));
+      b.innerHTML='<span class="trace-name"></span><span class="tr"><i style="--c:'+kindColor(s.kind)+';--x:'+x+'%;--w:'+w+'%"></i></span><span class="trace-dur"></span>';
       b.children[0].textContent=s.name; b.children[2].textContent=Math.round(s.durationMs)+'ms';
+      b.children[0].style.color=kindTextColor(s.kind);
+      b.children[2].style.color=kindTextColor(s.kind);
       b.addEventListener('click',function(){
         document.querySelectorAll('.trace-row').forEach(function(r){r.setAttribute('aria-pressed','false');});
         b.setAttribute('aria-pressed','true');
-        var ex=document.getElementById('trace-explain'); if(ex) ex.textContent=s.explanation||'';
+        var ex=document.getElementById('trace-explain'); if(ex){ ex.textContent=s.explanation||''; ex.style.color=kindTextColor(s.kind); ex.style.background='color-mix(in srgb,'+kindColor(s.kind)+' 16%,transparent)'; ex.style.borderTopColor='color-mix(in srgb,'+kindColor(s.kind)+' 55%,transparent)'; }
       });
       rows.appendChild(b);
     });
@@ -1059,3 +1113,54 @@ document.addEventListener('dragstart',function(e){
   if(!e.dataTransfer) return;
   try{ e.dataTransfer.setData('text/plain',''); e.dataTransfer.effectAllowed='move'; }catch(_){ }
 });
+
+// Creative board drawing canvas (admin) ----------------------------------------
+// Pointer-based drawing on the board editor canvases. boardCanvasToDataUrl
+// returns the PNG data URL the admin page saves as the card image.
+function __boardCanvasCtx(id) {
+    var c = document.getElementById(id);
+    if (!c || !c.getContext) return null;
+    if (!c.dataset.boardBound) {
+        c.dataset.boardBound = '1';
+        c.width = 800; c.height = 450;
+        var ctx = c.getContext('2d');
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        var drawing = false, last = null;
+        function pos(e) {
+            var r = c.getBoundingClientRect();
+            return { x: (e.clientX - r.left) * (c.width / r.width), y: (e.clientY - r.top) * (c.height / r.height) };
+        }
+        c.addEventListener('pointerdown', function (e) { drawing = true; last = pos(e); c.setPointerCapture(e.pointerId); });
+        c.addEventListener('pointermove', function (e) {
+            if (!drawing) return;
+            var p = pos(e);
+            ctx.strokeStyle = __boardDrawColor(c) || '#0C3B2E';
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+            last = p;
+        });
+        function stop() { drawing = false; last = null; }
+        c.addEventListener('pointerup', stop);
+        c.addEventListener('pointercancel', stop);
+    }
+    return c.getContext('2d');
+}
+function __boardDrawColor(canvas) {
+    var wrap = canvas.closest('.card');
+    var inp = wrap && wrap.querySelector('.draw-color');
+    return inp ? inp.value : '#0C3B2E';
+}
+window.boardCanvasClear = function (id) {
+    var ctx = __boardCanvasCtx(id);
+    var c = document.getElementById(id);
+    if (ctx && c) ctx.clearRect(0, 0, c.width, c.height);
+};
+window.boardCanvasToDataUrl = function (id) {
+    __boardCanvasCtx(id);
+    var c = document.getElementById(id);
+    return c ? c.toDataURL('image/png') : '';
+};
+// Bind every board canvas already on the page (after Blazor renders them).
+document.addEventListener('pointerdown', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('board-canvas')) __boardCanvasCtx(e.target.id);
+}, true);

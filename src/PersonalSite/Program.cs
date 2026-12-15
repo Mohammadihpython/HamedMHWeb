@@ -60,6 +60,7 @@ Directory.CreateDirectory(sqlitePath);
 // ---------- Data ----------
 builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.RequestTraceStore>();
 builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.ResumeStore>();
+builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.BoardStore>();
 builder.Services.AddSingleton<PersonalSite.Infrastructure.Services.TraceDbInterceptor>();
 builder.Services.AddDbContext<SiteDbContext>((sp, options) =>
     options.UseSqlite(builder.Configuration.GetConnectionString("Sqlite"))
@@ -328,6 +329,22 @@ app.MapGet("/career/{key}/style.css", async (string key, HttpContext http, IAbou
     http.Response.Headers["X-Content-Type-Options"] = "nosniff";
     http.Response.Headers["Cache-Control"] = "no-store";
     return Results.Content(job.DetailCss, "text/css; charset=utf-8");
+});
+
+// Creative board HTML cards: admin-authored pages, served sandboxed like the
+// career detail pages above (no allow-same-origin, so scripts cannot reach
+// site cookies, storage, or the admin session).
+app.MapGet("/board/{key}", async (string key, HttpContext http, BoardStore board) =>
+{
+    var cards = await board.GetAsync();
+    var card = cards.FirstOrDefault(c =>
+        c.Type == "html" && string.Equals(c.Key, key, StringComparison.OrdinalIgnoreCase)
+        && !string.IsNullOrWhiteSpace(c.Html));
+    if (card is null) return Results.NotFound();
+    http.Response.Headers["Content-Security-Policy"] = "sandbox allow-scripts";
+    http.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    http.Response.Headers["Cache-Control"] = "no-store";
+    return Results.Content(card.Html!, "text/html; charset=utf-8");
 });
 
 // Old index-based links redirect to the stable key URL.

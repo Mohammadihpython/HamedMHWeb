@@ -1,0 +1,310 @@
+@page "/admin/board"
+@rendermode InteractiveServer
+@layout AdminLayout
+@attribute [Authorize(Roles = "Admin")]
+@inject BoardStore BoardStoreInst
+@inject IWebHostEnvironment Env
+@inject IJSRuntime JS
+
+<PageTitle>تخته خلاقیت — پنل مدیریت</PageTitle>
+
+<div class="admin-head">
+    <div>
+        <h2 style="margin:0">تخته خلاقیت</h2>
+        <p class="mu small" style="margin:4px 0 0">کارت‌ها در صفحهٔ اول سایت نمایش داده می‌شوند. برای هر کارت متن، عکس، ویدیو، نقاشی، صفحهٔ HTML یا لینک انتخاب کنید.</p>
+    </div>
+    <button type="button" class="btn primary" @onclick="SaveAsync">ذخیره تخته</button>
+</div>
+
+@if (!string.IsNullOrEmpty(message))
+{
+    <div class="alert @(isSuccess ? "success" : "error")">@message</div>
+}
+
+<div class="row" style="margin-bottom:14px">
+    <button type="button" class="btn sm" @onclick='() => AddCard("text")'>+ یادداشت</button>
+    <button type="button" class="btn sm" @onclick='() => AddCard("image")'>+ عکس</button>
+    <button type="button" class="btn sm" @onclick='() => AddCard("video")'>+ ویدیو</button>
+    <button type="button" class="btn sm" @onclick='() => AddCard("drawing")'>+ نقاشی</button>
+    <button type="button" class="btn sm" @onclick='() => AddCard("html")'>+ صفحه HTML</button>
+    <button type="button" class="btn sm" @onclick='() => AddCard("link")'>+ لینک</button>
+</div>
+
+@if (cards.Count == 0)
+{
+    <p class="mu">هنوز کارتی ندارید. با دکمه‌های بالا اولین کارت را اضافه کنید.</p>
+}
+
+@for (var i = 0; i < cards.Count; i++)
+{
+    var index = i;
+    var card = cards[index];
+    <div class="card" style="margin-bottom:12px">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <strong class="small">کارت @(index + 1) — @TypeLabel(card.Type)</strong>
+            <div class="row">
+                <button type="button" class="btn sm" @onclick="() => Move(index, -1)" disabled="@(index == 0)">↑</button>
+                <button type="button" class="btn sm" @onclick="() => Move(index, 1)" disabled="@(index == cards.Count - 1)">↓</button>
+                <button type="button" class="btn sm danger" @onclick="() => Remove(index)">حذف</button>
+            </div>
+        </div>
+
+        <div class="field" style="margin-bottom:8px">
+            <label>نوع کارت</label>
+            <select @bind="card.Type">
+                <option value="text">یادداشت (متن)</option>
+                <option value="image">عکس</option>
+                <option value="video">ویدیو</option>
+                <option value="drawing">نقاشی</option>
+                <option value="html">صفحه HTML</option>
+                <option value="link">لینک</option>
+            </select>
+        </div>
+
+        <div class="field" style="margin-bottom:8px">
+            <label>عنوان</label>
+            <input type="text" @bind="card.Title" />
+        </div>
+
+        @if (card.Type == "text" || card.Type == "link")
+        {
+            <div class="field" style="margin-bottom:8px">
+                <label>@(card.Type == "link" ? "متن لینک" : "متن")</label>
+                <textarea rows="4" @bind="card.Body"></textarea>
+            </div>
+        }
+        else if (card.Type == "image" || card.Type == "video")
+        {
+            <div class="field" style="margin-bottom:8px">
+                <label>@(card.Type == "image" ? "فایل عکس" : "فایل ویدیو")</label>
+                <InputFile OnChange='e => UploadMediaAsync(e, card)' accept="@(card.Type == "image" ? "image/*" : "video/*,.mp4,.webm,.mov")" />
+                @if (!string.IsNullOrWhiteSpace(card.Url))
+                {
+                    <div class="row small" style="margin-top:6px">
+                        <span class="mu">بارگذاری شد: <bdi>@card.Url</bdi></span>
+                        <button type="button" class="btn sm danger" @onclick="() => card.Url = null">حذف فایل</button>
+                    </div>
+                }
+                <label style="margin-top:8px">یا آدرس فایل (URL)</label>
+                <input type="text" @bind="card.Url" dir="ltr" placeholder="/uploads/board/... یا https://..." />
+            </div>
+            <div class="field" style="margin-bottom:8px">
+                <label>زیرنویس (اختیاری)</label>
+                <input type="text" @bind="card.Body" />
+            </div>
+        }
+        else if (card.Type == "drawing")
+        {
+            <div class="field" style="margin-bottom:8px">
+                <label>روی بوم نقاشی کنید؛ با «ذخیره نقاشی» عکس کارت ساخته می‌شود</label>
+                <div class="row" style="margin-bottom:8px">
+                    <input type="color" @bind="drawColor" class="draw-color" aria-label="رنگ قلم" />
+                    <button type="button" class="btn sm" @onclick="() => ClearDrawing(card)">پاک کردن بوم</button>
+                    <button type="button" class="btn sm" @onclick='() => SaveDrawingAsync(card)'>ذخیره نقاشی</button>
+                </div>
+                <canvas id="board-canvas-@index" class="board-canvas" width="800" height="450"></canvas>
+                @if (!string.IsNullOrWhiteSpace(card.Url))
+                {
+                    <img class="board-media" src="@card.Url" alt="@card.Title" style="margin-top:8px" />
+                }
+            </div>
+            <div class="field" style="margin-bottom:8px">
+                <label>زیرنویس (اختیاری)</label>
+                <input type="text" @bind="card.Body" />
+            </div>
+        }
+        else if (card.Type == "html")
+        {
+            <div class="field" style="margin-bottom:8px">
+                <label>فایل HTML را انتخاب کنید یا کد را بچسبانید</label>
+                <InputFile OnChange='e => UploadHtmlAsync(e, card)' accept=".html,.htm,text/html" />
+                <textarea rows="8" @bind="card.Html" dir="ltr" placeholder="&lt;!DOCTYPE html&gt;..."></textarea>
+                @if (!string.IsNullOrWhiteSpace(card.Html))
+                {
+                    <div class="row small" style="margin-top:6px">
+                        <span class="mu">@card.Html.Length.ToString("N0") کاراکتر</span>
+                        <button type="button" class="btn sm danger" @onclick="() => card.Html = null">حذف HTML</button>
+                    </div>
+                }
+                <p class="small muted" style="margin:4px 0 0">صفحه داخل یک قاب امن (sandbox) نشان داده می‌شود؛ اسکریپت‌ها اجرا می‌شوند ولی به سایت و ورود شما دسترسی ندارند.</p>
+            </div>
+        }
+
+        @if (card.Type == "link")
+        {
+            <div class="field" style="margin-bottom:8px">
+                <label>آدرس لینک</label>
+                <input type="text" @bind="card.Url" dir="ltr" placeholder="https://..." />
+            </div>
+        }
+
+        <div class="row" style="margin-top:4px">
+            <label class="small" style="display:flex;gap:6px;align-items:center">
+                <input type="checkbox" @bind="card.IsVisible" /> نمایش در سایت
+            </label>
+            <label class="small" style="display:flex;gap:6px;align-items:center">
+                <input type="checkbox" @bind="card.IsWide" /> کارت بزرگ (دو ستون)
+            </label>
+            <span class="field" style="display:flex;gap:6px;align-items:center">
+                <label class="small">رنگ</label>
+                <select @bind="card.Color">
+                    <option value="highlight">زرد (تأکید)</option>
+                    <option value="request">سبز مریم‌گلی</option>
+                    <option value="render">برنزی</option>
+                    <option value="db">کهربایی</option>
+                </select>
+            </span>
+        </div>
+    </div>
+}
+
+<button type="button" class="btn primary" @onclick="SaveAsync">ذخیره تخته</button>
+
+@code {
+    private List<BoardCard> cards = [];
+    private string? message;
+    private bool isSuccess;
+    private string drawColor = "#0C3B2E";
+
+    protected override async Task OnInitializedAsync()
+    {
+        cards = await BoardStoreInst.GetAsync();
+    }
+
+    private static string TypeLabel(string type) => type switch
+    {
+        "image" => "عکس",
+        "video" => "ویدیو",
+        "drawing" => "نقاشی",
+        "html" => "صفحه HTML",
+        "link" => "لینک",
+        _ => "یادداشت"
+    };
+
+    private void AddCard(string type) => cards.Add(new BoardCard { Type = type });
+
+    private void Remove(int index) => cards.RemoveAt(index);
+
+    private void Move(int index, int delta)
+    {
+        var target = index + delta;
+        if (target < 0 || target >= cards.Count) return;
+        (cards[index], cards[target]) = (cards[target], cards[index]);
+    }
+
+    private async Task UploadMediaAsync(InputFileChangeEventArgs e, BoardCard card)
+    {
+        var file = e.File;
+        const int maxBytes = 50 * 1024 * 1024;
+        if (file.Size > maxBytes)
+        {
+            message = "حجم فایل باید کمتر از ۵۰ مگابایت باشد.";
+            isSuccess = false;
+            return;
+        }
+        try
+        {
+            Directory.CreateDirectory(BoardStoreInst.MediaDir);
+            var ext = Path.GetExtension(file.Name).ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(ext)) ext = card.Type == "video" ? ".mp4" : ".png";
+            var name = $"{Guid.NewGuid():N}{ext}";
+            await using (var fs = File.Create(Path.Combine(BoardStoreInst.MediaDir, name)))
+            await using (var stream = file.OpenReadStream(maxBytes))
+                await stream.CopyToAsync(fs);
+            card.Url = $"/uploads/board/{name}";
+            message = "فایل بارگذاری شد؛ برای نمایش در سایت «ذخیره تخته» را بزنید.";
+            isSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در بارگذاری فایل: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
+    private async Task UploadHtmlAsync(InputFileChangeEventArgs e, BoardCard card)
+    {
+        var file = e.File;
+        var ext = Path.GetExtension(file.Name);
+        if (!ext.Equals(".html", StringComparison.OrdinalIgnoreCase) &&
+            !ext.Equals(".htm", StringComparison.OrdinalIgnoreCase))
+        {
+            message = "فقط فایل .html یا .htm مجاز است.";
+            isSuccess = false;
+            return;
+        }
+        const int maxBytes = 512 * 1024;
+        if (file.Size > maxBytes)
+        {
+            message = "حجم فایل HTML باید کمتر از ۵۱۲ کیلوبایت باشد.";
+            isSuccess = false;
+            return;
+        }
+        try
+        {
+            using var stream = file.OpenReadStream(maxBytes);
+            using var reader = new StreamReader(stream);
+            var text = await reader.ReadToEndAsync();
+            if (!text.Contains('<'))
+            {
+                message = "این فایل HTML معتبر به نظر نمی‌رسد.";
+                isSuccess = false;
+                return;
+            }
+            card.Html = text;
+            message = "صفحه HTML خوانده شد؛ برای نمایش «ذخیره تخته» را بزنید.";
+            isSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در خواندن فایل: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
+    private void ClearDrawing(BoardCard card) => _ = JS.InvokeVoidAsync("boardCanvasClear", CanvasId(card));
+
+    private string CanvasId(BoardCard card) => $"board-canvas-{cards.IndexOf(card)}";
+
+    private async Task SaveDrawingAsync(BoardCard card)
+    {
+        try
+        {
+            var dataUrl = await JS.InvokeAsync<string>("boardCanvasToDataUrl", CanvasId(card));
+            if (string.IsNullOrWhiteSpace(dataUrl) || !dataUrl.StartsWith("data:image/png;base64,", StringComparison.Ordinal))
+            {
+                message = "نقاشی خالی است؛ اول روی بوم چیزی بکشید.";
+                isSuccess = false;
+                return;
+            }
+            var bytes = Convert.FromBase64String(dataUrl["data:image/png;base64,".Length..]);
+            Directory.CreateDirectory(BoardStoreInst.MediaDir);
+            var name = $"{Guid.NewGuid():N}.png";
+            await File.WriteAllBytesAsync(Path.Combine(BoardStoreInst.MediaDir, name), bytes);
+            card.Url = $"/uploads/board/{name}";
+            message = "نقاشی ذخیره شد؛ برای نمایش در سایت «ذخیره تخته» را بزنید.";
+            isSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در ذخیره نقاشی: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        try
+        {
+            await BoardStoreInst.SaveAsync(cards);
+            cards = await BoardStoreInst.GetAsync();
+            message = "تخته ذخیره شد.";
+            isSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"خطا در ذخیره: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+}

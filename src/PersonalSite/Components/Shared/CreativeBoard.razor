@@ -1,0 +1,109 @@
+@* Creative board: the owner's showcase cards (work experience, skills,
+   projects, tools, and anything he adds in /admin/board). Card chrome reuses
+   the site's existing card styles so the board looks like the rest of the
+   site: job-card look for notes/links (period pill, title, company line,
+   muted description), skill layers/chips for skill cards, plain .card
+   framing for media. Text cards show a note; image/drawing cards show the
+   picture; video cards loop silently with native controls; html cards open
+   the sandboxed page in a frame; link cards are plain links. Types/labels
+   stay in Persian, like the rest of the site. *@
+<section class="board-section" aria-labelledby="board-title">
+    <div class="board-head">
+        <h2 id="board-title">تخته خلاقیت من</h2>
+        <p class="mu board-sub">توانایی‌ها، تجربه‌ها و کارهایی که دوست دارم نشان بدهم — هر چیزی که اینجا می‌بینید را خودم در پنل مدیریت اضافه و عوض می‌کنم.</p>
+    </div>
+    <div class="board-grid">
+        @foreach (var card in Items)
+        {
+            var isSkill = card.Type == "text"
+                && card.Title is "زبان" or "وب" or "داده" or "ابزارها"
+                && !string.IsNullOrWhiteSpace(card.Body)
+                && !card.Body.Contains('\n');
+            var isJob = card.Type == "text" && !isSkill && card.Body.Contains('\n');
+            var accent = card.Color switch
+            {
+                "request" => "var(--trace-request)",
+                "render" => "var(--trace-render)",
+                "db" => "var(--trace-db)",
+                _ => "var(--highlight)"
+            };
+            @if (isJob)
+            {
+                var lines = card.Body.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                <article class="job-card@(card.IsWide ? " board-wide" : "")" style="--c:@accent">
+                    <div class="job-top">
+                        @if (lines.Length > 0) { <span class="job-period"><bdi>@lines[0]</bdi></span> }
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(card.Title)) { <h3 class="job-title">@card.Title</h3> }
+                    @for (var li = 1; li < lines.Length; li++)
+                    {
+                        @if (li == 1) { <p class="job-co">@lines[li]</p> }
+                        else { <p class="job-desc">@lines[li]</p> }
+                    }
+                </article>
+            }
+            else if (isSkill)
+            {
+                var chips = card.Body.Split(new[] { " · ", "،", "," }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                <article class="card">
+                    <div class="layer" style="--c:@accent;border-bottom:0;padding:0">
+                        <b>@card.Title</b>
+                        <span class="row" style="flex:1">
+                            @foreach (var chip in chips) { <span class="chip skill-chip" style="--c:@accent"><bdi>@chip</bdi></span> }
+                        </span>
+                    </div>
+                </article>
+            }
+            else
+            {
+                <article class="board-card card@(card.IsWide ? " board-wide" : "")" data-color="@card.Color">
+                    @if (!string.IsNullOrWhiteSpace(card.Title))
+                    {
+                        <h3 class="board-card-title">@card.Title</h3>
+                    }
+                    @switch (card.Type)
+                    {
+                        case "image":
+                        case "drawing":
+                            @if (!string.IsNullOrWhiteSpace(card.Url))
+                            {
+                                <img class="board-media" src="@card.Url" alt="@card.Title" loading="lazy" />
+                            }
+                            if (!string.IsNullOrWhiteSpace(card.Body)) { <p class="board-body">@card.Body</p> }
+                            break;
+                        case "video":
+                            @if (!string.IsNullOrWhiteSpace(card.Url))
+                            {
+                                <video class="board-media board-video" src="@card.Url" controls playsinline preload="metadata" loop muted></video>
+                            }
+                            if (!string.IsNullOrWhiteSpace(card.Body)) { <p class="board-body">@card.Body</p> }
+                            break;
+                        case "html":
+                            @if (!string.IsNullOrWhiteSpace(card.Key))
+                            {
+                                <iframe class="board-frame" src="/board/@card.Key" title="@card.Title" loading="lazy" sandbox="allow-scripts"></iframe>
+                                <a class="chip board-open" href="/board/@card.Key" target="_blank" rel="noopener">باز کردن صفحهٔ کامل ←</a>
+                            }
+                            break;
+                        case "link":
+                            @if (!string.IsNullOrWhiteSpace(card.Url))
+                            {
+                                <a class="board-link" href="@card.Url" target="_blank" rel="noopener">@(string.IsNullOrWhiteSpace(card.Body) ? card.Url : card.Body) ←</a>
+                            }
+                            break;
+                        default:
+                            @if (!string.IsNullOrWhiteSpace(card.Body)) { <p class="board-body">@card.Body</p> }
+                            break;
+                    }
+                </article>
+            }
+        }
+    </div>
+    <AuthorizeView Roles="Admin">
+        <p class="small mu" style="margin-top:10px"><a href="/admin/board">ویرایش تخته در پنل مدیریت ←</a></p>
+    </AuthorizeView>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public List<BoardCard> Items { get; set; } = [];
+}

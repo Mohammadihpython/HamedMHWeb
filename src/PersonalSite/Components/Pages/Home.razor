@@ -6,14 +6,15 @@
 @inject IAboutMeService AboutMeService
 @inject ISkillService SkillService
 @inject IHealthSampler Health
+@inject BoardStore BoardStoreInst
 
 <PageTitle>@SiteOptionsAccessor.Value.Brand — @SiteOptionsAccessor.Value.Tagline</PageTitle>
 
 <section class="hero">
-    <div>
+    <div class="hero-text">
         @if (SiteOptionsAccessor.Value.AvailableForWork)
         { <span class="live">در دسترس برای همکاری</span> }
-        <h1>@SiteOptionsAccessor.Value.OwnerName</h1>
+        <h1 tabindex="-1"><span class="hero-name" id="hero-name" data-text="@SiteOptionsAccessor.Value.OwnerName">@SiteOptionsAccessor.Value.OwnerName</span><span class="hero-caret" aria-hidden="true"></span></h1>
         <p class="mu hero-sub"><bdi>@SiteOptionsAccessor.Value.Tagline</bdi></p>
         @if (!string.IsNullOrEmpty(aboutMe?.Bio) || !string.IsNullOrEmpty(SiteOptionsAccessor.Value.Bio))
         { <p class="lead">@(aboutMe?.Bio ?? SiteOptionsAccessor.Value.Bio)</p> }
@@ -22,8 +23,12 @@
             <a class="btn" href="/blog">وبلاگ</a>
         </div>
     </div>
-    <RequestTrace />
 </section>
+
+@if (boardCards.Count > 0)
+{
+    <CreativeBoard Items="boardCards" />
+}
 
 @if (stats is not null)
 {
@@ -68,11 +73,11 @@
     <p class="mu">اگر پروژه‌ای دارید یا می‌خواهید صحبت کنیم، خوشحال می‌شوم پیام دهید.</p>
     <div class="row" style="margin-top:12px">
         <a class="btn pri" href="/contact">تماس با من</a>
-        <form onsubmit="return subscribeNews(this)" class="row">
-            <span style="min-width:200px"><input class="inp" type="email" name="email" required placeholder="you@example.com" aria-label="ایمیل خبرنامه" autocomplete="email" dir="ltr" /></span>
-            <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)" aria-hidden="true" />
-            <button type="submit" class="btn">عضویت در خبرنامه</button>
-        </form>
+        @* <form onsubmit="return subscribeNews(this)" class="row"> *@
+        @*     <span style="min-width:200px"><input class="inp" type="email" name="email" required placeholder="you@example.com" aria-label="ایمیل خبرنامه" autocomplete="email" dir="ltr" /></span> *@
+        @*     <input type="text" name="website" tabindex="-1" autocomplete="off" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)" aria-hidden="true" /> *@
+        @*     <button type="submit" class="btn">عضویت در خبرنامه</button> *@
+        @* </form> *@
     </div>
     <span class="news-msg small" role="status" aria-live="polite"></span>
 </section>
@@ -84,12 +89,14 @@
     private List<string> legacySkills = [];
     private List<ProjectItem> featuredProjects = [];
     private List<BlogPostListItem> latestPosts = [];
+    private List<BoardCard> boardCards = [];
     private int last30;
 
     protected override async Task OnInitializedAsync()
     {
         stats = await Stats.GetPublicStatsAsync();
         aboutMe = await AboutMeService.GetAsync();
+        boardCards = (await BoardStoreInst.GetAsync()).Where(c => c.IsVisible).ToList();
         var allCategories = await SkillService.GetAsync();
         skillCategories = allCategories.Where(c => c.IsVisible).ToList();
         // If the catalog exists but every category is hidden, show nothing;
@@ -108,3 +115,4 @@
         catch { last30 = 0; }
     }
 }
+

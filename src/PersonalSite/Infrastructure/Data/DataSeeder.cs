@@ -26,6 +26,65 @@ public class DataSeeder(IServiceScopeFactory scopeFactory, IConfiguration config
 
         await SeedAdminAsync(scope.ServiceProvider);
         await SeedSkillsAsync(db);
+        await SeedBoardAsync(scope.ServiceProvider, db);
+    }
+
+    /// <summary>
+    /// One-time starter cards for the creative board, built from data the site
+    /// already has (latest job, skill layers, featured projects). Runs only
+    /// while no board has ever been saved, so admin edits are never overwritten.
+    /// </summary>
+    private async Task SeedBoardAsync(IServiceProvider services, SiteDbContext db)
+    {
+        var board = services.GetRequiredService<PersonalSite.Infrastructure.Services.BoardStore>();
+        if (board.HasSavedBoard) return;
+
+        var cards = new List<BoardCard>();
+        var colors = new[] { "highlight", "request", "render", "db" };
+
+        var me = await db.AboutMe.AsNoTracking().FirstOrDefaultAsync();
+        var latestJob = me?.WorkExperiences?.LastOrDefault();
+        if (latestJob is not null && !string.IsNullOrWhiteSpace(latestJob.Title))
+        {
+            var body = string.Join("\n", new[] { latestJob.Period, latestJob.Company, latestJob.Description }
+                .Where(x => !string.IsNullOrWhiteSpace(x)));
+            cards.Add(new BoardCard
+            {
+                Type = "text", Title = latestJob.Title, Body = body,
+                Color = "highlight", IsWide = true
+            });
+        }
+
+        var categories = await db.SkillCategories.Include(c => c.Items).AsNoTracking()
+            .OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToListAsync();
+        var colorIndex = 0;
+        foreach (var category in categories.Where(c => c.IsVisible))
+        {
+            var names = category.Items.OrderBy(i => i.SortOrder).Select(i => i.Name).ToList();
+            if (names.Count == 0) continue;
+            cards.Add(new BoardCard
+            {
+                Type = "text", Title = category.Name,
+                Body = string.Join(" · ", names),
+                Color = colors[colorIndex++ % colors.Length]
+            });
+        }
+
+        var projects = await db.Projects.AsNoTracking()
+            .OrderByDescending(p => p.IsFeatured).ThenBy(p => p.Order).Take(3).ToListAsync();
+        foreach (var project in projects.Where(p => !string.IsNullOrWhiteSpace(p.Title) && !string.IsNullOrWhiteSpace(p.Slug)))
+        {
+            cards.Add(new BoardCard
+            {
+                Type = "link",
+                Title = project.Title,
+                Body = string.IsNullOrWhiteSpace(project.Description) ? project.Title : project.Description,
+                Url = $"/projects/{project.Slug}",
+                Color = colors[colorIndex++ % colors.Length]
+            });
+        }
+
+        if (cards.Count > 0) await board.SaveAsync(cards);
     }
 
     /// <summary>
