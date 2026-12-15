@@ -84,7 +84,12 @@
                                 <div class="board-frame-wrap" style="width:@(card.Width >= 40 && card.Width <= 100 ? card.Width + "%" : "100%");margin-inline:auto;height:@(card.Height > 0 ? card.Height : 420)px">
                                     <iframe class="board-frame" src="/board/@card.Key" title="@card.Title" loading="lazy" sandbox="allow-scripts"></iframe>
                                 </div>
-                                <a class="chip board-open" href="/board/@card.Key" target="_blank" rel="noopener">باز کردن صفحهٔ کامل ←</a>
+                                <div class="board-card-foot">
+                                    <a class="board-open" href="/board/@card.Key" target="_blank" rel="noopener">
+                                        <span>باز کردن صفحهٔ کامل</span>
+                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
+                                    </a>
+                                </div>
                             }
                             break;
                         case "link":
