@@ -860,8 +860,8 @@ function initHeroTyping() {
     if (!el) return;
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var full = el.getAttribute('data-text') || el.textContent || '';
-    // Soft modern typing: the name reveals word by word; each word fades
-    // and rises in gently (class .w-in). Clear any old timer first.
+    // Letter-by-letter typing: reveals the name one character at a time.
+    // Clear any old timer first.
     if (__heroTypeTimer) { clearTimeout(__heroTypeTimer); __heroTypeTimer = null; }
     if (!full) return;
     if (reduced) {
@@ -871,22 +871,16 @@ function initHeroTyping() {
     }
     var caret = el.parentNode ? el.parentNode.querySelector('.hero-caret') : null;
     if (caret) { caret.style.display = ''; caret.classList.remove('done'); }
-    var words = full.split(/\s+/).filter(Boolean);
-    el.innerHTML = '';
-    var wi = 0;
+    el.textContent = '';
+    var ci = 0;
     (function next() {
-        if (wi >= words.length) {
+        if (ci >= full.length) {
             if (caret) caret.classList.add('done');
             return;
         }
-        var span = document.createElement('span');
-        span.className = 'hw';
-        span.textContent = words[wi];
-        el.appendChild(span);
-        if (wi < words.length - 1) el.appendChild(document.createTextNode(' '));
-        requestAnimationFrame(function () { span.classList.add('w-in'); });
-        wi++;
-        __heroTypeTimer = setTimeout(next, 320);
+        ci++;
+        el.textContent = full.slice(0, ci);
+        __heroTypeTimer = setTimeout(next, 90);
     })();
 }
 
