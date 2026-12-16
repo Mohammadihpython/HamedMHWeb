@@ -1,6 +1,8 @@
 // Generates Components/Shared/IsoHero.razor: an isometric line drawing of a
 // developer workstation (monitor, keyboard, server tower, database) built with
 // the isometric-technical-drawing kernel. Every point comes from iso(x, y, z).
+// The animation hooks (code lines, lamps, fan ring, cable, keys) are styled in
+// wwwroot/css/redesign.css.
 //
 // Usage: node scripts/generate-iso-hero.mjs
 import { writeFileSync } from 'node:fs';
@@ -42,30 +44,57 @@ const onRight = (box, y0, y1, z0, z1) =>
     [box.x + box.w, y0, z0],
   ]);
 
-// ---- Detail per solid -----------------------------------------------------
-// Monitor screen (left face, facing +y): code lines + one accent status bar.
+// ---- Monitor: typed C# code on the screen ---------------------------------
+// Each line draws itself left to right, one after the other, then holds and
+// fades out as the loop restarts. Indentation and length vary like real code.
 const screenY = monitor.y + monitor.d;
-const codeLines = Array.from({ length: 7 }, (_, n) => {
-  const z = 70 - n * 6;
-  const x1 = 44 + ((n * 37) % 58);
-  return k.seg(k.iso(34, screenY, z), k.iso(x1, screenY, z));
-}).join('');
+const codeRows = [
+  [34, 66],
+  [42, 94],
+  [42, 112],
+  [50, 86],
+  [50, 118],
+  [50, 74],
+  [42, 96],
+  [42, 108],
+  [34, 60],
+];
+const codeLines = codeRows
+  .map(([x0, x1], i) => {
+    const z = 72 - i * 5;
+    return `<path class="code-line" pathLength="1" style="animation-delay:${(0.15 + i * 0.32).toFixed(2)}s" d="${k.seg(k.iso(x0, screenY, z), k.iso(x1, screenY, z))}"/>`;
+  })
+  .join('\n    ');
+// Blinking cursor block after the last line.
+const cursor = `<path class="light cursor" d="${onLeft(monitor, 38, 41, 26, 31)}"/>`;
 const monitorDetail = `
     <path class="etch" d="${onLeft(monitor, 26, 124, 24, 78)}"/>
-    <path class="etch" d="${codeLines}"/>
-    <path class="light" d="${onLeft(monitor, 112, 120, 71, 76)}"/>`;
+    ${codeLines}
+    ${cursor}
+    <path class="light light-1" d="${onLeft(monitor, 112, 120, 71, 76)}"/>`;
 
-// Keyboard keys: a 10 x 3 grid of small quads on the top surface.
+// ---- Keyboard: 10 x 3 grid of keys, four of them press --------------------
 const keyZ = keyboard.z + keyboard.h;
+const pressKeys = new Set(['0,5', '1,1', '1,7', '2,3']);
 const keyPaths = [];
+const pressPaths = [];
 for (let r = 0; r < 3; r++) {
   for (let c = 0; c < 10; c++) {
-    keyPaths.push(k.quad(29 + c * 9.5, 51 + r * 7.5, 7, 5, keyZ));
+    const d = k.quad(29 + c * 9.5, 51 + r * 7.5, 7, 5, keyZ);
+    if (pressKeys.has(`${r},${c}`)) pressPaths.push(d);
+    else keyPaths.push(d);
   }
 }
-const keyboardDetail = `<path class="etch" d="${keyPaths.join('')}"/>`;
+const keyboardDetail = `
+    <path class="etch" d="${keyPaths.join('')}"/>
+    ${pressPaths
+      .map(
+        (d, i) =>
+          `<path class="key-press" style="animation-delay:${(0.4 + i * 0.7).toFixed(2)}s" d="${d}"/>`,
+      )
+      .join('\n    ')}`;
 
-// Tower front (left face): two bays, vents and an accent status light.
+// ---- Tower: bays, vents, two flashing lamps, fan ring, side panel ---------
 const towerY = tower.y + tower.d;
 const vents = Array.from({ length: 9 }, (_, n) => {
   const x = 158 + n * 5;
@@ -75,14 +104,21 @@ const towerFront = `
     <path class="etch" d="${onLeft(tower, 157, 205, 10, 20)}"/>
     <path class="etch" d="${onLeft(tower, 157, 205, 25, 35)}"/>
     <path class="etch" d="${vents}"/>
-    <path class="light" d="${onLeft(tower, 196, 202, 46, 52)}"/>`;
-// Tower side (right face): one inset panel.
+    <path class="light light-1" d="${onLeft(tower, 194, 200, 46, 52)}"/>
+    <path class="light light-2" d="${onLeft(tower, 183, 189, 46, 52)}"/>`;
+// Side panel (right face) and a recessed handle slot.
 const towerSide = `<path class="etch" d="${onRight(tower, 34, 76, 14, 42)}"/>`;
-// Tower top: a fan ring with a hub.
-const towerTop = `<path class="etch" d="${k.ring('z', [181, 59, tower.h], 16)}${k.ring('z', [181, 59, tower.h], 5)}"/>`;
+// Top fan: the outer ring spins as dashes around the hub.
+const towerTop = `
+    <path class="etch fan-spin" pathLength="1" d="${k.ring('z', [181, 59, tower.h], 16)}"/>
+    <path class="etch" d="${k.ring('z', [181, 59, tower.h], 5)}"/>`;
 
-// Database: one etch ring on each platter top.
-const diskDetail = ({ x, y, z, h }) => `<path class="etch" d="${k.ring('z', [x, y, z + h], 12)}"/>`;
+// ---- Database: etch ring on each platter; the top one spins ---------------
+const topDisk = disks[disks.length - 1];
+const diskDetail = (d) =>
+  d === topDisk
+    ? `<path class="etch fan-spin" pathLength="1" d="${k.ring('z', [d.x, d.y, d.z + d.h], 12)}"/>`
+    : `<path class="etch" d="${k.ring('z', [d.x, d.y, d.z + d.h], 12)}"/>`;
 
 const detailFor = new Map([
   [monitor, monitorDetail],
@@ -91,10 +127,6 @@ const detailFor = new Map([
 ]);
 
 // ---- Paint order ----------------------------------------------------------
-const items = solids.map((box) => ({
-  box,
-  boxOf: box === undefined ? diskFoot : (b) => (b.radius ? diskFoot(b) : b),
-}));
 const ordered = depthSort(
   solids.map((s) => ({ s })),
   (item) => (item.s.radius ? diskFoot(item.s) : item.s),
@@ -104,15 +136,6 @@ const solid = ({ left, right, edges, top }, extra = '') => `
     <path class="left" d="${left}"/><path class="right" d="${right}"/>
     <path class="edges" d="${edges}"/><path class="top" d="${top}"/>${extra}`;
 
-// Connectors on the ground, painted before the solids.
-const cable = k.pathOf(
-  [
-    [125, 60],
-    [150, 60],
-  ].map(([x, y]) => k.iso(x, y, 0)),
-  false,
-);
-
 const body = ordered
   .map(({ s }) => {
     const faces = s.radius ? k.cylinder(s) : k.slab(s);
@@ -121,8 +144,18 @@ const body = ordered
   })
   .join('');
 
+// Connector on the ground, painted before the solids, with a data pulse on top.
+const cableD = k.pathOf(
+  [
+    [125, 60],
+    [150, 60],
+  ].map(([x, y]) => k.iso(x, y, 0)),
+  false,
+);
+
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="iso-hero" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="نقشه ایزومتریک میز کار توسعه‌دهنده: نمایشگر، کیبورد، سرور و پایگاه داده">
-  <path class="cable" d="${cable}"/>${body}
+  <path class="cable" d="${cableD}"/>
+  <path class="cable-flow" pathLength="1" d="${cableD}"/>${body}
 </svg>`;
 
 const razor = `@* Generated by scripts/generate-iso-hero.mjs. Do not edit by hand; change the script and rerun it. *@
