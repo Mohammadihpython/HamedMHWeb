@@ -10,7 +10,7 @@
 
 <PageTitle>@SiteOptionsAccessor.Value.Brand — @SiteOptionsAccessor.Value.Tagline</PageTitle>
 
-<section class="hero">
+<section class="hero hero-iso">
     <div class="hero-text">
         @if (SiteOptionsAccessor.Value.AvailableForWork)
         { <span class="live">در دسترس برای همکاری</span> }
@@ -22,6 +22,10 @@
             <a class="btn pri" href="/projects">پروژه‌ها</a>
             <a class="btn" href="/blog">وبلاگ</a>
         </div>
+    </div>
+    <div class="hero-art">
+        <IsoHero />
+        <p class="m hero-tech">ASP.NET Core · Blazor · SQLite</p>
     </div>
 </section>
 
