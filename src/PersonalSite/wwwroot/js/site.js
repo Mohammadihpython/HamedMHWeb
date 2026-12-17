@@ -213,6 +213,13 @@ function initReadingProgress() {
         var max = doc.scrollHeight - window.innerHeight;
         var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
         bar.style.width = pct.toFixed(1) + '%';
+        var fill = document.querySelector('.bd-progress-fill');
+        if (fill) fill.style.width = pct.toFixed(1) + '%';
+        var pctEl = document.querySelector('.bd-progress-pct');
+        var rounded = Math.round(pct);
+        if (pctEl) pctEl.textContent = faNum(String(rounded)) + '٪';
+        var card = document.querySelector('.bd-progress');
+        if (card) card.setAttribute('aria-valuenow', String(rounded));
     }
 
     __rpBound = function () {

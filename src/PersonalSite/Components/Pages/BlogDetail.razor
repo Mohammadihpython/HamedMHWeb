@@ -38,213 +38,305 @@
 }
 else
 {
-    
+    var hasHtml = !string.IsNullOrWhiteSpace(post.HtmlFilePath);
+    var hasToc = post.TableOfContents.Count > 0 && !hasHtml;
+    var owner = SiteOptionsAccessor.Value.OwnerName;
 
-    <div class="article-meta">
-        @if (post.Category is not null)
-        {
-            <a class="blog-category-chip" href="@($"/blog?category={post.Category.Slug}")"
-               style="@($"--cat-raw:{ColorTokens.Resolve(post.Category.AccentColor) ?? "var(--text-accent)"}")">
-                <span class="blog-category-chip-dot" aria-hidden="true"></span>
-                @post.Category.Name
-            </a>
-            <span aria-hidden="true">·</span>
-        }
-        <span>@string.Join(" · ", post.Tags) &middot; @post.ReadTimeMinutes.ToPersian()&nbsp;دقیقه مطالعه</span>
-    </div>
-    <h1 style="margin:8px 0 10px">@TextHelpers.CleanTitle(post.Title)</h1>
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-        @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
-        {
-            <img src="@siteSettings.ProfileImageUrl" alt="@SiteOptionsAccessor.Value.OwnerName" class="avatar"/>
-        }
-        else
-        {
-            <span class="avatar">ع</span>
-        }
-        <span class="small secondary">@SiteOptionsAccessor.Value.OwnerName &middot; @PersianNumbers.PersianDateFull(post.PublishedAt)</span>
-    </div>
-
-    @if (post.TableOfContents.Count > 0 && string.IsNullOrWhiteSpace(post.HtmlFilePath))
-    {
-        var topLevel = post.TableOfContents.Count(t => t.Level == 2);
-        <nav class="toc-rail" id="toc-mobile" aria-label="فهرست مطالب">
-            <div class="toc-rail-inner">
-                <div class="toc-rail-track" id="toc-mobile-track" role="listbox" aria-label="پرش به بخش">
-                    @foreach (var entry in post.TableOfContents)
-                    {
-                        var isFirst = entry == post.TableOfContents[0];
-                        <a class="toc-rail-pill @(entry.Level == 3 ? "toc-rail-pill-l3" : null)"
-                           href="@($"#{entry.Id}")"
-                           data-toc-link
-                           data-toc-id="@entry.Id"
-                           data-toc-level="@entry.Level"
-                           role="option"
-                           aria-selected="@(isFirst ? "true" : "false")">
-                            <span class="toc-rail-text">@entry.Text</span>
-                        </a>
-                    }
-                </div>
-
-                <button type="button" class="toc-rail-toggle" id="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-sheet" aria-label="انتخاب بخش">
-                    <span class="toc-rail-toggle-counter" id="toc-mobile-counter-current">۱</span>
-                    <span class="toc-rail-toggle-sep" aria-hidden="true">/</span>
-                    <span class="toc-rail-toggle-total" aria-hidden="true">@topLevel.ToPersian()</span>
-                    <svg class="toc-rail-toggle-chev" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="6 9 12 15 18 9"></polyline>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="toc-rail-progress" aria-hidden="true">
-                <div class="toc-rail-progress-bar" id="toc-mobile-progress-bar"></div>
-            </div>
-
-            <div class="toc-rail-sheet" id="toc-mobile-sheet" hidden>
-                <div class="toc-rail-sheet-head">
-                    <strong>فهرست مطالب</strong>
-                    <span class="toc-rail-sheet-meta" id="toc-mobile-sheet-meta">
-                        <span id="toc-mobile-sheet-counter-current">۱</span>/<span>@topLevel.ToPersian()</span> بخش
-                    </span>
-                </div>
-                <ul class="toc-rail-sheet-list" id="toc-mobile-list">
-                    @foreach (var entry in post.TableOfContents)
-                    {
-                        <li class="@(entry.Level == 3 ? "toc-rail-sheet-l3" : null)" data-toc-level="@entry.Level">
-                            <a href="@($"#{entry.Id}")" data-toc-link data-toc-id="@entry.Id">
-                                <span class="toc-rail-sheet-bullet" aria-hidden="true"></span>
-                                <span class="toc-rail-sheet-text">@entry.Text</span>
-                                <svg class="toc-rail-sheet-arrow" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <polyline points="15 18 9 12 15 6"></polyline>
-                                </svg>
-                            </a>
-                        </li>
-                    }
-                </ul>
-            </div>
+    <div class="bd">
+        <nav class="bd-crumbs" aria-label="مسیر صفحه">
+            <a href="/">خانه</a>
+            <span aria-hidden="true">/</span>
+            <a href="/blog">وبلاگ</a>
+            @if (post.Category is not null)
+            {
+                <span aria-hidden="true">/</span>
+                <a href="@($"/blog?category={post.Category.Slug}")">@post.Category.Name</a>
+            }
         </nav>
-    }
 
-    <div class="@(string.IsNullOrWhiteSpace(post.HtmlFilePath) ? "detail-grid" : "html-post-full")">
-        <!-- Main Content (right side in RTL) -->
-        <div>
-            <article class="markdown-body">
-                @if (!string.IsNullOrWhiteSpace(post.HtmlFilePath))
+        <div class="bd-head">
+            <div class="bd-meta-top">
+                @if (post.Category is not null)
                 {
-                    <div class="html-post">
-                        <iframe class="html-post-frame" src="@post.HtmlFilePath" sandbox="allow-scripts"
-                                title="@(post.Title)" loading="lazy" referrerpolicy="no-referrer"></iframe>
-                        <div class="html-post-tools">
-                            <a class="btn sm" href="@post.HtmlFilePath" target="_blank" rel="noopener">باز کردن فایل HTML</a>
-                            <details class="html-source">
-                                <summary>مشاهدهٔ کد منبع</summary>
-                                <pre><code>@htmlSource</code></pre>
-                            </details>
-                        </div>
-                    </div>
+                    <a class="blog-category-chip" href="@($"/blog?category={post.Category.Slug}")"
+                       style="@($"--cat-raw:{ColorTokens.Resolve(post.Category.AccentColor) ?? "var(--text-accent)"}")">
+                        <span class="blog-category-chip-dot" aria-hidden="true"></span>
+                        @post.Category.Name
+                    </a>
+                }
+                <span>@PersianNumbers.PersianDateFull(post.PublishedAt)</span>
+                <span aria-hidden="true">·</span>
+                <span>@post.ReadTimeMinutes.ToPersian() دقیقه مطالعه</span>
+            </div>
+
+            <h1 class="bd-title">@TextHelpers.CleanTitle(post.Title)</h1>
+
+            @if (!string.IsNullOrWhiteSpace(post.Summary))
+            {
+                <p class="bd-summary">@TextHelpers.ToPlainText(post.Summary, 220)</p>
+            }
+
+            <div class="bd-byline">
+                @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
+                {
+                    <img src="@siteSettings.ProfileImageUrl" alt="@owner" class="avatar bd-avatar" />
                 }
                 else
                 {
-                    <MarkdownBody HtmlContent="@(post?.ContentHtml ?? "")" />
+                    <span class="avatar bd-avatar" aria-hidden="true">ع</span>
                 }
-            </article>
-            <!-- Comments, next post, etc. -->
-        </div>
-    
-        <!-- Sidebar (left side in RTL) -->
-        @if (string.IsNullOrWhiteSpace(post.HtmlFilePath))
-        {
-        <aside id="toc-desktop" aria-label="فهرست مطالب">
-            <div class="toc-sticky">
-                <strong class="small">فهرست مطالب</strong>
-                <ul>
-                    @foreach (var entry in post.TableOfContents)
+                <a class="bd-byline-name" href="/about">@owner</a>
+            </div>
+
+            @if (post.Tags.Count > 0)
+            {
+                <div class="bd-tags" aria-label="برچسب‌ها">
+                    @foreach (var tag in post.Tags)
                     {
-                        <li class="@(entry.Level == 3 ? "toc-l3" : null)">
-                            <a href="@($"#{entry.Id}")" data-target="@entry.Id">@entry.Text</a>
-                        </li>
+                        <span class="bd-tag">#<bdi>@tag</bdi></span>
                     }
-                </ul>
-            </div>
-        </aside>
-        }
-    </div>
-
-    <div class="article-footer">
-        <div class="votes" style="display:flex;gap:8px;align-items:center">
-            <button type="button"
-                    class="btn sm vote-btn @(myVote == true ? "active-vote" : "")"
-                    data-slug="@post.Slug" data-vote="like" aria-label="پسندیدم" title="پسندیدم" aria-pressed="@(myVote == true ? "true" : "false")">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0 3.5-7.5A2 2 0 0 1 13 5.5V9h5.2a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 17.1 20H7"/></svg>
-                <span class="vote-like-count">@post.LikeCount.ToPersian()</span>
-            </button>
-            <button type="button"
-                    class="btn sm vote-btn @(myVote == false ? "active-vote" : "")"
-                    data-slug="@post.Slug" data-vote="dislike" aria-label="نپسندیدم" title="نپسندیدم" aria-pressed="@(myVote == false ? "true" : "false")">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3zm0 0-3.5 7.5A2 2 0 0 1 11 18.5V15H5.8a2 2 0 0 1-2-2.4l1.1-6A2 2 0 0 1 6.9 4H17"/></svg>
-                <span class="vote-dislike-count">@post.DislikeCount.ToPersian()</span>
-            </button>
-            <span class="small muted">@post.ViewCount.ToPersian() بازدید</span>
+                </div>
+            }
         </div>
-    </div>
-     <section id="comments" style="margin-bottom:28px">
-        <h2 style="font-size:16px;font-weight:500;margin-bottom:12px">نظرات (@post.Comments.Count.ToPersian())</h2>
 
-        <form method="post" action="@($"/api/posts/{post.Slug}/comments")">
-            <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-start">
-                <div class="field" style="width:100%;margin-bottom:0">
-                    <label for="author">نام شما</label>
-                    <input type="text" id="author" name="author" required minlength="2" maxlength="60" autocomplete="name"/>
-                </div>
-                <div class="field" style="width:100%;margin-bottom:0">
-                    <label for="body">نظر شما</label>
-                    <textarea id="body" name="body" rows="2" required minlength="2" maxlength="1000"></textarea>
-                </div>
-                <button type="submit" class="btn primary sm" style="align-self:flex-start">ارسال نظر</button>
-            </div>
-            <span class="small muted" style="margin-top:6px;display:block">هر ۱۰ دقیقه حداکثر ۳ نظر</span>
-        </form>
-
-        @if (post.Comments.Count > 0)
+        @if (!string.IsNullOrWhiteSpace(post.CoverImageUrl))
         {
-            <div style="margin-top:18px">
-                @foreach (var c in post.Comments)
-                {
-                    <div class="comment">
-                        <div style="display:flex;gap:10px;align-items:center;margin-bottom:4px">
-                            <span class="avatar" style="width:26px;height:26px;font-size:11px">@c.AuthorName.Trim()[..1]</span>
-                            <strong class="small">@c.AuthorName</strong>
-                            <span class="small muted">@PersianNumbers.RelativeTime(c.CreatedAt)</span>
-                        </div>
-                        <p class="small secondary" style="margin:0;white-space:pre-line">@c.Body</p>
+            <figure class="bd-cover">
+                <img src="@post.CoverImageUrl" alt="@TextHelpers.CleanTitle(post.Title)" loading="eager" />
+            </figure>
+        }
+
+        @if (hasToc)
+        {
+            var topLevel = post.TableOfContents.Count(t => t.Level == 2);
+            <nav class="toc-rail" id="toc-mobile" aria-label="فهرست مطالب">
+                <div class="toc-rail-inner">
+                    <div class="toc-rail-track" id="toc-mobile-track" role="listbox" aria-label="پرش به بخش">
+                        @foreach (var entry in post.TableOfContents)
+                        {
+                            var isFirst = entry == post.TableOfContents[0];
+                            <a class="toc-rail-pill @(entry.Level == 3 ? "toc-rail-pill-l3" : null)"
+                               href="@($"#{entry.Id}")"
+                               data-toc-link
+                               data-toc-id="@entry.Id"
+                               data-toc-level="@entry.Level"
+                               role="option"
+                               aria-selected="@(isFirst ? "true" : "false")">
+                                <span class="toc-rail-text">@entry.Text</span>
+                            </a>
+                        }
                     </div>
+
+                    <button type="button" class="toc-rail-toggle" id="toc-mobile-toggle" aria-expanded="false" aria-controls="toc-mobile-sheet" aria-label="انتخاب بخش">
+                        <span class="toc-rail-toggle-counter" id="toc-mobile-counter-current">۱</span>
+                        <span class="toc-rail-toggle-sep" aria-hidden="true">/</span>
+                        <span class="toc-rail-toggle-total" aria-hidden="true">@topLevel.ToPersian()</span>
+                        <svg class="toc-rail-toggle-chev" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="toc-rail-progress" aria-hidden="true">
+                    <div class="toc-rail-progress-bar" id="toc-mobile-progress-bar"></div>
+                </div>
+
+                <div class="toc-rail-sheet" id="toc-mobile-sheet" hidden>
+                    <div class="toc-rail-sheet-head">
+                        <strong>فهرست مطالب</strong>
+                        <span class="toc-rail-sheet-meta" id="toc-mobile-sheet-meta">
+                            <span id="toc-mobile-sheet-counter-current">۱</span>/<span>@topLevel.ToPersian()</span> بخش
+                        </span>
+                    </div>
+                    <ul class="toc-rail-sheet-list" id="toc-mobile-list">
+                        @foreach (var entry in post.TableOfContents)
+                        {
+                            <li class="@(entry.Level == 3 ? "toc-rail-sheet-l3" : null)" data-toc-level="@entry.Level">
+                                <a href="@($"#{entry.Id}")" data-toc-link data-toc-id="@entry.Id">
+                                    <span class="toc-rail-sheet-bullet" aria-hidden="true"></span>
+                                    <span class="toc-rail-sheet-text">@entry.Text</span>
+                                    <svg class="toc-rail-sheet-arrow" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="15 18 9 12 15 6"></polyline>
+                                    </svg>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </nav>
+        }
+
+        <div class="bd-layout @(hasToc ? "" : "no-side") @(hasHtml ? "html-mode" : "")">
+            <div class="bd-main">
+                <article class="markdown-body bd-article">
+                    @if (hasHtml)
+                    {
+                        <div class="html-post">
+                            <iframe class="html-post-frame" src="@post.HtmlFilePath" sandbox="allow-scripts"
+                                    title="@(post.Title)" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                            <div class="html-post-tools">
+                                <a class="btn sm" href="@post.HtmlFilePath" target="_blank" rel="noopener">باز کردن فایل HTML</a>
+                                <details class="html-source">
+                                    <summary>مشاهدهٔ کد منبع</summary>
+                                    <pre><code>@htmlSource</code></pre>
+                                </details>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <MarkdownBody HtmlContent="@(post?.ContentHtml ?? "")" />
+                    }
+                </article>
+
+                <div class="bd-actions" role="group" aria-label="تعامل با نوشته">
+                    <div class="votes bd-votes">
+                        <button type="button"
+                                class="vote-btn bd-vote @(myVote == true ? "active-vote" : "")"
+                                data-slug="@post.Slug" data-vote="like" aria-label="پسندیدم" title="پسندیدم" aria-pressed="@(myVote == true ? "true" : "false")">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3zm0 0 3.5-7.5A2 2 0 0 1 13 5.5V9h5.2a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 17.1 20H7"/></svg>
+                            <span class="vote-like-count">@post.LikeCount.ToPersian()</span>
+                        </button>
+                        <button type="button"
+                                class="vote-btn bd-vote @(myVote == false ? "active-vote" : "")"
+                                data-slug="@post.Slug" data-vote="dislike" aria-label="نپسندیدم" title="نپسندیدم" aria-pressed="@(myVote == false ? "true" : "false")">
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-3zm0 0-3.5 7.5A2 2 0 0 1 11 18.5V15H5.8a2 2 0 0 1-2-2.4l1.1-6A2 2 0 0 1 6.9 4H17"/></svg>
+                            <span class="vote-dislike-count">@post.DislikeCount.ToPersian()</span>
+                        </button>
+                    </div>
+                    <span class="bd-views">
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+                        @post.ViewCount.ToPersian() بازدید
+                    </span>
+                    <button type="button" class="bd-copy" id="copy-link-btn">کپی لینک</button>
+                </div>
+
+                <section class="bd-author" aria-label="درباره نویسنده">
+                    @if (!string.IsNullOrEmpty(siteSettings?.ProfileImageUrl))
+                    {
+                        <img src="@siteSettings.ProfileImageUrl" alt="@owner" class="bd-author-av" />
+                    }
+                    else
+                    {
+                        <span class="bd-author-av" aria-hidden="true">ع</span>
+                    }
+                    <div class="bd-author-body">
+                        <span class="bd-eyebrow">نویسنده</span>
+                        <a class="bd-author-name" href="/about">@owner</a>
+                        @if (!string.IsNullOrWhiteSpace(SiteOptionsAccessor.Value.Bio))
+                        {
+                            <p class="bd-author-bio">@SiteOptionsAccessor.Value.Bio</p>
+                        }
+                    </div>
+                </section>
+
+                @if (nextPost is not null || prevPost is not null)
+                {
+                    <nav class="bd-pager" aria-label="نوشته‌های دیگر">
+                        @if (nextPost is not null)
+                        {
+                            <a href="@($"/blog/{nextPost.Slug}")" class="bd-pager-card">
+                                <span>پست بعدی</span>
+                                <strong>@TextHelpers.CleanTitle(nextPost.Title)</strong>
+                            </a>
+                        }
+                        @if (prevPost is not null)
+                        {
+                            <a href="@($"/blog/{prevPost.Slug}")" class="bd-pager-card">
+                                <span>نوشته قبلی</span>
+                                <strong>@TextHelpers.CleanTitle(prevPost.Title)</strong>
+                            </a>
+                        }
+                    </nav>
                 }
             </div>
-        }
-        else
+
+            @if (hasToc)
+            {
+                <aside class="bd-side" id="toc-desktop" aria-label="فهرست مطالب">
+                    <div class="bd-side-sticky">
+                        <div class="bd-progress" role="progressbar" aria-label="پیشرفت مطالعه" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div class="bd-progress-head">
+                                <span>پیشرفت مطالعه</span>
+                                <span class="bd-progress-pct">۰٪</span>
+                            </div>
+                            <div class="bd-progress-track"><div class="bd-progress-fill"></div></div>
+                        </div>
+                        <nav class="bd-toc" aria-label="در این نوشته">
+                            <strong class="bd-toc-title">فهرست مطالب</strong>
+                            <ul>
+                                @foreach (var entry in post.TableOfContents)
+                                {
+                                    <li>
+                                        <a class="@(entry.Level == 3 ? "bd-toc-l3" : null)" href="@($"#{entry.Id}")" data-target="@entry.Id">@entry.Text</a>
+                                    </li>
+                                }
+                            </ul>
+                        </nav>
+                    </div>
+                </aside>
+            }
+        </div>
+
+        <section id="comments" class="bd-comments">
+            <div class="bd-section-head">
+                <h2>نظرات</h2>
+                <span class="bd-count">@post.Comments.Count.ToPersian()</span>
+            </div>
+
+            <form method="post" action="@($"/api/posts/{post.Slug}/comments")" class="bd-comment-form">
+                <div class="bd-comment-fields">
+                    <div class="field">
+                        <label for="author">نام شما</label>
+                        <input type="text" id="author" name="author" required minlength="2" maxlength="60" autocomplete="name" />
+                    </div>
+                    <div class="field">
+                        <label for="body">نظر شما</label>
+                        <textarea id="body" name="body" rows="4" required minlength="2" maxlength="1000"></textarea>
+                    </div>
+                </div>
+                <div class="bd-comment-foot">
+                    <button type="submit" class="btn pri">ارسال نظر</button>
+                    <span class="bd-hint">هر ۱۰ دقیقه حداکثر ۳ نظر</span>
+                </div>
+            </form>
+
+            @if (post.Comments.Count > 0)
+            {
+                <div class="bd-comment-list">
+                    @foreach (var c in post.Comments)
+                    {
+                        <div class="bd-comment">
+                            <div class="bd-comment-head">
+                                <span class="bd-comment-av" aria-hidden="true">@c.AuthorName.Trim()[..1]</span>
+                                <strong class="bd-comment-name">@c.AuthorName</strong>
+                                <span class="bd-comment-time">@PersianNumbers.RelativeTime(c.CreatedAt)</span>
+                            </div>
+                            <p class="bd-comment-body">@c.Body</p>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="bd-empty">اولین نفر باشید که نظر می‌دهد.</p>
+            }
+        </section>
+
+        @if (relatedPosts.Count > 0)
         {
-            <p class="small secondary" style="margin-top:12px">اولین نفر باشید که نظر می‌دهد.</p>
+            <section class="bd-related">
+                <h2>نوشته‌های مرتبط</h2>
+                <div class="g c2">
+                    @foreach (var r in relatedPosts)
+                    {
+                        <PostCard Post="r" />
+                    }
+                </div>
+            </section>
         }
-    </section>
-
-
-    @if (nextPost is not null)
-    {
-        <a href="@($"/blog/{nextPost.Slug}")" class="next-post">
-            <span class="small muted">پست بعدی</span>
-            <p style="font-weight:500;font-size:14px;margin:4px 0 0">@nextPost.Title</p>
-        </a>
-    }
-
-    <div class="row" style="margin-top:20px">
-        <button type="button" class="btn sm" id="copy-link-btn">کپی لینک</button>
-        @if (prevPost is not null) { <a class="btn sm" href="/blog/@prevPost.Slug">نوشته قبلی</a> }
     </div>
-    @if (relatedPosts.Count > 0)
-    {
-        <h2>نوشته‌های مرتبط</h2>
-        <div class="g c2">@foreach (var r in relatedPosts) { <PostCard Post="r" /> }</div>
-    }
+
     <script>document.querySelectorAll(".markdown-body pre").forEach(function(pre){var w=document.createElement("div");w.className="codewrap";pre.parentNode.insertBefore(w,pre);w.appendChild(pre);var btn=document.createElement("button");btn.type="button";btn.className="copybtn";btn.textContent="کپی";btn.addEventListener("click",function(){navigator.clipboard?.writeText(pre.innerText);btn.textContent="کپی شد";setTimeout(function(){btn.textContent="کپی";},2000);});w.appendChild(btn);});</script>
     <script>
         (function(){

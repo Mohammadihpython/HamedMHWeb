@@ -270,11 +270,16 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
 
     public async Task DeleteAsync(int id, CancellationToken ct = default)
     {
-        var uploadedPath = await db.BlogPosts.AsNoTracking()
+        var uploaded = await db.BlogPosts.AsNoTracking()
             .Where(p => p.Id == id)
-            .Select(p => p.HtmlFilePath)
+            .Select(p => new { p.HtmlFilePath, p.CoverImageUrl })
             .FirstOrDefaultAsync(ct);
-        DeleteHtmlFile(uploadedPath);
+        if (uploaded is not null)
+        {
+            DeleteHtmlFile(uploaded.HtmlFilePath);
+            if (uploaded.CoverImageUrl?.StartsWith("/uploads/posts/", StringComparison.Ordinal) == true)
+                DeleteHtmlFile(uploaded.CoverImageUrl);
+        }
         await db.BlogPosts.Where(p => p.Id == id).ExecuteDeleteAsync(ct);
     }
 

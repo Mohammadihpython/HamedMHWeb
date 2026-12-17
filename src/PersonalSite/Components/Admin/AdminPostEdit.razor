@@ -55,6 +55,29 @@
     </div>
 </div>
 
+<div class="field" style="margin-bottom:14px">
+    <label>تصویر کاور (اختیاری)</label>
+    @if (!string.IsNullOrEmpty(post?.CoverImageUrl))
+    {
+        <img src="@post.CoverImageUrl" alt="تصویر کاور"
+             style="width:100%;max-width:340px;aspect-ratio:16/9;object-fit:cover;border-radius:12px;border:1px solid var(--line);display:block" />
+    }
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <InputFile OnChange="OnCoverSelectedAsync" accept="image/jpeg,image/png,image/webp,image/gif" aria-label="انتخاب تصویر کاور" />
+        @if (!string.IsNullOrEmpty(post?.CoverImageUrl))
+        {
+            <button type="button" class="btn sm danger" @onclick="RemoveCoverAsync">حذف کاور</button>
+        }
+    </div>
+    <span class="small muted" style="display:block;margin-top:6px">
+        JPG، PNG، WebP یا GIF — حداکثر ۵ مگابایت. بالای نوشته و در اشتراک‌گذاری لینک نمایش داده می‌شود.
+    </span>
+    @if (!string.IsNullOrEmpty(coverStatus))
+    {
+        <span class="small" role="status" aria-live="polite" style="display:block;margin-top:6px">@coverStatus</span>
+    }
+</div>
+
 <div class="field">
     <label for="content">محتوا (Markdown)</label>
     <textarea id="content" rows="16" style="font-family:var(--font-mono);font-size:13px" @bind="content" disabled="@hasHtmlFile"></textarea>
@@ -127,11 +150,14 @@
     private string saveStatus = "";
     private string? errorMessage;
     private string? htmlStatus;
+    private string? coverStatus;
     private string? pendingHtmlContent;
     private string? pendingHtmlFileName;
     private bool hasHtmlFile => post?.HtmlFilePath is not null || pendingHtmlContent is not null;
 
     private const long MaxHtmlBytes = 5 * 1024 * 1024;
+    private const long MaxCoverBytes = 5 * 1024 * 1024;
+    private static readonly string[] CoverExtensions = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
 
     private bool dirty;
     private PeriodicTimer? autoSaveTimer;
@@ -304,6 +330,63 @@
             Logger.LogWarning(ex, "HTML upload failed");
             htmlStatus = "خواندن فایل ناموفق بود.";
         }
+    }
+
+    private async Task OnCoverSelectedAsync(InputFileChangeEventArgs e)
+    {
+        coverStatus = null;
+        var file = e.File;
+        var ext = Path.GetExtension(file.Name).ToLowerInvariant();
+        if (!CoverExtensions.Contains(ext))
+        {
+            coverStatus = "فقط تصویر JPG، PNG، WebP یا GIF مجاز است.";
+            return;
+        }
+        if (file.Size > MaxCoverBytes)
+        {
+            coverStatus = "حجم تصویر بیشتر از ۵ مگابایت است.";
+            return;
+        }
+        try
+        {
+            var dir = Path.Combine(Env.ContentRootPath, "App_Data", "uploads", "posts");
+            Directory.CreateDirectory(dir);
+            var name = $"{Guid.NewGuid():N}{ext}";
+            await using (var fs = File.Create(Path.Combine(dir, name)))
+            await using (var stream = file.OpenReadStream(MaxCoverBytes))
+                await stream.CopyToAsync(fs);
+            DeleteCoverFile(post?.CoverImageUrl);
+            post!.CoverImageUrl = $"/uploads/posts/{name}";
+            coverStatus = "تصویر کاور بارگذاری شد.";
+            MarkDirty();
+        }
+        catch (Exception ex)
+        {
+            Logger.LogWarning(ex, "Cover upload failed");
+            coverStatus = "بارگذاری تصویر ناموفق بود.";
+        }
+    }
+
+    private Task RemoveCoverAsync()
+    {
+        DeleteCoverFile(post?.CoverImageUrl);
+        if (post is not null) post.CoverImageUrl = null;
+        coverStatus = "تصویر کاور حذف شد.";
+        MarkDirty();
+        return Task.CompletedTask;
+    }
+
+    private void DeleteCoverFile(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url) || !url.StartsWith("/uploads/posts/", StringComparison.Ordinal)) return;
+        var name = Path.GetFileName(url);
+        if (string.IsNullOrEmpty(name)) return;
+        try
+        {
+            var full = Path.Combine(Env.ContentRootPath, "App_Data", "uploads", "posts", name);
+            if (File.Exists(full)) File.Delete(full);
+        }
+        catch { /* best effort */ }
     }
 
     private Task RemoveHtmlFileAsync()

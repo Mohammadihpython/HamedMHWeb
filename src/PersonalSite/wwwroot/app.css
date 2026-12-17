@@ -1431,7 +1431,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 }
 
 /* ---- Mobile: single column ---- */
-@media (max-width: 768px) {
+@media (max-width: 899px) {
     .detail-grid {
         grid-template-columns: 1fr;
         gap: 24px;
@@ -1463,7 +1463,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 }
 
 /* ---- Desktop: hide mobile TOC ---- */
-@media (min-width: 769px) {
+@media (min-width: 900px) {
     .toc-rail {
         display: none !important;
     }
@@ -1660,7 +1660,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
     display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 899px) {
     .toc-rail {
         display: block;
         position: sticky;
@@ -2901,7 +2901,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 
 /* Hidden on desktop — only the section rail lives here on mobile. */
 .toc-rail { display: none; }
-@media (min-width: 641px) { .toc-rail { display: none !important; } }
+@media (min-width: 900px) { .toc-rail { display: none !important; } }
 /* ============ Mobile TOC — "section rail" under the topbar ============ */
 .toc-mobile-spacer { height: 0; }
 
@@ -2909,7 +2909,7 @@ a.chip:hover, button.chip:hover { background: var(--fill-ghost-selected); }
 .toc-rail { display: none; }
 
 /* ---- Shell: sticky directly under the topbar, with side margin ---- */
-@media (max-width: 640px) {
+@media (max-width: 899px) {
     .toc-rail {
         display: block;
         position: sticky;
