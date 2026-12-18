@@ -36,7 +36,8 @@ public record BlogPostListItem(
     string? CategoryIcon,
     int ViewCount,
     int LikeCount,
-    int CommentCount);
+    int CommentCount,
+    string? CoverImageUrl = null);
 
 public record BlogPostDetail(
     int Id,

@@ -44,7 +44,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
                     TextHelpers.ToPlainText(p.Summary, 220), p.ReadTimeMinutes, p.PublishedAt,
                     p.CreatedAt, p.UpdatedAt, p.IsFeatured, p.Tags,
                     p.CategoryId, p.Category?.Name, p.Category?.Slug, p.Category?.AccentColor, p.Category?.IconName,
-                    p.ViewCount, p.LikeCount, p.Comments.Count))
+                    p.ViewCount, p.LikeCount, p.Comments.Count, p.CoverImageUrl))
                 .ToList();
         }
 
@@ -58,7 +58,7 @@ public class BlogService(SiteDbContext db, IMarkdownService markdown, IOnceStore
                 p.Category != null ? p.Category.Slug : null,
                 p.Category != null ? p.Category.AccentColor : null,
                 p.Category != null ? p.Category.IconName : null,
-                p.ViewCount, p.LikeCount, p.Comments.Count))
+                p.ViewCount, p.LikeCount, p.Comments.Count, p.CoverImageUrl))
             .ToListAsync(ct);
     }
 

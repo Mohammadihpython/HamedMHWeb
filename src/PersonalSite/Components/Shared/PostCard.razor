@@ -1,13 +1,21 @@
 @using PersonalSite.Application
-<a class="card" href="/blog/@Post.Slug">
-    <div class="meta">
-        @if (!string.IsNullOrEmpty(Post.CategoryName)) { <span class="tag">@Post.CategoryName</span> }
-        @foreach (var t in Post.Tags.Take(1)) { <span><bdi>@t</bdi></span> }
-        <span><bdi>@Post.ReadTimeMinutes.ToPersian()</bdi> دقیقه</span>
-        <span><bdi>@Post.ViewCount.ToPersian()</bdi> بازدید</span>
+<a class="card bp-card" href="/blog/@Post.Slug">
+    @if (!string.IsNullOrWhiteSpace(Post.CoverImageUrl))
+    {
+        <div class="bp-cover">
+            <img src="@Post.CoverImageUrl" alt="@TextHelpers.CleanTitle(Post.Title)" loading="lazy" />
+        </div>
+    }
+    <div class="bp-body">
+        <div class="meta">
+            @if (!string.IsNullOrEmpty(Post.CategoryName)) { <span class="tag">@Post.CategoryName</span> }
+            @foreach (var t in Post.Tags.Take(1)) { <span><bdi>@t</bdi></span> }
+            <span><bdi>@Post.ReadTimeMinutes.ToPersian()</bdi> دقیقه</span>
+            <span><bdi>@Post.ViewCount.ToPersian()</bdi> بازدید</span>
+        </div>
+        <h3 style="margin:8px 0 6px">@TextHelpers.CleanTitle(Post.Title)</h3>
+        <p class="mu excerpt">@TextHelpers.ToPlainText(Post.Summary, 200)</p>
     </div>
-    <h3 style="margin:8px 0 6px">@TextHelpers.CleanTitle(Post.Title)</h3>
-    <p class="mu excerpt">@TextHelpers.ToPlainText(Post.Summary, 200)</p>
 </a>
 @code {
     [Parameter, EditorRequired] public BlogPostListItem Post { get; set; } = default!;

@@ -51,30 +51,25 @@
 }
 else
 {
-    @if (string.IsNullOrWhiteSpace(searchText) && string.IsNullOrWhiteSpace(Tag) && posts.Count > 0 && firstCode is not null)
-    {
-        <a class="card" href="/blog/@posts[0].Slug" style="display:block;margin-bottom:20px">
-            <div class="meta"><span class="tag">تازه‌ترین نوشته</span><span><bdi>@posts[0].ReadTimeMinutes.ToPersian()</bdi> دقیقه</span></div>
-            <h3 style="margin:8px 0">@TextHelpers.CleanTitle(posts[0].Title)</h3>
-            <p class="mu excerpt">@TextHelpers.ToPlainText(posts[0].Summary, 220)</p>
-            <div class="code" dir="ltr">@firstCode</div>
-        </a>
-    }
-    @foreach (var group in posts.GroupBy(p => TextHelpers.PersianYear(p.PublishedAt)).OrderByDescending(g => g.Key))
-    {
-        @if (string.IsNullOrWhiteSpace(searchText) && group.Key > 0)
-        { <h2>@group.Key.ToPersian()</h2> }
-        <div class="g c2">
-            @foreach (var post in group) { <PostCard Post="post" /> }
-        </div>
-    }
+    <div class="g c3">
+        @foreach (var post in posts) { <PostCard Post="post" /> }
+    </div>
     @if (popular.Count > 0)
     {
         <h2>پربازدیدترین‌ها</h2>
         <div class="g c3">
             @foreach (var p in popular)
             {
-                <a class="card" href="/blog/@p.Slug"><h3>@TextHelpers.CleanTitle(p.Title)</h3><p class="mu small">@p.ViewCount.ToPersian() بازدید</p></a>
+                <a class="card bp-card" href="/blog/@p.Slug">
+                    @if (!string.IsNullOrWhiteSpace(p.CoverImageUrl))
+                    {
+                        <div class="bp-cover"><img src="@p.CoverImageUrl" alt="@TextHelpers.CleanTitle(p.Title)" loading="lazy" /></div>
+                    }
+                    <div class="bp-body">
+                        <h3>@TextHelpers.CleanTitle(p.Title)</h3>
+                        <p class="mu small" style="margin-top:6px">@p.ViewCount.ToPersian() بازدید</p>
+                    </div>
+                </a>
             }
         </div>
     }
@@ -89,7 +84,6 @@ else
     private List<BlogPostListItem> all = [];
     private List<(string Tag, int Count)> tagCounts = [];
     private List<BlogPostListItem> popular = [];
-    private string? firstCode;
     private string lastKey = "";
     private string searchText = "";
 
@@ -126,27 +120,5 @@ else
         tagCounts = all.SelectMany(p => p.Tags).GroupBy(t => t).Select(g => (g.Key, g.Count())).OrderByDescending(x => x.Item2).ToList();
         popular = all.OrderByDescending(p => p.ViewCount).Take(3).ToList();
         posts = await Blog.GetPublishedAsync(tag: Tag, category: Category, search: string.IsNullOrWhiteSpace(searchText) ? null : searchText);
-        firstCode = null;
-        if (posts.Count > 0)
-        {
-            try
-            {
-                var full = await Blog.GetPublishedBySlugAsync(posts[0].Slug);
-                var md = full?.ContentMarkdown ?? "";
-                var start = md.IndexOf("```", StringComparison.Ordinal);
-                if (start >= 0)
-                {
-                    var rest = md[(start + 3)..];
-                    var nl = rest.IndexOf('\n');
-                    if (nl >= 0) rest = rest[(nl + 1)..];
-                    var end = rest.IndexOf("```", StringComparison.Ordinal);
-                    var code = end >= 0 ? rest[..end] : rest;
-                    var lines = code.Split('\n').Take(8);
-                    firstCode = string.Join("\n", lines);
-                    if (string.IsNullOrWhiteSpace(firstCode)) firstCode = null;
-                }
-            }
-            catch { firstCode = null; }
-        }
     }
 }

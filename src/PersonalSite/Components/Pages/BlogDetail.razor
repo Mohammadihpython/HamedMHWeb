@@ -99,13 +99,6 @@ else
             }
         </div>
 
-        @if (!string.IsNullOrWhiteSpace(post.CoverImageUrl))
-        {
-            <figure class="bd-cover">
-                <img src="@post.CoverImageUrl" alt="@TextHelpers.CleanTitle(post.Title)" loading="eager" />
-            </figure>
-        }
-
         @if (hasToc)
         {
             var topLevel = post.TableOfContents.Count(t => t.Level == 2);
